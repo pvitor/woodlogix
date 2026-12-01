@@ -231,7 +231,7 @@ class ProposalCommercialCalculatorTest {
     }
 
     @Test
-    void allocatesTenWithResidualToSecondEligibleItem() {
+    void allocatesTenProportionallyWithoutInternalResidual() {
         ProposalDraftItem first = draftItem(
                 "rounding-10-1",
                 BigDecimal.ONE,
@@ -250,15 +250,10 @@ class ProposalCommercialCalculatorTest {
                 allocations.get(first.getLineId()).getAmount());
         assertEquals(new BigDecimal("6.6666666666666666666666666666666666666667"),
                 allocations.get(second.getLineId()).getAmount());
-        assertEquals(0,
-                new BigDecimal("10").compareTo(
-                        allocations.values().stream()
-                                .map(Money::getAmount)
-                                .reduce(BigDecimal.ZERO, BigDecimal::add)));
     }
 
     @Test
-    void allocatesThreeEqualBasesWithDeterministicResidual() {
+    void allocatesThreeEqualBasesWithoutInternalResidual() {
         ProposalDraftItem first = draftItem(
                 "rounding-three-1",
                 BigDecimal.ONE,
@@ -281,12 +276,12 @@ class ProposalCommercialCalculatorTest {
                 allocations.get(first.getLineId()).getAmount());
         assertEquals(new BigDecimal("0.3333333333333333333333333333333333333333"),
                 allocations.get(second.getLineId()).getAmount());
-        assertEquals(new BigDecimal("0.3333333333333333333333333333333333333334"),
+        assertEquals(new BigDecimal("0.3333333333333333333333333333333333333333"),
                 allocations.get(third.getLineId()).getAmount());
     }
 
     @Test
-    void roundedAllocationsSumExactlyAndZeroBaseGetsNoResidual() {
+    void roundedAllocationsAndZeroBaseHaveNoInternalResidual() {
         ProposalDraftItem zero = draftItem(
                 "rounding-zero",
                 BigDecimal.ONE,
@@ -313,11 +308,6 @@ class ProposalCommercialCalculatorTest {
                 allocations.get(first.getLineId()).getAmount());
         assertEquals(new BigDecimal("6.6666666666666666666666666666666666666667"),
                 allocations.get(last.getLineId()).getAmount());
-        assertEquals(0,
-                new BigDecimal("10").compareTo(
-                allocations.values().stream()
-                        .map(Money::getAmount)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add)));
     }
 
     @Test
@@ -361,7 +351,7 @@ class ProposalCommercialCalculatorTest {
     }
 
     @Test
-    void allocatesGeneralDiscountProportionallyAndSumsExactly() {
+    void allocatesGeneralDiscountProportionally() {
         ProposalDraftItem first = draftItem(
                 "allocation-sum-1",
                 BigDecimal.ONE,
@@ -381,11 +371,6 @@ class ProposalCommercialCalculatorTest {
         assertEquals(0,
                 new BigDecimal("5").compareTo(
                         allocations.get(second.getLineId()).getAmount()));
-        assertEquals(0,
-                new BigDecimal("15").compareTo(
-                        allocations.values().stream()
-                                .map(Money::getAmount)
-                                .reduce(BigDecimal.ZERO, BigDecimal::add)));
     }
 
     @Test

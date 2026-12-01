@@ -261,8 +261,7 @@ public class ProposalCommercialCalculator {
             return allocations;
         }
 
-        Map<ProposalLineId, Money> unadjustedAllocations = new LinkedHashMap<>();
-        ProposalDraftItem lastEligibleItem = null;
+        Map<ProposalLineId, Money> proportionalAllocations = new LinkedHashMap<>();
         for (ProposalDraftItem item : items) {
             Money base = calculateItemDiscountBase(item);
             if (base.getCurrency() != currency) {
@@ -279,48 +278,16 @@ public class ProposalCommercialCalculator {
                         generalDiscountAmount.getAmount(),
                         base.getAmount(),
                         baseTotal.getAmount());
-                lastEligibleItem = item;
             }
-            unadjustedAllocations.put(
+            proportionalAllocations.put(
                     item.getLineId(),
                     new Money(allocatedAmount, currency));
         }
 
-        BigDecimal allocatedTotal = BigDecimal.ZERO.setScale(
-                ALLOCATION_PRECISION_SCALE,
-                RoundingMode.UNNECESSARY);
-        for (Money allocation : unadjustedAllocations.values()) {
-            allocatedTotal = allocatedTotal.add(allocation.getAmount());
-        }
-        BigDecimal targetAmount = generalDiscountAmount.getAmount()
-                .setScale(
-                        Math.max(
-                                ALLOCATION_PRECISION_SCALE,
-                                generalDiscountAmount.getAmount().scale()),
-                        RoundingMode.UNNECESSARY);
-        BigDecimal residual = targetAmount.subtract(allocatedTotal);
-
-        if (lastEligibleItem == null) {
-            return Map.copyOf(unadjustedAllocations);
-        }
-
-        Money lastAllocation = unadjustedAllocations.get(lastEligibleItem.getLineId());
-        BigDecimal adjustedLastAmount = lastAllocation.getAmount().add(residual);
-        unadjustedAllocations.put(
-                lastEligibleItem.getLineId(),
-                new Money(adjustedLastAmount, currency));
-        allocations.putAll(unadjustedAllocations);
+        allocations.putAll(proportionalAllocations);
 
         validateAllocationCurrencies(allocations, currency);
         validateAllocationBases(allocations, items, currency);
-        BigDecimal finalAllocatedTotal = allocations.values().stream()
-                .map(Money::getAmount)
-                .reduce(BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY),
-                        BigDecimal::add);
-        if (finalAllocatedTotal.compareTo(targetAmount) != 0) {
-            throw new IllegalArgumentException(
-                    "General discount allocations must sum to the applied discount");
-        }
         return Map.copyOf(allocations);
     }
 
