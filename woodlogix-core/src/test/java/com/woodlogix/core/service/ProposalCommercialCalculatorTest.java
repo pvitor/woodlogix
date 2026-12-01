@@ -2,6 +2,12 @@ package com.woodlogix.core.service;
 
 import com.woodlogix.core.enums.CurrencyCode;
 import com.woodlogix.core.model.Money;
+import com.woodlogix.core.model.FixedDiscountInput;
+import com.woodlogix.core.model.FixedDiscountSnapshot;
+import com.woodlogix.core.model.PercentageDiscountInput;
+import com.woodlogix.core.model.PercentageDiscountSnapshot;
+import com.woodlogix.core.model.DiscountSnapshot;
+import com.woodlogix.core.model.DiscountInput;
 import com.woodlogix.core.model.ProposalDraftItem;
 import com.woodlogix.core.model.ProposalLineId;
 import com.woodlogix.core.model.TaxInput;
@@ -104,16 +110,399 @@ class ProposalCommercialCalculatorTest {
                 calculator.calculateLineSubtotal(item, CurrencyCode.UYU));
     }
 
+    @Test
+    void appliesTenPercentIndividualDiscount() {
+        ProposalDraftItem item = draftItem(
+                new BigDecimal("2"),
+                money("50.00", CurrencyCode.UYU),
+                new PercentageDiscountInput(new BigDecimal("10")));
+
+        DiscountSnapshot snapshot = calculator.calculateIndividualDiscount(item);
+
+        assertEquals(PercentageDiscountSnapshot.class, snapshot.getClass());
+        PercentageDiscountSnapshot percentage =
+                (PercentageDiscountSnapshot) snapshot;
+        assertEquals(new BigDecimal("10"), percentage.getPercentage());
+        assertEquals(new BigDecimal("10.00"),
+                percentage.getAppliedAmount().getAmount());
+        assertEquals(CurrencyCode.UYU,
+                percentage.getAppliedAmount().getCurrency());
+    }
+
+    @Test
+    void appliesOneHundredPercentIndividualDiscount() {
+        ProposalDraftItem item = draftItem(
+                BigDecimal.ONE,
+                money("25.50", CurrencyCode.UYU),
+                new PercentageDiscountInput(new BigDecimal("100")));
+
+        PercentageDiscountSnapshot snapshot =
+                (PercentageDiscountSnapshot) calculator.calculateIndividualDiscount(item);
+
+        assertEquals(new BigDecimal("25.50"),
+                snapshot.getAppliedAmount().getAmount());
+    }
+
+    @Test
+    void appliesFixedDiscountInferiorToSubtotal() {
+        ProposalDraftItem item = draftItem(
+                BigDecimal.ONE,
+                money("100.00", CurrencyCode.USD),
+                new FixedDiscountInput(money("25.50", CurrencyCode.USD)));
+
+        FixedDiscountSnapshot snapshot =
+                (FixedDiscountSnapshot) calculator.calculateIndividualDiscount(item);
+
+        assertEquals(new BigDecimal("25.50"),
+                snapshot.getInformedAmount().getAmount());
+        assertEquals(new BigDecimal("25.50"),
+                snapshot.getAppliedAmount().getAmount());
+        assertEquals(CurrencyCode.USD,
+                snapshot.getAppliedAmount().getCurrency());
+    }
+
+    @Test
+    void appliesFixedDiscountEqualToSubtotal() {
+        ProposalDraftItem item = draftItem(
+                BigDecimal.ONE,
+                money("100.00", CurrencyCode.UYU),
+                new FixedDiscountInput(money("100.00", CurrencyCode.UYU)));
+
+        FixedDiscountSnapshot snapshot =
+                (FixedDiscountSnapshot) calculator.calculateIndividualDiscount(item);
+
+        assertEquals(new BigDecimal("100.00"),
+                snapshot.getAppliedAmount().getAmount());
+    }
+
+    @Test
+    void rejectsFixedDiscountSuperiorToSubtotal() {
+        ProposalDraftItem item = draftItem(
+                BigDecimal.ONE,
+                money("100.00", CurrencyCode.UYU),
+                new FixedDiscountInput(money("100.01", CurrencyCode.UYU)));
+
+        assertThrows(IllegalArgumentException.class, () ->
+                calculator.calculateIndividualDiscount(item));
+        assertThrows(IllegalArgumentException.class, () ->
+                calculator.calculateIndividualDiscountAmount(item));
+    }
+
+    @Test
+    void appliesPercentageDiscountWithDecimalResultAndPreservesPrecision() {
+        ProposalDraftItem item = draftItem(
+                new BigDecimal("1.250"),
+                money("10.1234", CurrencyCode.USD),
+                new PercentageDiscountInput(new BigDecimal("12.5")));
+
+        PercentageDiscountSnapshot snapshot =
+                (PercentageDiscountSnapshot) calculator.calculateIndividualDiscount(item);
+
+        assertEquals(new BigDecimal("1.58178125"),
+                snapshot.getAppliedAmount().getAmount());
+        assertEquals(8, snapshot.getAppliedAmount().getAmount().scale());
+        assertEquals(CurrencyCode.USD,
+                snapshot.getAppliedAmount().getCurrency());
+    }
+
+    @Test
+    void returnsZeroAndNullSnapshotWhenIndividualDiscountIsAbsent() {
+        ProposalDraftItem item = draftItem(
+                new BigDecimal("2"),
+                money("50.125", CurrencyCode.USD));
+
+        assertEquals(null, calculator.calculateIndividualDiscount(item));
+        Money applied = calculator.calculateIndividualDiscountAmount(item);
+        assertEquals(BigDecimal.ZERO, applied.getAmount());
+        assertEquals(CurrencyCode.USD, applied.getCurrency());
+    }
+
+    @Test
+    void rejectsFixedDiscountWithIncompatibleCurrency() {
+        ProposalDraftItem item = draftItem(
+                BigDecimal.ONE,
+                money("100", CurrencyCode.USD),
+                new FixedDiscountInput(money("10", CurrencyCode.USD)));
+        Money subtotalInUyu = money("100", CurrencyCode.UYU);
+
+        assertThrows(IllegalArgumentException.class, () ->
+                calculator.calculateIndividualDiscount(item, subtotalInUyu));
+    }
+
+    @Test
+    void calculatesPercentageGeneralDiscount() {
+        ProposalDraftItem first = draftItem(
+                "general-percent-1",
+                BigDecimal.ONE,
+                money("100", CurrencyCode.UYU));
+        ProposalDraftItem second = draftItem(
+                "general-percent-2",
+                BigDecimal.ONE,
+                money("50", CurrencyCode.UYU));
+
+        DiscountSnapshot snapshot = calculator.calculateGeneralDiscount(
+                java.util.List.of(first, second),
+                new PercentageDiscountInput(new BigDecimal("10")));
+
+        PercentageDiscountSnapshot percentage =
+                (PercentageDiscountSnapshot) snapshot;
+        assertEquals(new BigDecimal("10"), percentage.getPercentage());
+        assertEquals(new BigDecimal("15"), percentage.getAppliedAmount().getAmount());
+        assertEquals(CurrencyCode.UYU,
+                percentage.getAppliedAmount().getCurrency());
+    }
+
+    @Test
+    void calculatesFixedGeneralDiscountAndPreservesInformedAmount() {
+        ProposalDraftItem item = draftItem(
+                BigDecimal.ONE,
+                money("100.125", CurrencyCode.USD));
+
+        FixedDiscountSnapshot snapshot =
+                (FixedDiscountSnapshot) calculator.calculateGeneralDiscount(
+                        java.util.List.of(item),
+                        new FixedDiscountInput(money("25.125", CurrencyCode.USD)));
+
+        assertEquals(new BigDecimal("25.125"),
+                snapshot.getInformedAmount().getAmount());
+        assertEquals(new BigDecimal("25.125"),
+                snapshot.getAppliedAmount().getAmount());
+    }
+
+    @Test
+    void allocatesGeneralDiscountProportionallyAndSumsExactly() {
+        ProposalDraftItem first = draftItem(
+                "allocation-sum-1",
+                BigDecimal.ONE,
+                money("100", CurrencyCode.UYU));
+        ProposalDraftItem second = draftItem(
+                "allocation-sum-2",
+                BigDecimal.ONE,
+                money("50", CurrencyCode.UYU));
+        java.util.Map<ProposalLineId, Money> allocations =
+                calculator.calculateGeneralDiscountAllocations(
+                        java.util.List.of(first, second),
+                        new FixedDiscountInput(money("15", CurrencyCode.UYU)));
+
+        assertEquals(new BigDecimal("10"),
+                allocations.get(first.getLineId()).getAmount());
+        assertEquals(new BigDecimal("5"),
+                allocations.get(second.getLineId()).getAmount());
+        assertEquals(new BigDecimal("15"),
+                allocations.values().stream()
+                        .map(Money::getAmount)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add));
+    }
+
+    @Test
+    void allocatesGeneralDiscountForDifferentBases() {
+        ProposalDraftItem first = draftItem(
+                "different-base-1",
+                BigDecimal.ONE,
+                money("80", CurrencyCode.USD));
+        ProposalDraftItem second = draftItem(
+                "different-base-2",
+                BigDecimal.ONE,
+                money("20", CurrencyCode.USD));
+
+        java.util.Map<ProposalLineId, Money> allocations =
+                calculator.calculateGeneralDiscountAllocations(
+                        java.util.List.of(first, second),
+                        new PercentageDiscountInput(new BigDecimal("10")));
+
+        assertEquals(new BigDecimal("8"),
+                allocations.get(first.getLineId()).getAmount());
+        assertEquals(new BigDecimal("2"),
+                allocations.get(second.getLineId()).getAmount());
+    }
+
+    @Test
+    void allocatesZeroToItemWithZeroBase() {
+        ProposalDraftItem zeroBase = draftItem(
+                "zero-base-1",
+                BigDecimal.ONE,
+                money("10", CurrencyCode.UYU),
+                new PercentageDiscountInput(new BigDecimal("100")));
+        ProposalDraftItem positiveBase = draftItem(
+                "zero-base-2",
+                BigDecimal.ONE,
+                money("20", CurrencyCode.UYU));
+
+        java.util.Map<ProposalLineId, Money> allocations =
+                calculator.calculateGeneralDiscountAllocations(
+                        java.util.List.of(zeroBase, positiveBase),
+                        new FixedDiscountInput(money("5", CurrencyCode.UYU)));
+
+        assertEquals(BigDecimal.ZERO,
+                allocations.get(zeroBase.getLineId()).getAmount());
+        assertEquals(new BigDecimal("5"),
+                allocations.get(positiveBase.getLineId()).getAmount());
+    }
+
+    @Test
+    void allowsGeneralDiscountEqualToAvailableBase() {
+        ProposalDraftItem item = draftItem(
+                BigDecimal.ONE,
+                money("100", CurrencyCode.UYU));
+
+        FixedDiscountSnapshot snapshot =
+                (FixedDiscountSnapshot) calculator.calculateGeneralDiscount(
+                        java.util.List.of(item),
+                        new FixedDiscountInput(money("100", CurrencyCode.UYU)));
+
+        assertEquals(new BigDecimal("100"),
+                snapshot.getAppliedAmount().getAmount());
+    }
+
+    @Test
+    void rejectsGeneralDiscountSuperiorToAvailableBase() {
+        ProposalDraftItem item = draftItem(
+                BigDecimal.ONE,
+                money("100", CurrencyCode.UYU));
+
+        assertThrows(IllegalArgumentException.class, () ->
+                calculator.calculateGeneralDiscount(
+                        java.util.List.of(item),
+                        new FixedDiscountInput(money("100.01", CurrencyCode.UYU))));
+    }
+
+    @Test
+    void returnsZeroSnapshotWhenGeneralDiscountIsAbsent() {
+        ProposalDraftItem item = draftItem(
+                BigDecimal.ONE,
+                money("100", CurrencyCode.USD));
+
+        assertEquals(null, calculator.calculateGeneralDiscount(
+                java.util.List.of(item), null));
+        Money applied = calculator.calculateGeneralDiscountAmount(
+                java.util.List.of(item), null, CurrencyCode.USD);
+        assertEquals(BigDecimal.ZERO, applied.getAmount());
+        assertEquals(CurrencyCode.USD, applied.getCurrency());
+    }
+
+    @Test
+    void rejectsGeneralDiscountWithIncompatibleCurrency() {
+        ProposalDraftItem item = draftItem(
+                BigDecimal.ONE,
+                money("100", CurrencyCode.USD));
+
+        assertThrows(IllegalArgumentException.class, () ->
+                calculator.calculateGeneralDiscount(
+                        java.util.List.of(item),
+                        new FixedDiscountInput(money("10", CurrencyCode.UYU)),
+                        CurrencyCode.USD));
+    }
+
+    @Test
+    void preservesPrecisionInGeneralDiscountAndAllocations() {
+        ProposalDraftItem first = draftItem(
+                "precision-general-1",
+                BigDecimal.ONE,
+                money("10.1234", CurrencyCode.USD));
+        ProposalDraftItem second = draftItem(
+                "precision-general-2",
+                BigDecimal.ONE,
+                money("20.2468", CurrencyCode.USD));
+
+        DiscountSnapshot snapshot = calculator.calculateGeneralDiscount(
+                java.util.List.of(first, second),
+                new PercentageDiscountInput(new BigDecimal("12.5")));
+        PercentageDiscountSnapshot percentage =
+                (PercentageDiscountSnapshot) snapshot;
+        assertEquals(new BigDecimal("3.796275"),
+                percentage.getAppliedAmount().getAmount());
+
+        java.util.Map<ProposalLineId, Money> allocations =
+                calculator.calculateGeneralDiscountAllocations(
+                        java.util.List.of(first, second),
+                        new PercentageDiscountInput(new BigDecimal("12.5")));
+        assertEquals(new BigDecimal("1.265425"),
+                allocations.get(first.getLineId()).getAmount());
+        assertEquals(new BigDecimal("2.530850"),
+                allocations.get(second.getLineId()).getAmount());
+    }
+
+    @Test
+    void considersIndividualDiscountsBeforeGeneralRateio() {
+        ProposalDraftItem first = draftItem(
+                "individual-before-general-1",
+                BigDecimal.ONE,
+                money("100", CurrencyCode.UYU),
+                new PercentageDiscountInput(new BigDecimal("50")));
+        ProposalDraftItem second = draftItem(
+                "individual-before-general-2",
+                BigDecimal.ONE,
+                money("100", CurrencyCode.UYU));
+
+        java.util.Map<ProposalLineId, Money> allocations =
+                calculator.calculateGeneralDiscountAllocations(
+                        java.util.List.of(first, second),
+                        new FixedDiscountInput(money("30", CurrencyCode.UYU)));
+
+        assertEquals(new BigDecimal("10"),
+                allocations.get(first.getLineId()).getAmount());
+        assertEquals(new BigDecimal("20"),
+                allocations.get(second.getLineId()).getAmount());
+    }
+
+    @Test
+    void rejectsPositiveGeneralDiscountForZeroBaseTotal() {
+        ProposalDraftItem item = draftItem(
+                BigDecimal.ONE,
+                money("100", CurrencyCode.UYU),
+                new PercentageDiscountInput(new BigDecimal("100")));
+
+        assertThrows(IllegalArgumentException.class, () ->
+                calculator.calculateGeneralDiscount(
+                        java.util.List.of(item),
+                        new FixedDiscountInput(money("1", CurrencyCode.UYU))));
+        assertThrows(IllegalArgumentException.class, () ->
+                calculator.calculateGeneralDiscountAllocations(
+                        java.util.List.of(item),
+                        new PercentageDiscountInput(new BigDecimal("10"))));
+    }
+
     private static ProposalDraftItem draftItem(
             BigDecimal quantity,
             Money unitPrice) {
+        return draftItem(quantity, unitPrice, null);
+    }
+
+    private static ProposalDraftItem draftItem(
+            String lineId,
+            BigDecimal quantity,
+            Money unitPrice) {
+        return draftItem(lineId, quantity, unitPrice, null);
+    }
+
+    private static ProposalDraftItem draftItem(
+            String lineId,
+            BigDecimal quantity,
+            Money unitPrice,
+            DiscountInput discount) {
+        return new ProposalDraftItem(
+                new ProposalLineId(lineId),
+                "Item",
+                quantity,
+                new UnitOfMeasure("un"),
+                unitPrice,
+                discount,
+                new TaxInput(TaxMode.EXCLUDED, BigDecimal.ZERO),
+                null,
+                null);
+    }
+
+    private static ProposalDraftItem draftItem(
+            BigDecimal quantity,
+            Money unitPrice,
+            DiscountInput discount) {
         return new ProposalDraftItem(
                 new ProposalLineId("line-1"),
                 "Item",
                 quantity,
                 new UnitOfMeasure("un"),
                 unitPrice,
-                null,
+                discount,
                 new TaxInput(TaxMode.EXCLUDED, BigDecimal.ZERO),
                 null,
                 null);
