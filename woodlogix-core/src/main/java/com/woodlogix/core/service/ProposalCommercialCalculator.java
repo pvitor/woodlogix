@@ -12,6 +12,7 @@ import com.woodlogix.core.model.ProposalDraftItem;
 import com.woodlogix.core.model.ProposalLineId;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -259,25 +260,59 @@ public class ProposalCommercialCalculator {
             return allocations;
         }
 
+        Map<ProposalLineId, Money> unadjustedAllocations = new LinkedHashMap<>();
+        ProposalDraftItem lastEligibleItem = null;
         for (ProposalDraftItem item : items) {
             Money base = calculateItemDiscountBase(item);
             if (base.getCurrency() != currency) {
                 throw new IllegalArgumentException(
                         "Item base currency must match the proposal currency");
             }
-            BigDecimal allocatedAmount = base.getAmount().signum() == 0
-                    ? BigDecimal.ZERO
-                    : exactDivide(
-                            generalDiscountAmount.getAmount()
-                                    .multiply(base.getAmount()),
-                            baseTotal.getAmount(),
-                            "general discount allocation");
-            allocations.put(
+            BigDecimal allocatedAmount;
+            if (base.getAmount().signum() == 0) {
+                allocatedAmount = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
+            } else {
+                allocatedAmount = generalDiscountAmount.getAmount()
+                        .setScale(2, RoundingMode.HALF_UP)
+                        .multiply(base.getAmount())
+                        .divide(baseTotal.getAmount(), 2, RoundingMode.HALF_UP);
+                lastEligibleItem = item;
+            }
+            unadjustedAllocations.put(
                     item.getLineId(),
                     new Money(allocatedAmount, currency));
         }
 
+        BigDecimal allocatedTotal = BigDecimal.ZERO.setScale(2,
+                RoundingMode.UNNECESSARY);
+        for (Money allocation : unadjustedAllocations.values()) {
+            allocatedTotal = allocatedTotal.add(allocation.getAmount());
+        }
+        BigDecimal targetAmount = generalDiscountAmount.getAmount()
+                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal residual = targetAmount.subtract(allocatedTotal);
+
+        if (lastEligibleItem == null) {
+            return Map.copyOf(unadjustedAllocations);
+        }
+
+        Money lastAllocation = unadjustedAllocations.get(lastEligibleItem.getLineId());
+        BigDecimal adjustedLastAmount = lastAllocation.getAmount().add(residual);
+        unadjustedAllocations.put(
+                lastEligibleItem.getLineId(),
+                new Money(adjustedLastAmount, currency));
+        allocations.putAll(unadjustedAllocations);
+
         validateAllocationCurrencies(allocations, currency);
+        validateAllocationBases(allocations, items, currency);
+        BigDecimal finalAllocatedTotal = allocations.values().stream()
+                .map(Money::getAmount)
+                .reduce(BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY),
+                        BigDecimal::add);
+        if (finalAllocatedTotal.compareTo(targetAmount) != 0) {
+            throw new IllegalArgumentException(
+                    "General discount allocations must sum to the applied discount");
+        }
         return Map.copyOf(allocations);
     }
 
@@ -340,6 +375,32 @@ public class ProposalCommercialCalculator {
             Map<ProposalLineId, Money> allocations,
             CurrencyCode currency) {
         for (Money allocation : allocations.values()) {
+            if (allocation.getCurrency() != currency) {
+                throw new IllegalArgumentException(
+                        "General discount allocations must use proposal currency");
+            }
+        }
+    }
+
+    private void validateAllocationBases(
+            Map<ProposalLineId, Money> allocations,
+            List<ProposalDraftItem> items,
+            CurrencyCode currency) {
+        for (ProposalDraftItem item : items) {
+            Money base = calculateItemDiscountBase(item);
+            Money allocation = allocations.get(item.getLineId());
+            if (allocation == null) {
+                throw new IllegalArgumentException(
+                        "General discount allocation is missing a draft line");
+            }
+            if (allocation.getAmount().signum() < 0) {
+                throw new IllegalArgumentException(
+                        "General discount allocation must not be negative");
+            }
+            if (allocation.getAmount().compareTo(base.getAmount()) > 0) {
+                throw new IllegalArgumentException(
+                        "General discount allocation must not exceed item base");
+            }
             if (allocation.getCurrency() != currency) {
                 throw new IllegalArgumentException(
                         "General discount allocations must use proposal currency");
