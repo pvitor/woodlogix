@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Objects;
 
 public class ProposalCommercialCalculator {
+    private static final int ALLOCATION_PRECISION_SCALE = 40;
 
     public Money calculateLineSubtotal(ProposalDraftItem item) {
         Objects.requireNonNull(item, "item must not be null");
@@ -270,12 +271,14 @@ public class ProposalCommercialCalculator {
             }
             BigDecimal allocatedAmount;
             if (base.getAmount().signum() == 0) {
-                allocatedAmount = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
+                allocatedAmount = BigDecimal.ZERO.setScale(
+                        ALLOCATION_PRECISION_SCALE,
+                        RoundingMode.UNNECESSARY);
             } else {
-                allocatedAmount = generalDiscountAmount.getAmount()
-                        .setScale(2, RoundingMode.HALF_UP)
-                        .multiply(base.getAmount())
-                        .divide(baseTotal.getAmount(), 2, RoundingMode.HALF_UP);
+                allocatedAmount = divideProportionally(
+                        generalDiscountAmount.getAmount(),
+                        base.getAmount(),
+                        baseTotal.getAmount());
                 lastEligibleItem = item;
             }
             unadjustedAllocations.put(
@@ -283,13 +286,18 @@ public class ProposalCommercialCalculator {
                     new Money(allocatedAmount, currency));
         }
 
-        BigDecimal allocatedTotal = BigDecimal.ZERO.setScale(2,
+        BigDecimal allocatedTotal = BigDecimal.ZERO.setScale(
+                ALLOCATION_PRECISION_SCALE,
                 RoundingMode.UNNECESSARY);
         for (Money allocation : unadjustedAllocations.values()) {
             allocatedTotal = allocatedTotal.add(allocation.getAmount());
         }
         BigDecimal targetAmount = generalDiscountAmount.getAmount()
-                .setScale(2, RoundingMode.HALF_UP);
+                .setScale(
+                        Math.max(
+                                ALLOCATION_PRECISION_SCALE,
+                                generalDiscountAmount.getAmount().scale()),
+                        RoundingMode.UNNECESSARY);
         BigDecimal residual = targetAmount.subtract(allocatedTotal);
 
         if (lastEligibleItem == null) {
@@ -368,6 +376,25 @@ public class ProposalCommercialCalculator {
                     operation + " requires a non-terminating division "
                             + "and premature rounding is not allowed",
                     exception);
+        }
+    }
+
+    private static BigDecimal divideProportionally(
+            BigDecimal generalDiscountAmount,
+            BigDecimal itemBase,
+            BigDecimal baseTotal) {
+        if (baseTotal.signum() == 0) {
+            throw new IllegalArgumentException(
+                    "General discount allocation cannot divide by zero");
+        }
+        BigDecimal dividend = generalDiscountAmount.multiply(itemBase);
+        try {
+            return dividend.divide(baseTotal);
+        } catch (ArithmeticException ignored) {
+            return dividend.divide(
+                    baseTotal,
+                    ALLOCATION_PRECISION_SCALE,
+                    RoundingMode.HALF_UP);
         }
     }
 

@@ -246,10 +246,15 @@ class ProposalCommercialCalculatorTest {
                         java.util.List.of(first, second),
                         new FixedDiscountInput(money("10", CurrencyCode.UYU)));
 
-        assertEquals(new BigDecimal("3.33"),
+        assertEquals(new BigDecimal("3.3333333333333333333333333333333333333333"),
                 allocations.get(first.getLineId()).getAmount());
-        assertEquals(new BigDecimal("6.67"),
+        assertEquals(new BigDecimal("6.6666666666666666666666666666666666666667"),
                 allocations.get(second.getLineId()).getAmount());
+        assertEquals(0,
+                new BigDecimal("10").compareTo(
+                        allocations.values().stream()
+                                .map(Money::getAmount)
+                                .reduce(BigDecimal.ZERO, BigDecimal::add)));
     }
 
     @Test
@@ -272,11 +277,11 @@ class ProposalCommercialCalculatorTest {
                         java.util.List.of(first, second, third),
                         new FixedDiscountInput(money("1", CurrencyCode.UYU)));
 
-        assertEquals(new BigDecimal("0.33"),
+        assertEquals(new BigDecimal("0.3333333333333333333333333333333333333333"),
                 allocations.get(first.getLineId()).getAmount());
-        assertEquals(new BigDecimal("0.33"),
+        assertEquals(new BigDecimal("0.3333333333333333333333333333333333333333"),
                 allocations.get(second.getLineId()).getAmount());
-        assertEquals(new BigDecimal("0.34"),
+        assertEquals(new BigDecimal("0.3333333333333333333333333333333333333334"),
                 allocations.get(third.getLineId()).getAmount());
     }
 
@@ -301,17 +306,18 @@ class ProposalCommercialCalculatorTest {
                         java.util.List.of(zero, first, last),
                         new FixedDiscountInput(money("10", CurrencyCode.UYU)));
 
-        assertEquals(BigDecimal.ZERO.setScale(2),
-                allocations.get(zero.getLineId()).getAmount());
-        assertEquals(new BigDecimal("3.33"),
+        assertEquals(0,
+                BigDecimal.ZERO.compareTo(
+                        allocations.get(zero.getLineId()).getAmount()));
+        assertEquals(new BigDecimal("3.3333333333333333333333333333333333333333"),
                 allocations.get(first.getLineId()).getAmount());
-        assertEquals(new BigDecimal("6.67"),
+        assertEquals(new BigDecimal("6.6666666666666666666666666666666666666667"),
                 allocations.get(last.getLineId()).getAmount());
-        assertEquals(new BigDecimal("10.00"),
+        assertEquals(0,
+                new BigDecimal("10").compareTo(
                 allocations.values().stream()
                         .map(Money::getAmount)
-                        .reduce(BigDecimal.ZERO.setScale(2),
-                                BigDecimal::add));
+                        .reduce(BigDecimal.ZERO, BigDecimal::add)));
     }
 
     @Test
@@ -369,14 +375,17 @@ class ProposalCommercialCalculatorTest {
                         java.util.List.of(first, second),
                         new FixedDiscountInput(money("15", CurrencyCode.UYU)));
 
-        assertEquals(new BigDecimal("10.00"),
-                allocations.get(first.getLineId()).getAmount());
-        assertEquals(new BigDecimal("5.00"),
-                allocations.get(second.getLineId()).getAmount());
-        assertEquals(new BigDecimal("15.00"),
-                allocations.values().stream()
-                        .map(Money::getAmount)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add));
+        assertEquals(0,
+                new BigDecimal("10").compareTo(
+                        allocations.get(first.getLineId()).getAmount()));
+        assertEquals(0,
+                new BigDecimal("5").compareTo(
+                        allocations.get(second.getLineId()).getAmount()));
+        assertEquals(0,
+                new BigDecimal("15").compareTo(
+                        allocations.values().stream()
+                                .map(Money::getAmount)
+                                .reduce(BigDecimal.ZERO, BigDecimal::add)));
     }
 
     @Test
@@ -395,10 +404,11 @@ class ProposalCommercialCalculatorTest {
                         java.util.List.of(first, second),
                         new PercentageDiscountInput(new BigDecimal("10")));
 
-        assertEquals(new BigDecimal("8.00"),
+        assertEquals(new BigDecimal("8"),
                 allocations.get(first.getLineId()).getAmount());
-        assertEquals(new BigDecimal("2.00"),
-                allocations.get(second.getLineId()).getAmount());
+        assertEquals(0,
+                new BigDecimal("2").compareTo(
+                        allocations.get(second.getLineId()).getAmount()));
     }
 
     @Test
@@ -418,10 +428,12 @@ class ProposalCommercialCalculatorTest {
                         java.util.List.of(zeroBase, positiveBase),
                         new FixedDiscountInput(money("5", CurrencyCode.UYU)));
 
-        assertEquals(BigDecimal.ZERO.setScale(2),
-                allocations.get(zeroBase.getLineId()).getAmount());
-        assertEquals(new BigDecimal("5.00"),
-                allocations.get(positiveBase.getLineId()).getAmount());
+        assertEquals(0,
+                BigDecimal.ZERO.compareTo(
+                        allocations.get(zeroBase.getLineId()).getAmount()));
+        assertEquals(0,
+                new BigDecimal("5").compareTo(
+                        allocations.get(positiveBase.getLineId()).getAmount()));
     }
 
     @Test
@@ -449,6 +461,27 @@ class ProposalCommercialCalculatorTest {
                 calculator.calculateGeneralDiscount(
                         java.util.List.of(item),
                         new FixedDiscountInput(money("100.01", CurrencyCode.UYU))));
+    }
+
+    @Test
+    void allocatesHundredPercentWithinSubCentBase() {
+        ProposalDraftItem item = draftItem(
+                "sub-cent-base",
+                BigDecimal.ONE,
+                money("0.006", CurrencyCode.UYU));
+
+        Map<ProposalLineId, Money> allocations =
+                calculator.calculateGeneralDiscountAllocations(
+                        java.util.List.of(item),
+                        new PercentageDiscountInput(new BigDecimal("100")));
+
+        Money allocation = allocations.get(item.getLineId());
+        assertEquals(0,
+                allocation.getAmount().compareTo(
+                        new BigDecimal("0.006")));
+        assertEquals(CurrencyCode.UYU, allocation.getCurrency());
+        assertEquals(false,
+                allocation.getAmount().signum() < 0);
     }
 
     @Test
@@ -501,10 +534,11 @@ class ProposalCommercialCalculatorTest {
                 calculator.calculateGeneralDiscountAllocations(
                         java.util.List.of(first, second),
                         new PercentageDiscountInput(new BigDecimal("12.5")));
-        assertEquals(new BigDecimal("1.27"),
+        assertEquals(new BigDecimal("1.265425"),
                 allocations.get(first.getLineId()).getAmount());
-        assertEquals(new BigDecimal("2.53"),
-                allocations.get(second.getLineId()).getAmount());
+        assertEquals(0,
+                new BigDecimal("2.530850").compareTo(
+                        allocations.get(second.getLineId()).getAmount()));
     }
 
     @Test
@@ -524,10 +558,12 @@ class ProposalCommercialCalculatorTest {
                         java.util.List.of(first, second),
                         new FixedDiscountInput(money("30", CurrencyCode.UYU)));
 
-        assertEquals(new BigDecimal("10.00"),
-                allocations.get(first.getLineId()).getAmount());
-        assertEquals(new BigDecimal("20.00"),
-                allocations.get(second.getLineId()).getAmount());
+        assertEquals(0,
+                new BigDecimal("10").compareTo(
+                        allocations.get(first.getLineId()).getAmount()));
+        assertEquals(0,
+                new BigDecimal("20").compareTo(
+                        allocations.get(second.getLineId()).getAmount()));
     }
 
     @Test
