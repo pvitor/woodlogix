@@ -138,8 +138,29 @@ class ServerPersistenceIntegrationTest {
                         + "WHERE version = '1' AND success = 1",
                 Integer.class));
         assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM flyway_schema_history "
+                        + "WHERE version = '2' AND success = 1",
+                Integer.class));
+        assertEquals(List.of("1", "2"), jdbc.queryForList(
+                "SELECT version FROM flyway_schema_history "
+                        + "WHERE version IN ('1', '2') "
+                        + "ORDER BY installed_rank",
+                String.class));
+        assertEquals(1, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM sqlite_master "
                         + "WHERE type = 'table' AND name = 'project_estimate_workpieces'",
+                Integer.class));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sqlite_master "
+                        + "WHERE type = 'table' AND name = 'proposals'",
+                Integer.class));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sqlite_master "
+                        + "WHERE type = 'table' AND name = 'proposal_drafts'",
+                Integer.class));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sqlite_master "
+                        + "WHERE type = 'table' AND name = 'proposal_draft_items'",
                 Integer.class));
 
         DataSource dataSource = context.getBean(DataSource.class);
@@ -394,8 +415,13 @@ class ServerPersistenceIntegrationTest {
                 loaded.proposal().getProposalId());
         assertEquals(1, loaded.proposal().getDraftHistory().size());
         assertTrue(loaded.proposal().getCurrentDraft().getItems().isEmpty());
+        assertEquals(0, loaded.persistenceVersion());
         assertEquals(1, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM proposal_drafts", Integer.class));
+        assertEquals(0L, jdbc.queryForObject(
+                "SELECT persistence_version FROM proposals "
+                        + "WHERE id = ?",
+                Long.class, created.proposal().getProposalId().getValue()));
     }
 
     @Test
@@ -403,7 +429,7 @@ class ServerPersistenceIntegrationTest {
         CustomerRow customer = bean(CustomerCatalog.class).create(customerInput("Complete customer"));
         var project = bean(SalesPipeline.class).create(new SalesProjectInput(
                 customer.id(), null, "Complete project", money("100")));
-        ProposalDraftItem item = new ProposalDraftItem(
+        ProposalDraftItem firstItem = new ProposalDraftItem(
                 new ProposalLineId("line-1"),
                 "Door",
                 new BigDecimal("1.250"),
@@ -415,6 +441,18 @@ class ServerPersistenceIntegrationTest {
                 new InternalCostBreakdown(
                         moneyUsd("1"), moneyUsd("2"), moneyUsd("3"),
                         moneyUsd("4"), moneyUsd("5"), moneyUsd("6")));
+        ProposalDraftItem secondItem = new ProposalDraftItem(
+                new ProposalLineId("line-2"),
+                "Shelf",
+                new BigDecimal("0.006"),
+                new UnitOfMeasure("m"),
+                moneyUsd("12.345678"),
+                null,
+                new TaxInput(TaxMode.INCLUDED, new BigDecimal("22.125")),
+                new CatalogReference(CatalogType.HARDWARE, "hardware-2"),
+                new InternalCostBreakdown(
+                        moneyUsd("0.006"), moneyUsd("0.12345"), moneyUsd("1.000000"),
+                        moneyUsd("2.1250"), moneyUsd("0.125"), moneyUsd("7.000")));
 
         var created = bean(ProposalManagement.class).create(new CreateProposalInput(
                 new SalesProjectId(project.id()),
@@ -422,7 +460,7 @@ class ServerPersistenceIntegrationTest {
                         "Recipient", new ContactSnapshot("Contact", "+598123456", "r@example.com")),
                 CurrencyCode.USD,
                 new ManualConversion(new BigDecimal("40.125")),
-                List.of(item),
+                List.of(firstItem, secondItem),
                 new PercentageDiscountInput(new BigDecimal("5.50")),
                 ValidityPeriod.of(45),
                 new CommercialTermsDraft(
@@ -437,14 +475,26 @@ class ServerPersistenceIntegrationTest {
         assertEquals(new BigDecimal("40.125"), loaded.getConversion().getUyuPerUsd());
         assertEquals(new BigDecimal("5.50"),
                 ((PercentageDiscountInput) loaded.getGeneralDiscount()).getPercentage());
-        assertEquals(1, loaded.getItems().size());
+        assertEquals(2, loaded.getItems().size());
         assertEquals("line-1", loaded.getItems().get(0).getLineId().getValue());
         assertEquals(new BigDecimal("1.250"), loaded.getItems().get(0).getQuantity());
         assertEquals(new BigDecimal("22.00"), loaded.getItems().get(0).getTax().getRate());
+        assertEquals(new BigDecimal("10.00"),
+                loaded.getItems().get(0).getUnitPriceBeforeDiscountsAndTax().getAmount());
         assertEquals("material-1",
                 loaded.getItems().get(0).getCatalogReference().getCatalogId());
         assertEquals(new BigDecimal("6"),
                 loaded.getItems().get(0).getDirectCosts().getExtras().getAmount());
+        assertEquals("line-2", loaded.getItems().get(1).getLineId().getValue());
+        assertEquals(new BigDecimal("0.006"), loaded.getItems().get(1).getQuantity());
+        assertEquals(new BigDecimal("12.345678"),
+                loaded.getItems().get(1).getUnitPriceBeforeDiscountsAndTax().getAmount());
+        assertEquals(new BigDecimal("22.125"),
+                loaded.getItems().get(1).getTax().getRate());
+        assertEquals(CatalogType.HARDWARE,
+                loaded.getItems().get(1).getCatalogReference().getCatalogType());
+        assertEquals(new BigDecimal("0.12345"),
+                loaded.getItems().get(1).getDirectCosts().getEdgeBanding().getAmount());
     }
 
     @Test

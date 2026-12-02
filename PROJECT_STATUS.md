@@ -20,6 +20,14 @@ WoodLogix é uma aplicação desktop local para apoiar a gestão de pequenas mar
 
 O problema que pretende resolver é a dispersão de informações operacionais e comerciais e a dificuldade de obter uma estimativa de materiais e custos a partir das peças, ferragens e parâmetros informados. O escopo implementado é menor que um ERP: não há, por exemplo, módulos de estoque, compras ou faturamento.
 
+### Premissas de desenvolvimento e validação
+
+O projeto está em desenvolvimento em ambiente local e ainda não está em produção. Não existem usuários externos ou ambiente de produção a preservar. Bancos e dados locais podem ser recriados quando necessário, mediante orientação explícita.
+
+Testes e validações devem ser proporcionais à funcionalidade e ao estágio atual do projeto, priorizando cenários que comprovem o comportamento necessário para a etapa em andamento. Evitar auditorias gerais, testes redundantes, cenários artificiais e validações preventivas voltadas a funcionalidades futuras. Não antecipar complexidade de produção sem necessidade concreta.
+
+Antes de preparar prompts ou implementar uma tarefa, consultar a documentação relevante. Manter o escopo mínimo necessário para resolver cada tarefa e evitar alterações fora do objetivo solicitado.
+
 ## 2. Tecnologias
 
 | Tecnologia | Uso observado |
