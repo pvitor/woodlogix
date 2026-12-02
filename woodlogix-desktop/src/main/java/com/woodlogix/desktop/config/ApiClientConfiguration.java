@@ -6,10 +6,13 @@ import com.woodlogix.desktop.api.client.EdgeBandingApiClient;
 import com.woodlogix.desktop.api.client.EnvironmentApiClient;
 import com.woodlogix.desktop.api.client.HardwareApiClient;
 import com.woodlogix.desktop.api.client.MaterialApiClient;
+import com.woodlogix.desktop.api.client.ProposalApiClient;
 import com.woodlogix.desktop.api.client.SalesPipelineApiClient;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapper;
+import com.woodlogix.desktop.api.mapper.ProposalMapper;
 import com.woodlogix.desktop.api.mapper.SalesPipelineMapper;
 import com.woodlogix.desktop.service.RemoteEnvironmentService;
+import com.woodlogix.desktop.service.RemoteProposalService;
 import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -62,6 +65,24 @@ public class ApiClientConfiguration {
     @Bean
     public SalesPipelineApiClient salesPipelineApiClient(ApiHttpClient apiHttpClient) {
         return new SalesPipelineApiClient(apiHttpClient);
+    }
+
+    @Bean
+    public ProposalApiClient proposalApiClient(ApiHttpClient apiHttpClient) {
+        return new ProposalApiClient(apiHttpClient);
+    }
+
+    @Bean
+    public ProposalMapper proposalMapper() {
+        return new ProposalMapper();
+    }
+
+    @Bean
+    public RemoteProposalService remoteProposalService(
+            ProposalApiClient proposalApiClient,
+            ProposalMapper proposalMapper
+    ) {
+        return new RemoteProposalService(proposalApiClient, proposalMapper);
     }
 
     @Bean

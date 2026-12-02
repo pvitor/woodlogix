@@ -12,6 +12,10 @@ import com.woodlogix.desktop.api.dto.HardwareRequest;
 import com.woodlogix.desktop.api.dto.HardwareResponse;
 import com.woodlogix.desktop.api.dto.MaterialRequest;
 import com.woodlogix.desktop.api.dto.MaterialResponse;
+import com.woodlogix.desktop.api.dto.ProposalCreateRequest;
+import com.woodlogix.desktop.api.dto.ProposalResponse;
+import com.woodlogix.desktop.api.dto.ProposalSummaryResponse;
+import com.woodlogix.core.enums.CurrencyCode;
 import com.woodlogix.desktop.api.dto.SalesProjectRequest;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -39,6 +43,7 @@ class ApiClientsTest {
     private HardwareApiClient hardwareClient;
     private EnvironmentApiClient environmentClient;
     private SalesPipelineApiClient salesPipelineClient;
+    private ProposalApiClient proposalClient;
     private boolean failCatalogRequests;
 
     @BeforeEach
@@ -61,6 +66,12 @@ class ApiClientsTest {
             }
             String body = path.equals("/api/v1/sales-pipeline")
                     ? "{\"stages\":[]}"
+                    : path.matches("/api/v1/sales-projects/[^/]+/proposals")
+                    ? "[{\"id\":\"PROP-2026-0001\",\"salesProjectId\":\"project-id\"}]"
+                    : path.equals("/api/v1/proposals")
+                    ? proposalResponseJson()
+                    : path.matches("/api/v1/proposals/[^/]+")
+                    ? proposalResponseJson()
                     : path.contains("/sales-projects/")
                     ? "{\"id\":\"project-id\",\"customerId\":\"customer-id\","
                     + "\"environmentId\":\"environment-id\",\"projectName\":\"Project\","
@@ -104,6 +115,10 @@ class ApiClientsTest {
                     && path.equals("/api/v1/customers")) {
                 status = 201;
             }
+            if (exchange.getRequestMethod().equals("POST")
+                    && path.equals("/api/v1/proposals")) {
+                status = 201;
+            }
             byte[] response = status == 204 ? new byte[0] : body.getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(status, response.length);
             try (var output = exchange.getResponseBody()) {
@@ -121,11 +136,101 @@ class ApiClientsTest {
         hardwareClient = new HardwareApiClient(httpClient);
         environmentClient = new EnvironmentApiClient(httpClient);
         salesPipelineClient = new SalesPipelineApiClient(httpClient);
+        proposalClient = new ProposalApiClient(httpClient);
     }
 
     @AfterEach
     void stopServer() {
         server.stop(0);
+    }
+
+    private static String proposalResponseJson() {
+        return """
+                {
+                  "id":"PROP-2026-0001",
+                  "salesProjectId":"project-id",
+                  "persistenceVersion":0,
+                  "draft":{
+                    "id":"draft-1",
+                    "revision":1,
+                    "status":"EDITABLE",
+                    "customer":{"id":"customer-id","displayName":"Customer"},
+                    "recipient":{
+                      "displayName":"Recipient",
+                      "contact":{"displayName":"Contact","phone":"123","email":"recipient@example.test"}
+                    },
+                    "currency":"USD",
+                    "conversionUyuPerUsd":40.125,
+                    "items":[
+                      {
+                        "lineId":"line-1",
+                        "description":"Door",
+                        "quantity":1.250,
+                        "unitCode":"m2",
+                        "unitPriceAmount":12.345678,
+                        "unitPriceCurrency":"USD",
+                        "individualDiscount":null,
+                        "tax":{"mode":"EXCLUDED","rate":22.125},
+                        "catalogReference":{"type":"MATERIAL","id":"material-1"},
+                        "directCosts":null
+                      }
+                    ],
+                    "generalDiscount":null,
+                    "validityDays":45,
+                    "commercialTerms":{
+                      "paymentTerms":"Net 30",
+                      "leadTime":"10 days",
+                      "transportTerms":"FOB",
+                      "installationTerms":"Included",
+                      "notes":"Notes"
+                    }
+                  }
+                }
+                """;
+    }
+
+    @Test
+    void usesExactProposalEndpointsPreservesDecimalsAndReturnsSummaries() {
+        ProposalCreateRequest.DraftItemRequest item =
+                new ProposalCreateRequest.DraftItemRequest(
+                        "line-1", "Door", new BigDecimal("1.250"), "m2",
+                        new BigDecimal("12.345678"), CurrencyCode.USD,
+                        null,
+                        new ProposalCreateRequest.TaxRequest(
+                                "EXCLUDED", new BigDecimal("22.125")),
+                        new ProposalCreateRequest.CatalogReferenceRequest(
+                                "MATERIAL", "material-1"),
+                        null);
+        ProposalCreateRequest request = new ProposalCreateRequest(
+                "project-id",
+                new ProposalCreateRequest.RecipientRequest(
+                        "Recipient",
+                        new ProposalCreateRequest.ContactRequest(
+                                "Contact", "123", "recipient@example.test")),
+                CurrencyCode.USD,
+                new BigDecimal("40.125"),
+                List.of(item),
+                null,
+                45,
+                new ProposalCreateRequest.CommercialTermsRequest(
+                        "Net 30", "10 days", "FOB", "Included", "Notes"));
+
+        ProposalResponse created = proposalClient.create(request);
+        ProposalResponse loaded = proposalClient.findById("PROP-2026-0001");
+        List<ProposalSummaryResponse> summaries =
+                proposalClient.findAllBySalesProjectId("project-id");
+
+        assertEquals("PROP-2026-0001", created.id());
+        assertEquals(new BigDecimal("12.345678"),
+                created.draft().items().get(0).unitPriceAmount());
+        assertEquals(created.id(), loaded.id());
+        assertEquals("PROP-2026-0001", summaries.get(0).id());
+        assertEquals(List.of(
+                "POST /api/v1/proposals",
+                "GET /api/v1/proposals/PROP-2026-0001",
+                "GET /api/v1/sales-projects/project-id/proposals"
+        ), requests);
+        assertTrue(requestBodies.get(0).contains("\"unitPriceAmount\":12.345678"));
     }
 
     @Test

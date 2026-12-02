@@ -183,6 +183,125 @@
   "activeDraftResponse": {
     "draft": null
   },
+  "proposalCreateRequest": {
+    "salesProjectId": "project-1",
+    "recipient": {
+      "displayName": "Recipient",
+      "contact": {
+        "displayName": "Contact",
+        "phone": "123",
+        "email": "recipient@example.test"
+      }
+    },
+    "currency": "USD",
+    "conversionUyuPerUsd": 40.125,
+    "items": [
+      {
+        "lineId": "line-1",
+        "description": "Door",
+        "quantity": 1.250,
+        "unitCode": "m2",
+        "unitPriceAmount": 10.00,
+        "unitPriceCurrency": "USD",
+        "individualDiscount": {
+          "type": "FIXED",
+          "percentage": null,
+          "amount": 1.00,
+          "currency": "USD"
+        },
+        "tax": {
+          "mode": "EXCLUDED",
+          "rate": 22.125
+        },
+        "catalogReference": {
+          "type": "MATERIAL",
+          "id": "material-1"
+        },
+        "directCosts": null
+      }
+    ],
+    "generalDiscount": {
+      "type": "PERCENTAGE",
+      "percentage": 5.50,
+      "amount": null,
+      "currency": null
+    },
+    "validityDays": 45,
+    "commercialTerms": {
+      "paymentTerms": "Net 30",
+      "leadTime": "10 days",
+      "transportTerms": "FOB",
+      "installationTerms": "Included",
+      "notes": "Notes"
+    }
+  },
+  "proposalResponse": {
+    "id": "PROP-2026-0001",
+    "salesProjectId": "project-1",
+    "persistenceVersion": 0,
+    "draft": {
+      "id": "draft-1",
+      "revision": 1,
+      "status": "EDITABLE",
+      "customer": {
+        "id": "customer-1",
+        "displayName": "Ada Lovelace"
+      },
+      "recipient": {
+        "displayName": "Recipient",
+        "contact": {
+          "displayName": "Contact",
+          "phone": "123",
+          "email": "recipient@example.test"
+        }
+      },
+      "currency": "USD",
+      "conversionUyuPerUsd": 40.125,
+      "items": [
+        {
+          "lineId": "line-1",
+          "description": "Door",
+          "quantity": 1.250,
+          "unitCode": "m2",
+          "unitPriceAmount": 10.00,
+          "unitPriceCurrency": "USD",
+          "individualDiscount": {
+            "type": "FIXED",
+            "percentage": null,
+            "amount": 1.00,
+            "currency": "USD"
+          },
+          "tax": {
+            "mode": "EXCLUDED",
+            "rate": 22.125
+          },
+          "catalogReference": {
+            "type": "MATERIAL",
+            "id": "material-1"
+          },
+          "directCosts": null
+        }
+      ],
+      "generalDiscount": {
+        "type": "PERCENTAGE",
+        "percentage": 5.50,
+        "amount": null,
+        "currency": null
+      },
+      "validityDays": 45,
+      "commercialTerms": {
+        "paymentTerms": "Net 30",
+        "leadTime": "10 days",
+        "transportTerms": "FOB",
+        "installationTerms": "Included",
+        "notes": "Notes"
+      }
+    }
+  },
+  "proposalSummaryResponse": {
+    "id": "PROP-2026-0001",
+    "salesProjectId": "project-1"
+  },
   "apiErrorResponse": {
     "code": "VALIDATION_ERROR",
     "messageKey": "error.operation-failed",

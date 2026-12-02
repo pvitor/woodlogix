@@ -4,9 +4,12 @@ import com.woodlogix.desktop.api.client.ApiHttpClient;
 import com.woodlogix.desktop.api.client.CustomerApiClient;
 import com.woodlogix.desktop.api.client.EnvironmentApiClient;
 import com.woodlogix.desktop.api.client.SalesPipelineApiClient;
+import com.woodlogix.desktop.api.client.ProposalApiClient;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapperImpl;
 import com.woodlogix.desktop.api.mapper.SalesPipelineMapperImpl;
+import com.woodlogix.desktop.api.mapper.ProposalMapper;
 import com.woodlogix.desktop.service.RemoteEnvironmentService;
+import com.woodlogix.desktop.service.RemoteProposalService;
 import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -47,6 +50,13 @@ class ApiClientConfigurationTest {
         assertInstanceOf(EnvironmentApiClient.class, configuration.environmentApiClient(httpClient));
         assertInstanceOf(SalesPipelineApiClient.class,
                 configuration.salesPipelineApiClient(httpClient));
+        assertInstanceOf(ProposalApiClient.class,
+                configuration.proposalApiClient(httpClient));
+        ProposalMapper proposalMapper = configuration.proposalMapper();
+        assertInstanceOf(RemoteProposalService.class,
+                configuration.remoteProposalService(
+                        configuration.proposalApiClient(httpClient),
+                        proposalMapper));
         assertInstanceOf(RemoteEnvironmentService.class,
                 configuration.remoteEnvironmentService(
                         configuration.environmentApiClient(httpClient),

@@ -29,6 +29,14 @@ import com.woodlogix.desktop.api.dto.ProjectWorkpieceRequest;
 import com.woodlogix.desktop.api.dto.ProjectWorkpieceResponse;
 import com.woodlogix.desktop.api.dto.SalesProjectRequest;
 import com.woodlogix.desktop.api.dto.SalesProjectResponse;
+import com.woodlogix.desktop.api.dto.ProposalCreateRequest;
+import com.woodlogix.desktop.api.dto.ProposalResponse;
+import com.woodlogix.desktop.api.dto.ProposalSummaryResponse;
+import com.woodlogix.application.proposal.CreateProposalInput;
+import com.woodlogix.application.proposal.ProposalRecord;
+import com.woodlogix.application.proposal.ProposalSummaryRow;
+import com.woodlogix.core.enums.CurrencyCode;
+import com.woodlogix.core.model.ProposalDraftStatus;
 import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.EdgeBandingData;
 import com.woodlogix.desktop.service.EstimateDraftData;
@@ -49,6 +57,75 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ApiMapperTest {
+    @Test
+    void mapsProposalRequestRecordAndSummary() {
+        ProposalMapper mapper = new ProposalMapper();
+        ProposalCreateRequest.DraftItemRequest item =
+                new ProposalCreateRequest.DraftItemRequest(
+                        "line-1", "Door", new BigDecimal("1.250"), "m2",
+                        new BigDecimal("12.345678"), CurrencyCode.USD,
+                        null,
+                        new ProposalCreateRequest.TaxRequest(
+                                "EXCLUDED", new BigDecimal("22.125")),
+                        new ProposalCreateRequest.CatalogReferenceRequest(
+                                "MATERIAL", "material-1"),
+                        null);
+        ProposalCreateRequest request = new ProposalCreateRequest(
+                "project-1",
+                new ProposalCreateRequest.RecipientRequest(
+                        "Recipient",
+                        new ProposalCreateRequest.ContactRequest(
+                                "Contact", "123", "recipient@example.test")),
+                CurrencyCode.USD,
+                new BigDecimal("40.125"),
+                List.of(item),
+                null,
+                45,
+                new ProposalCreateRequest.CommercialTermsRequest(
+                        "Net 30", "10 days", "FOB", "Included", "Notes"));
+
+        CreateProposalInput input = mapper.toCreateProposalInput(request);
+        assertEquals("project-1", input.salesProjectId().getValue());
+        assertEquals(new BigDecimal("1.250"), input.items().get(0).getQuantity());
+        assertEquals(new BigDecimal("12.345678"),
+                input.items().get(0).getUnitPriceBeforeDiscountsAndTax().getAmount());
+
+        ProposalResponse response = new ProposalResponse(
+                "PROP-2026-0001",
+                "project-1",
+                0,
+                new ProposalResponse.DraftResponse(
+                        "draft-1",
+                        1,
+                        ProposalDraftStatus.EDITABLE,
+                        new ProposalResponse.CustomerResponse(
+                                "customer-1", "Ada Lovelace"),
+                        request.recipient(),
+                        CurrencyCode.USD,
+                        new BigDecimal("40.125"),
+                        request.items(),
+                        null,
+                        45,
+                        request.commercialTerms()));
+
+        ProposalRecord record = mapper.toRecord(response);
+        assertEquals("PROP-2026-0001",
+                record.proposal().getProposalId().getValue());
+        assertEquals(1,
+                record.proposal().getDraftHistory().size());
+        assertEquals(1,
+                record.proposal().getCurrentDraft().getRevision().getValue());
+        assertEquals("line-1",
+                record.proposal().getCurrentDraft().getItems().get(0)
+                        .getLineId().getValue());
+        assertEquals(0, record.proposal().getVersionHistory().size());
+
+        ProposalSummaryRow summary = mapper.toSummaryRow(
+                new ProposalSummaryResponse("PROP-2026-0001", "project-1"));
+        assertEquals("PROP-2026-0001", summary.proposalId().getValue());
+        assertEquals("project-1", summary.salesProjectId().getValue());
+    }
+
     @Test
     void mapsCustomerMaterialEdgeBandingAndHardwareTypes() {
         CustomerMapper customerMapper = new CustomerMapperImpl();

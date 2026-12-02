@@ -6,6 +6,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.woodlogix.core.enums.RoomType;
 import com.woodlogix.core.enums.SalesStage;
+import com.woodlogix.core.enums.CurrencyCode;
+import com.woodlogix.core.model.ProposalDraftStatus;
+import com.woodlogix.desktop.api.dto.ProposalCreateRequest;
+import com.woodlogix.desktop.api.dto.ProposalResponse;
+import com.woodlogix.desktop.api.dto.ProposalSummaryResponse;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -74,6 +79,12 @@ class TransportDtoJsonTest {
                 (ActiveDraftResponse) examples.get("activeDraftResponse"));
         assertRoundTrip(actual, "apiErrorResponse", ApiErrorResponse.class,
                 (ApiErrorResponse) examples.get("apiErrorResponse"));
+        assertRoundTrip(actual, "proposalCreateRequest", ProposalCreateRequest.class,
+                (ProposalCreateRequest) examples.get("proposalCreateRequest"));
+        assertRoundTrip(actual, "proposalResponse", ProposalResponse.class,
+                (ProposalResponse) examples.get("proposalResponse"));
+        assertRoundTrip(actual, "proposalSummaryResponse", ProposalSummaryResponse.class,
+                (ProposalSummaryResponse) examples.get("proposalSummaryResponse"));
 
         assertEquals(0, new BigDecimal("12500.00").compareTo(
                 objectMapper.treeToValue(actual.get("salesProjectResponse"),
@@ -264,6 +275,52 @@ class TransportDtoJsonTest {
                 new BigDecimal("15.000"), new BigDecimal("0.00"), new BigDecimal("0.00"),
                 new BigDecimal("0.00"), new BigDecimal("30.000"), List.of(), List.of()));
         examples.put("activeDraftResponse", new ActiveDraftResponse(null));
+        ProposalCreateRequest.DraftItemRequest proposalItem =
+                new ProposalCreateRequest.DraftItemRequest(
+                        "line-1", "Door", new BigDecimal("1.250"), "m2",
+                        new BigDecimal("10.00"), CurrencyCode.USD,
+                        new ProposalCreateRequest.DiscountRequest(
+                                "FIXED", null, new BigDecimal("1.00"), CurrencyCode.USD),
+                        new ProposalCreateRequest.TaxRequest(
+                                "EXCLUDED", new BigDecimal("22.125")),
+                        new ProposalCreateRequest.CatalogReferenceRequest(
+                                "MATERIAL", "material-1"),
+                        null);
+        ProposalCreateRequest proposalCreate = new ProposalCreateRequest(
+                "project-1",
+                new ProposalCreateRequest.RecipientRequest(
+                        "Recipient",
+                        new ProposalCreateRequest.ContactRequest(
+                                "Contact", "123", "recipient@example.test")),
+                CurrencyCode.USD,
+                new BigDecimal("40.125"),
+                List.of(proposalItem),
+                new ProposalCreateRequest.DiscountRequest(
+                        "PERCENTAGE", new BigDecimal("5.50"), null, null),
+                45,
+                new ProposalCreateRequest.CommercialTermsRequest(
+                        "Net 30", "10 days", "FOB", "Included", "Notes"));
+        examples.put("proposalCreateRequest", proposalCreate);
+        ProposalResponse proposalResponse = new ProposalResponse(
+                "PROP-2026-0001",
+                "project-1",
+                0,
+                new ProposalResponse.DraftResponse(
+                        "draft-1",
+                        1,
+                        ProposalDraftStatus.EDITABLE,
+                        new ProposalResponse.CustomerResponse(
+                                "customer-1", "Ada Lovelace"),
+                        proposalCreate.recipient(),
+                        CurrencyCode.USD,
+                        new BigDecimal("40.125"),
+                        proposalCreate.items(),
+                        proposalCreate.generalDiscount(),
+                        45,
+                        proposalCreate.commercialTerms()));
+        examples.put("proposalResponse", proposalResponse);
+        examples.put("proposalSummaryResponse",
+                new ProposalSummaryResponse("PROP-2026-0001", "project-1"));
         examples.put("apiErrorResponse", new ApiErrorResponse("VALIDATION_ERROR",
                 "error.operation-failed",
                 List.of(new ApiFieldErrorResponse("fullName", "NOT_BLANK",
