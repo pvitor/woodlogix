@@ -5,6 +5,7 @@ import com.woodlogix.core.model.DiscountInput;
 import com.woodlogix.core.model.DiscountSnapshot;
 import com.woodlogix.core.model.FixedDiscountInput;
 import com.woodlogix.core.model.FixedDiscountSnapshot;
+import com.woodlogix.core.model.InternalCostBreakdown;
 import com.woodlogix.core.model.Money;
 import com.woodlogix.core.model.PercentageDiscountInput;
 import com.woodlogix.core.model.PercentageDiscountSnapshot;
@@ -106,6 +107,8 @@ public class ProposalCommercialCalculator {
                 new Money(taxableBaseAmount, currency),
                 new Money(taxAmount, currency),
                 new Money(finalAmount, currency));
+        InternalCostBreakdown generalCosts =
+                calculateGeneralCosts(draft.getItems(), currency);
 
         return new ProposalCalculationResult(
                 draft.getProposalId(),
@@ -117,7 +120,7 @@ public class ProposalCommercialCalculator {
                         draft.getGeneralDiscount(),
                         currency),
                 totals,
-                null);
+                generalCosts);
     }
 
     public Money calculateLineSubtotal(ProposalDraftItem item) {
@@ -361,6 +364,7 @@ public class ProposalCommercialCalculator {
         }
 
         Map<ProposalLineId, Money> proportionalAllocations = new LinkedHashMap<>();
+        ProposalLineId lastEligibleLineId = null;
         for (ProposalDraftItem item : items) {
             Money base = calculateItemDiscountBase(item);
             if (base.getCurrency() != currency) {
@@ -377,10 +381,30 @@ public class ProposalCommercialCalculator {
                         generalDiscountAmount.getAmount(),
                         base.getAmount(),
                         baseTotal.getAmount());
+                lastEligibleLineId = item.getLineId();
             }
             proportionalAllocations.put(
                     item.getLineId(),
                     new Money(allocatedAmount, currency));
+        }
+
+        if (lastEligibleLineId != null) {
+            BigDecimal allocatedTotal = BigDecimal.ZERO.setScale(
+                    ALLOCATION_PRECISION_SCALE,
+                    RoundingMode.UNNECESSARY);
+            for (Money allocation : proportionalAllocations.values()) {
+                allocatedTotal = allocatedTotal.add(allocation.getAmount());
+            }
+            BigDecimal target = generalDiscountAmount.getAmount().setScale(
+                    ALLOCATION_PRECISION_SCALE,
+                    RoundingMode.UNNECESSARY);
+            BigDecimal residual = target.subtract(allocatedTotal);
+            Money lastAllocation =
+                    proportionalAllocations.get(lastEligibleLineId);
+            BigDecimal adjusted = lastAllocation.getAmount().add(residual);
+            proportionalAllocations.put(
+                    lastEligibleLineId,
+                    new Money(adjusted, currency));
         }
 
         allocations.putAll(proportionalAllocations);
@@ -510,6 +534,57 @@ public class ProposalCommercialCalculator {
                 rate,
                 new Money(taxableBaseAmount, baseAfterDiscounts.getCurrency()),
                 new Money(taxAmount, baseAfterDiscounts.getCurrency()));
+    }
+
+    private static InternalCostBreakdown calculateGeneralCosts(
+            List<ProposalDraftItem> items,
+            CurrencyCode currency) {
+        BigDecimal materials = BigDecimal.ZERO;
+        BigDecimal edgeBanding = BigDecimal.ZERO;
+        BigDecimal hardware = BigDecimal.ZERO;
+        BigDecimal labor = BigDecimal.ZERO;
+        BigDecimal machines = BigDecimal.ZERO;
+        BigDecimal extras = BigDecimal.ZERO;
+
+        for (ProposalDraftItem item : items) {
+            InternalCostBreakdown costs = item.getDirectCosts();
+            if (costs == null) {
+                continue;
+            }
+            if (costs.getMaterials().getCurrency() != currency
+                    || costs.getEdgeBanding().getCurrency() != currency
+                    || costs.getHardware().getCurrency() != currency
+                    || costs.getLabor().getCurrency() != currency
+                    || costs.getMachines().getCurrency() != currency
+                    || costs.getExtras().getCurrency() != currency) {
+                throw new IllegalArgumentException(
+                        "Direct cost values must use proposal currency");
+            }
+            materials = materials.add(costs.getMaterials().getAmount());
+            edgeBanding = edgeBanding.add(costs.getEdgeBanding().getAmount());
+            hardware = hardware.add(costs.getHardware().getAmount());
+            labor = labor.add(costs.getLabor().getAmount());
+            machines = machines.add(costs.getMachines().getAmount());
+            extras = extras.add(costs.getExtras().getAmount());
+        }
+
+        boolean hasCosts = false;
+        for (ProposalDraftItem item : items) {
+            if (item.getDirectCosts() != null) {
+                hasCosts = true;
+                break;
+            }
+        }
+        if (!hasCosts) {
+            return null;
+        }
+        return new InternalCostBreakdown(
+                new Money(materials, currency),
+                new Money(edgeBanding, currency),
+                new Money(hardware, currency),
+                new Money(labor, currency),
+                new Money(machines, currency),
+                new Money(extras, currency));
     }
 
     private static void validateAllocationCurrencies(

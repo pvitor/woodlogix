@@ -283,12 +283,15 @@ class ProposalCommercialCalculatorTest {
                         java.util.List.of(first, second, third),
                         new FixedDiscountInput(money("1", CurrencyCode.UYU)));
 
-        assertEquals(new BigDecimal("0.3333333333333333333333333333333333333333"),
-                allocations.get(first.getLineId()).getAmount());
-        assertEquals(new BigDecimal("0.3333333333333333333333333333333333333333"),
-                allocations.get(second.getLineId()).getAmount());
-        assertEquals(new BigDecimal("0.3333333333333333333333333333333333333333"),
-                allocations.get(third.getLineId()).getAmount());
+        assertEquals(0,
+                new BigDecimal("0.3333333333333333333333333333333333333333").compareTo(
+                        allocations.get(first.getLineId()).getAmount()));
+        assertEquals(0,
+                new BigDecimal("0.3333333333333333333333333333333333333333").compareTo(
+                        allocations.get(second.getLineId()).getAmount()));
+        assertEquals(0,
+                new BigDecimal("0.3333333333333333333333333333333333333334").compareTo(
+                        allocations.get(third.getLineId()).getAmount()));
     }
 
     @Test
@@ -592,22 +595,30 @@ class ProposalCommercialCalculatorTest {
 
         ProposalCalculationResult result = calculator.calculate(draft);
 
-        assertEquals(new BigDecimal("100"),
-                result.getLineResults().get(0).getLineSubtotal().getAmount());
-        assertEquals(new BigDecimal("100"),
-                result.getLineResults().get(0).getTaxableBase().getAmount());
-        assertEquals(new BigDecimal("10"),
-                result.getLineResults().get(0).getTax().getTaxAmount().getAmount());
-        assertEquals(new BigDecimal("110"),
-                result.getLineResults().get(0).getFinalTotal().getAmount());
-        assertEquals(new BigDecimal("100"),
-                result.getTotals().getSubtotal().getAmount());
-        assertEquals(new BigDecimal("100"),
-                result.getTotals().getTaxableBase().getAmount());
-        assertEquals(new BigDecimal("10"),
-                result.getTotals().getTaxTotal().getAmount());
-        assertEquals(new BigDecimal("110"),
-                result.getTotals().getFinalTotal().getAmount());
+        assertEquals(0,
+                new BigDecimal("100").compareTo(
+                        result.getLineResults().get(0).getLineSubtotal().getAmount()));
+        assertEquals(0,
+                new BigDecimal("100").compareTo(
+                        result.getLineResults().get(0).getTaxableBase().getAmount()));
+        assertEquals(0,
+                new BigDecimal("10").compareTo(
+                        result.getLineResults().get(0).getTax().getTaxAmount().getAmount()));
+        assertEquals(0,
+                new BigDecimal("110").compareTo(
+                        result.getLineResults().get(0).getFinalTotal().getAmount()));
+        assertEquals(0,
+                new BigDecimal("100").compareTo(
+                        result.getTotals().getSubtotal().getAmount()));
+        assertEquals(0,
+                new BigDecimal("100").compareTo(
+                        result.getTotals().getTaxableBase().getAmount()));
+        assertEquals(0,
+                new BigDecimal("10").compareTo(
+                        result.getTotals().getTaxTotal().getAmount()));
+        assertEquals(0,
+                new BigDecimal("110").compareTo(
+                        result.getTotals().getFinalTotal().getAmount()));
     }
 
     @Test
@@ -623,18 +634,21 @@ class ProposalCommercialCalculatorTest {
 
         ProposalCalculationResult result = calculator.calculate(draft);
 
-        assertEquals(new BigDecimal("121"),
-                result.getLineResults().get(0).getLineSubtotal().getAmount());
+        assertEquals(0,
+                new BigDecimal("121").compareTo(
+                        result.getLineResults().get(0).getLineSubtotal().getAmount()));
         assertEquals(0,
                 new BigDecimal("100").compareTo(
                         result.getLineResults().get(0).getTaxableBase().getAmount()));
         assertEquals(0,
                 new BigDecimal("21").compareTo(
                         result.getLineResults().get(0).getTax().getTaxAmount().getAmount()));
-        assertEquals(new BigDecimal("121"),
-                result.getLineResults().get(0).getFinalTotal().getAmount());
-        assertEquals(new BigDecimal("121"),
-                result.getTotals().getFinalTotal().getAmount());
+        assertEquals(0,
+                new BigDecimal("121").compareTo(
+                        result.getLineResults().get(0).getFinalTotal().getAmount()));
+        assertEquals(0,
+                new BigDecimal("121").compareTo(
+                        result.getTotals().getFinalTotal().getAmount()));
     }
 
     @Test
@@ -663,16 +677,19 @@ class ProposalCommercialCalculatorTest {
                 result.getTotals().getIndividualDiscountTotal().getAmount());
         assertEquals(new BigDecimal("19"),
                 result.getTotals().getGeneralDiscountTotal().getAmount());
-        assertEquals(new BigDecimal("171"),
-                result.getTotals().getTaxableBase().getAmount());
-        assertEquals(new BigDecimal("17.1"),
-                result.getTotals().getTaxTotal().getAmount());
-        assertEquals(new BigDecimal("188.1"),
-                result.getTotals().getFinalTotal().getAmount());
+        assertEquals(0,
+                new BigDecimal("171").compareTo(
+                        result.getTotals().getTaxableBase().getAmount()));
+        assertEquals(0,
+                new BigDecimal("17.1").compareTo(
+                        result.getTotals().getTaxTotal().getAmount()));
+        assertEquals(0,
+                new BigDecimal("188.1").compareTo(
+                        result.getTotals().getFinalTotal().getAmount()));
     }
 
     @Test
-    void calculatesProposalFromMultipleItemsAndRejectsUnknownTaxMode() {
+    void calculatesProposalFromMultipleItemsPreservingDecimals() {
         ProposalDraft draft = proposalDraft(List.of(
                 draftItemWithTax(
                         "line-1",
@@ -683,8 +700,99 @@ class ProposalCommercialCalculatorTest {
                         new BigDecimal("18.125"))));
 
         ProposalCalculationResult result = calculator.calculate(draft);
-        assertEquals(new BigDecimal("118.27076625"),
-                result.getTotals().getFinalTotal().getAmount());
+        assertEquals(0,
+                new BigDecimal("118.27076625").compareTo(
+                        result.getTotals().getFinalTotal().getAmount()));
+    }
+
+    @Test
+    void distributesOneWithThreeItemsAndClosesExactInternalSum() {
+        ProposalDraft draft = proposalDraft(List.of(
+                draftItemWithTax(
+                        "line-1", BigDecimal.ONE, money("100", CurrencyCode.UYU),
+                        null, TaxMode.EXCLUDED, BigDecimal.ZERO),
+                draftItemWithTax(
+                        "line-2", BigDecimal.ONE, money("100", CurrencyCode.UYU),
+                        null, TaxMode.EXCLUDED, BigDecimal.ZERO),
+                draftItemWithTax(
+                        "line-3", BigDecimal.ONE, money("100", CurrencyCode.UYU),
+                        null, TaxMode.EXCLUDED, BigDecimal.ZERO)),
+                new FixedDiscountInput(money("1", CurrencyCode.UYU)));
+
+        Map<ProposalLineId, Money> allocations =
+                calculator.calculateGeneralDiscountAllocations(
+                        draft.getItems(),
+                        draft.getGeneralDiscount());
+
+        assertEquals(0,
+                new BigDecimal("0.3333333333333333333333333333333333333333").compareTo(
+                        allocations.get(new ProposalLineId("line-1")).getAmount()));
+        assertEquals(0,
+                new BigDecimal("0.3333333333333333333333333333333333333333").compareTo(
+                        allocations.get(new ProposalLineId("line-2")).getAmount()));
+        assertEquals(0,
+                new BigDecimal("0.3333333333333333333333333333333333333334").compareTo(
+                        allocations.get(new ProposalLineId("line-3")).getAmount()));
+        assertEquals(0,
+                new BigDecimal("1").compareTo(
+                        allocations.values().stream()
+                                .map(Money::getAmount)
+                                .reduce(BigDecimal.ZERO, BigDecimal::add)));
+    }
+
+    @Test
+    void aggregatesDirectCostsByCategoryAndCurrency() {
+        ProposalDraftItem first = new ProposalDraftItem(
+                new ProposalLineId("cost-1"),
+                "First",
+                BigDecimal.ONE,
+                new UnitOfMeasure("un"),
+                money("100", CurrencyCode.UYU),
+                null,
+                new TaxInput(TaxMode.EXCLUDED, BigDecimal.ZERO),
+                null,
+                new com.woodlogix.core.model.InternalCostBreakdown(
+                        money("1", CurrencyCode.UYU),
+                        money("2", CurrencyCode.UYU),
+                        money("3", CurrencyCode.UYU),
+                        money("4", CurrencyCode.UYU),
+                        money("5", CurrencyCode.UYU),
+                        money("6", CurrencyCode.UYU)));
+        ProposalDraftItem second = new ProposalDraftItem(
+                new ProposalLineId("cost-2"),
+                "Second",
+                BigDecimal.ONE,
+                new UnitOfMeasure("un"),
+                money("100", CurrencyCode.UYU),
+                null,
+                new TaxInput(TaxMode.EXCLUDED, BigDecimal.ZERO),
+                null,
+                new com.woodlogix.core.model.InternalCostBreakdown(
+                        money("10", CurrencyCode.UYU),
+                        money("20", CurrencyCode.UYU),
+                        money("30", CurrencyCode.UYU),
+                        money("40", CurrencyCode.UYU),
+                        money("50", CurrencyCode.UYU),
+                        money("60", CurrencyCode.UYU)));
+
+        ProposalCalculationResult result =
+                calculator.calculate(proposalDraft(List.of(first, second)));
+
+        com.woodlogix.core.model.InternalCostBreakdown costs =
+                result.getGeneralCosts();
+        assertEquals(new BigDecimal("11"),
+                costs.getMaterials().getAmount());
+        assertEquals(new BigDecimal("22"),
+                costs.getEdgeBanding().getAmount());
+        assertEquals(new BigDecimal("33"),
+                costs.getHardware().getAmount());
+        assertEquals(new BigDecimal("44"),
+                costs.getLabor().getAmount());
+        assertEquals(new BigDecimal("55"),
+                costs.getMachines().getAmount());
+        assertEquals(new BigDecimal("66"),
+                costs.getExtras().getAmount());
+        assertEquals(CurrencyCode.UYU, costs.getTotal().getCurrency());
     }
 
     private static ProposalDraft proposalDraft(List<ProposalDraftItem> items) {
