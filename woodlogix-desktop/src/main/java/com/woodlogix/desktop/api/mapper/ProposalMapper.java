@@ -34,12 +34,9 @@ import com.woodlogix.core.model.ValidityPeriod;
 import com.woodlogix.desktop.api.dto.ProposalCreateRequest;
 import com.woodlogix.desktop.api.dto.ProposalResponse;
 import com.woodlogix.desktop.api.dto.ProposalSummaryResponse;
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.List;
 
-@Component
 public class ProposalMapper {
 
     public CreateProposalInput toCreateProposalInput(

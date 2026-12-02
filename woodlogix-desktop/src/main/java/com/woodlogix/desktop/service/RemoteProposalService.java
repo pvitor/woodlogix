@@ -7,12 +7,9 @@ import com.woodlogix.core.model.ProposalId;
 import com.woodlogix.core.model.SalesProjectId;
 import com.woodlogix.desktop.api.client.ProposalApiClient;
 import com.woodlogix.desktop.api.mapper.ProposalMapper;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.Objects;
 
-@Service
 public class RemoteProposalService {
     private final ProposalApiClient client;
     private final ProposalMapper mapper;
