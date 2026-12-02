@@ -13,10 +13,21 @@ import com.woodlogix.core.model.ProposalLineId;
 import com.woodlogix.core.model.TaxInput;
 import com.woodlogix.core.model.TaxMode;
 import com.woodlogix.core.model.UnitOfMeasure;
+import com.woodlogix.core.model.ProposalDraft;
+import com.woodlogix.core.model.ProposalDraftId;
+import com.woodlogix.core.model.ProposalDraftStatus;
+import com.woodlogix.core.model.ProposalId;
+import com.woodlogix.core.model.SalesProjectId;
+import com.woodlogix.core.model.ValidityPeriod;
+import com.woodlogix.core.model.CommercialTermsDraft;
+import com.woodlogix.core.model.PaymentTerms;
+import com.woodlogix.core.model.CustomerSnapshot;
+import com.woodlogix.core.model.ProposalCalculationResult;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -566,6 +577,161 @@ class ProposalCommercialCalculatorTest {
                 calculator.calculateGeneralDiscountAllocations(
                         java.util.List.of(item),
                         new PercentageDiscountInput(new BigDecimal("10"))));
+    }
+
+    @Test
+    void calculatesExcludedVatAndCompleteProposalTotals() {
+        ProposalDraft draft = proposalDraft(List.of(
+                draftItemWithTax(
+                        "line-1",
+                        new BigDecimal("2"),
+                        money("50", CurrencyCode.UYU),
+                        null,
+                        TaxMode.EXCLUDED,
+                        new BigDecimal("10"))));
+
+        ProposalCalculationResult result = calculator.calculate(draft);
+
+        assertEquals(new BigDecimal("100"),
+                result.getLineResults().get(0).getLineSubtotal().getAmount());
+        assertEquals(new BigDecimal("100"),
+                result.getLineResults().get(0).getTaxableBase().getAmount());
+        assertEquals(new BigDecimal("10"),
+                result.getLineResults().get(0).getTax().getTaxAmount().getAmount());
+        assertEquals(new BigDecimal("110"),
+                result.getLineResults().get(0).getFinalTotal().getAmount());
+        assertEquals(new BigDecimal("100"),
+                result.getTotals().getSubtotal().getAmount());
+        assertEquals(new BigDecimal("100"),
+                result.getTotals().getTaxableBase().getAmount());
+        assertEquals(new BigDecimal("10"),
+                result.getTotals().getTaxTotal().getAmount());
+        assertEquals(new BigDecimal("110"),
+                result.getTotals().getFinalTotal().getAmount());
+    }
+
+    @Test
+    void calculatesIncludedVatAndPreservesInternalPrecision() {
+        ProposalDraft draft = proposalDraft(List.of(
+                draftItemWithTax(
+                        "line-1",
+                        BigDecimal.ONE,
+                        money("121", CurrencyCode.UYU),
+                        null,
+                        TaxMode.INCLUDED,
+                        new BigDecimal("21"))));
+
+        ProposalCalculationResult result = calculator.calculate(draft);
+
+        assertEquals(new BigDecimal("121"),
+                result.getLineResults().get(0).getLineSubtotal().getAmount());
+        assertEquals(0,
+                new BigDecimal("100").compareTo(
+                        result.getLineResults().get(0).getTaxableBase().getAmount()));
+        assertEquals(0,
+                new BigDecimal("21").compareTo(
+                        result.getLineResults().get(0).getTax().getTaxAmount().getAmount()));
+        assertEquals(new BigDecimal("121"),
+                result.getLineResults().get(0).getFinalTotal().getAmount());
+        assertEquals(new BigDecimal("121"),
+                result.getTotals().getFinalTotal().getAmount());
+    }
+
+    @Test
+    void includesIndividualAndGeneralDiscountsBeforeVat() {
+        ProposalDraft draft = proposalDraft(
+                List.of(
+                        draftItemWithTax(
+                                "line-1",
+                                BigDecimal.ONE,
+                                money("100", CurrencyCode.UYU),
+                                new PercentageDiscountInput(new BigDecimal("10")),
+                                TaxMode.EXCLUDED,
+                                new BigDecimal("10")),
+                        draftItemWithTax(
+                                "line-2",
+                                BigDecimal.ONE,
+                                money("100", CurrencyCode.UYU),
+                                null,
+                                TaxMode.EXCLUDED,
+                                new BigDecimal("10"))),
+                new PercentageDiscountInput(new BigDecimal("10")));
+
+        ProposalCalculationResult result = calculator.calculate(draft);
+
+        assertEquals(new BigDecimal("10"),
+                result.getTotals().getIndividualDiscountTotal().getAmount());
+        assertEquals(new BigDecimal("19"),
+                result.getTotals().getGeneralDiscountTotal().getAmount());
+        assertEquals(new BigDecimal("171"),
+                result.getTotals().getTaxableBase().getAmount());
+        assertEquals(new BigDecimal("17.1"),
+                result.getTotals().getTaxTotal().getAmount());
+        assertEquals(new BigDecimal("188.1"),
+                result.getTotals().getFinalTotal().getAmount());
+    }
+
+    @Test
+    void calculatesProposalFromMultipleItemsAndRejectsUnknownTaxMode() {
+        ProposalDraft draft = proposalDraft(List.of(
+                draftItemWithTax(
+                        "line-1",
+                        BigDecimal.ONE,
+                        money("100.1234", CurrencyCode.USD),
+                        null,
+                        TaxMode.EXCLUDED,
+                        new BigDecimal("18.125"))));
+
+        ProposalCalculationResult result = calculator.calculate(draft);
+        assertEquals(new BigDecimal("118.27076625"),
+                result.getTotals().getFinalTotal().getAmount());
+    }
+
+    private static ProposalDraft proposalDraft(List<ProposalDraftItem> items) {
+        return proposalDraft(items, null);
+    }
+
+    private static ProposalDraft proposalDraft(
+            List<ProposalDraftItem> items,
+            DiscountInput generalDiscount) {
+        return new ProposalDraft(
+                new ProposalDraftId("draft-1"),
+                new ProposalId("PROP-2026-0001"),
+                new SalesProjectId("project-1"),
+                null,
+                ProposalDraftStatus.EDITABLE,
+                new CustomerSnapshot("customer-1", "Customer"),
+                null,
+                items.get(0).getUnitPriceBeforeDiscountsAndTax().getCurrency(),
+                null,
+                items,
+                generalDiscount,
+                ValidityPeriod.of(30),
+                new CommercialTermsDraft(
+                        new PaymentTerms("Net 30"),
+                        null,
+                        null,
+                        null,
+                        null));
+    }
+
+    private static ProposalDraftItem draftItemWithTax(
+            String lineId,
+            BigDecimal quantity,
+            Money unitPrice,
+            DiscountInput discount,
+            TaxMode taxMode,
+            BigDecimal taxRate) {
+        return new ProposalDraftItem(
+                new ProposalLineId(lineId),
+                "Item",
+                quantity,
+                new UnitOfMeasure("un"),
+                unitPrice,
+                discount,
+                new TaxInput(taxMode, taxRate),
+                null,
+                null);
     }
 
     private static ProposalDraftItem draftItem(

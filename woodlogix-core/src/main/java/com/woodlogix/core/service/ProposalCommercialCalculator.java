@@ -10,9 +10,17 @@ import com.woodlogix.core.model.PercentageDiscountInput;
 import com.woodlogix.core.model.PercentageDiscountSnapshot;
 import com.woodlogix.core.model.ProposalDraftItem;
 import com.woodlogix.core.model.ProposalLineId;
+import com.woodlogix.core.model.ProposalDraft;
+import com.woodlogix.core.model.ProposalCalculationResult;
+import com.woodlogix.core.model.ProposalCalculationLineResult;
+import com.woodlogix.core.model.ProposalTotalsSnapshot;
+import com.woodlogix.core.model.TaxInput;
+import com.woodlogix.core.model.TaxMode;
+import com.woodlogix.core.model.TaxSnapshot;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +28,97 @@ import java.util.Objects;
 
 public class ProposalCommercialCalculator {
     private static final int ALLOCATION_PRECISION_SCALE = 40;
+
+    public ProposalCalculationResult calculate(ProposalDraft draft) {
+        Objects.requireNonNull(draft, "draft must not be null");
+        CurrencyCode currency = draft.getCurrency();
+        List<ProposalCalculationLineResult> lineResults =
+                new ArrayList<>(draft.getItems().size());
+
+        Map<ProposalLineId, Money> generalAllocations =
+                calculateGeneralDiscountAllocations(
+                        draft.getItems(),
+                        draft.getGeneralDiscount(),
+                        currency);
+
+        BigDecimal subtotalAmount = BigDecimal.ZERO;
+        BigDecimal individualDiscountAmount = BigDecimal.ZERO;
+        BigDecimal taxableBaseAmount = BigDecimal.ZERO;
+        BigDecimal taxAmount = BigDecimal.ZERO;
+        BigDecimal finalAmount = BigDecimal.ZERO;
+
+        for (ProposalDraftItem item : draft.getItems()) {
+            Money subtotal = calculateLineSubtotal(item);
+            subtotalAmount = subtotalAmount.add(subtotal.getAmount());
+
+            DiscountSnapshot individualDiscount =
+                    calculateIndividualDiscount(item, subtotal);
+            Money individualApplied = calculateAppliedDiscountAmount(
+                    individualDiscount,
+                    new Money(BigDecimal.ZERO, currency));
+            individualDiscountAmount =
+                    individualDiscountAmount.add(individualApplied.getAmount());
+
+            Money generalAllocation = generalAllocations.get(item.getLineId());
+            if (generalAllocation == null) {
+                throw new IllegalArgumentException(
+                        "General discount allocation is missing a draft line");
+            }
+
+            Money baseAfterDiscounts = subtotal.subtract(individualApplied)
+                    .subtract(generalAllocation);
+            if (baseAfterDiscounts.getAmount().signum() < 0) {
+                throw new IllegalArgumentException(
+                        "Item taxable base must not be negative");
+            }
+
+            TaxSnapshot tax = calculateTax(
+                    item.getTax(),
+                    baseAfterDiscounts);
+            taxableBaseAmount = taxableBaseAmount.add(
+                    tax.getTaxableBase().getAmount());
+            taxAmount = taxAmount.add(tax.getTaxAmount().getAmount());
+
+            Money finalTotal = tax.getMode() == TaxMode.INCLUDED
+                    ? baseAfterDiscounts
+                    : baseAfterDiscounts.add(tax.getTaxAmount());
+            finalAmount = finalAmount.add(finalTotal.getAmount());
+
+            lineResults.add(new ProposalCalculationLineResult(
+                    item.getLineId(),
+                    subtotal,
+                    individualDiscount,
+                    generalAllocation,
+                    tax.getTaxableBase(),
+                    tax,
+                    finalTotal));
+        }
+
+        BigDecimal generalDiscountAmount = calculateGeneralDiscountAmount(
+                draft.getItems(),
+                draft.getGeneralDiscount(),
+                currency).getAmount();
+
+        ProposalTotalsSnapshot totals = new ProposalTotalsSnapshot(
+                new Money(subtotalAmount, currency),
+                new Money(individualDiscountAmount, currency),
+                new Money(generalDiscountAmount, currency),
+                new Money(taxableBaseAmount, currency),
+                new Money(taxAmount, currency),
+                new Money(finalAmount, currency));
+
+        return new ProposalCalculationResult(
+                draft.getProposalId(),
+                draft.getDraftId(),
+                draft.getRevision(),
+                lineResults,
+                calculateGeneralDiscount(
+                        draft.getItems(),
+                        draft.getGeneralDiscount(),
+                        currency),
+                totals,
+                null);
+    }
 
     public Money calculateLineSubtotal(ProposalDraftItem item) {
         Objects.requireNonNull(item, "item must not be null");
@@ -363,6 +462,54 @@ public class ProposalCommercialCalculator {
                     ALLOCATION_PRECISION_SCALE,
                     RoundingMode.HALF_UP);
         }
+    }
+
+    private static Money calculateAppliedDiscountAmount(
+            DiscountSnapshot discount,
+            Money empty) {
+        if (discount == null) {
+            return empty;
+        }
+        if (discount instanceof PercentageDiscountSnapshot percentage) {
+            return percentage.getAppliedAmount();
+        }
+        return ((FixedDiscountSnapshot) discount).getAppliedAmount();
+    }
+
+    private static TaxSnapshot calculateTax(
+            TaxInput taxInput,
+            Money baseAfterDiscounts) {
+        Objects.requireNonNull(taxInput, "taxInput must not be null");
+        BigDecimal rate = taxInput.getRate();
+        if (taxInput.getMode() == TaxMode.EXCLUDED) {
+            BigDecimal taxAmount = baseAfterDiscounts.getAmount()
+                    .multiply(rate)
+                    .divide(BigDecimal.valueOf(100));
+            return new TaxSnapshot(
+                    TaxMode.EXCLUDED,
+                    rate,
+                    baseAfterDiscounts,
+                    new Money(taxAmount, baseAfterDiscounts.getCurrency()));
+        }
+
+        BigDecimal divisor = BigDecimal.ONE.add(
+                rate.divide(BigDecimal.valueOf(100)));
+        BigDecimal taxableBaseAmount;
+        try {
+            taxableBaseAmount = baseAfterDiscounts.getAmount().divide(divisor);
+        } catch (ArithmeticException ignored) {
+            taxableBaseAmount = baseAfterDiscounts.getAmount().divide(
+                    divisor,
+                    ALLOCATION_PRECISION_SCALE,
+                    RoundingMode.HALF_UP);
+        }
+        BigDecimal taxAmount = baseAfterDiscounts.getAmount()
+                .subtract(taxableBaseAmount);
+        return new TaxSnapshot(
+                TaxMode.INCLUDED,
+                rate,
+                new Money(taxableBaseAmount, baseAfterDiscounts.getCurrency()),
+                new Money(taxAmount, baseAfterDiscounts.getCurrency()));
     }
 
     private static void validateAllocationCurrencies(
