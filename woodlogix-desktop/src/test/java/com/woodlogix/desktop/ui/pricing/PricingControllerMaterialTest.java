@@ -55,8 +55,8 @@ class PricingControllerMaterialTest {
         runner = new UiTaskRunner();
         fx(() -> {
             controller = new PricingController(mock(SalesPipelineService.class), pieces,
-                    mock(MaterialService.class), mock(EdgeBandingService.class),
-                    mock(HardwareService.class), drafts, runner);
+                    mock(RemoteMaterialService.class), mock(RemoteEdgeBandingService.class),
+                    mock(RemoteHardwareService.class), drafts, runner);
             var loader = new FXMLLoader(getClass().getResource("pricing-view.fxml"),
                     ResourceBundle.getBundle("com.woodlogix.desktop.i18n.messages", Locale.US));
             loader.setControllerFactory(type -> controller);

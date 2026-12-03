@@ -9,13 +9,23 @@ import com.woodlogix.desktop.api.client.MaterialApiClient;
 import com.woodlogix.desktop.api.client.ProposalApiClient;
 import com.woodlogix.desktop.api.client.SalesPipelineApiClient;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapper;
+import com.woodlogix.desktop.api.mapper.EdgeBandingMapper;
+import com.woodlogix.desktop.api.mapper.EdgeBandingMapperImpl;
+import com.woodlogix.desktop.api.mapper.HardwareMapper;
+import com.woodlogix.desktop.api.mapper.HardwareMapperImpl;
+import com.woodlogix.desktop.api.mapper.MaterialMapper;
+import com.woodlogix.desktop.api.mapper.MaterialMapperImpl;
 import com.woodlogix.desktop.api.mapper.ProposalMapper;
 import com.woodlogix.desktop.api.mapper.SalesPipelineMapper;
 import com.woodlogix.desktop.service.RemoteEnvironmentService;
+import com.woodlogix.desktop.service.RemoteEdgeBandingService;
+import com.woodlogix.desktop.service.RemoteHardwareService;
+import com.woodlogix.desktop.service.RemoteMaterialService;
 import com.woodlogix.desktop.service.RemoteProposalService;
 import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 import java.net.URI;
 import java.time.Duration;
@@ -78,6 +88,24 @@ public class ApiClientConfiguration {
     }
 
     @Bean
+    @Primary
+    public MaterialMapper materialMapper() {
+        return new MaterialMapperImpl();
+    }
+
+    @Bean
+    @Primary
+    public EdgeBandingMapper edgeBandingMapper() {
+        return new EdgeBandingMapperImpl();
+    }
+
+    @Bean
+    @Primary
+    public HardwareMapper hardwareMapper() {
+        return new HardwareMapperImpl();
+    }
+
+    @Bean
     public RemoteProposalService remoteProposalService(
             ProposalApiClient proposalApiClient,
             ProposalMapper proposalMapper
@@ -91,6 +119,30 @@ public class ApiClientConfiguration {
             EnvironmentMapper environmentMapper
     ) {
         return new RemoteEnvironmentService(environmentApiClient, environmentMapper);
+    }
+
+    @Bean
+    public RemoteMaterialService remoteMaterialService(
+            MaterialApiClient materialApiClient,
+            MaterialMapper materialMapper
+    ) {
+        return new RemoteMaterialService(materialApiClient, materialMapper);
+    }
+
+    @Bean
+    public RemoteEdgeBandingService remoteEdgeBandingService(
+            EdgeBandingApiClient edgeBandingApiClient,
+            EdgeBandingMapper edgeBandingMapper
+    ) {
+        return new RemoteEdgeBandingService(edgeBandingApiClient, edgeBandingMapper);
+    }
+
+    @Bean
+    public RemoteHardwareService remoteHardwareService(
+            HardwareApiClient hardwareApiClient,
+            HardwareMapper hardwareMapper
+    ) {
+        return new RemoteHardwareService(hardwareApiClient, hardwareMapper);
     }
 
     @Bean

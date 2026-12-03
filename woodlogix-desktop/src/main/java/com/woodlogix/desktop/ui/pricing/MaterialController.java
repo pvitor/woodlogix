@@ -4,11 +4,11 @@ import com.woodlogix.application.edgebanding.EdgeBandingRow;
 import com.woodlogix.application.hardware.HardwareRow;
 import com.woodlogix.application.material.MaterialRow;
 import com.woodlogix.desktop.service.EdgeBandingData;
-import com.woodlogix.desktop.service.EdgeBandingService;
+import com.woodlogix.desktop.service.RemoteEdgeBandingService;
 import com.woodlogix.desktop.service.HardwareData;
-import com.woodlogix.desktop.service.HardwareService;
+import com.woodlogix.desktop.service.RemoteHardwareService;
 import com.woodlogix.desktop.service.MaterialData;
-import com.woodlogix.desktop.service.MaterialService;
+import com.woodlogix.desktop.service.RemoteMaterialService;
 import com.woodlogix.desktop.ui.UiTaskRunner;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -40,9 +40,9 @@ import java.util.function.Consumer;
 @Component
 @Lazy
 public class MaterialController implements Initializable {
-    private final MaterialService materialService;
-    private final EdgeBandingService edgeBandingService;
-    private final HardwareService hardwareService;
+    private final RemoteMaterialService materialService;
+    private final RemoteEdgeBandingService edgeBandingService;
+    private final RemoteHardwareService hardwareService;
     private final UiTaskRunner taskRunner;
     private ResourceBundle messages;
     private String editingMaterialId;
@@ -82,9 +82,9 @@ public class MaterialController implements Initializable {
     private final TableView<HardwareRow> hardwareTable = new TableView<>();
 
     public MaterialController(
-            MaterialService materialService,
-            EdgeBandingService edgeBandingService,
-            HardwareService hardwareService,
+            RemoteMaterialService materialService,
+            RemoteEdgeBandingService edgeBandingService,
+            RemoteHardwareService hardwareService,
             UiTaskRunner taskRunner
     ) {
         this.materialService = Objects.requireNonNull(materialService);
