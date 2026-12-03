@@ -7,12 +7,21 @@ import com.woodlogix.core.model.CustomerSnapshot;
 import com.woodlogix.core.model.LeadTime;
 import com.woodlogix.core.model.PaymentTerms;
 import com.woodlogix.core.model.Proposal;
+import com.woodlogix.core.model.ProposalCalculationResult;
+import com.woodlogix.core.model.ProposalDraftItem;
 import com.woodlogix.core.model.ProposalDraftStatus;
 import com.woodlogix.core.model.ProposalId;
+import com.woodlogix.core.model.ProposalLineId;
 import com.woodlogix.core.model.SalesProjectId;
+import com.woodlogix.core.model.TaxInput;
+import com.woodlogix.core.model.TaxMode;
+import com.woodlogix.core.model.UnitOfMeasure;
 import com.woodlogix.core.model.ValidityPeriod;
+import com.woodlogix.core.model.Money;
+import com.woodlogix.core.service.ProposalCommercialCalculator;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -30,6 +39,35 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ProposalManagementTest {
+    @Test
+    void calculatesCurrentDraftCommercialResult() {
+        Fixture fixture = new Fixture();
+        ProposalRecord record = fixture.management.create(calculationInput());
+
+        ProposalCalculationResult result =
+                fixture.management.calculate(record.proposal().getProposalId());
+
+        assertEquals(record.proposal().getProposalId(), result.getProposalId());
+        assertEquals(record.proposal().getCurrentDraftId(), result.getDraftId());
+        assertEquals(record.proposal().getCurrentDraftRevision(), result.getDraftRevision());
+        assertEquals(1, result.getLineResults().size());
+        assertEquals(0, result.getTotals().getSubtotal().getAmount()
+                .compareTo(new BigDecimal("20")));
+        assertEquals(0, result.getTotals().getFinalTotal().getAmount()
+                .compareTo(new BigDecimal("24.4")));
+        assertEquals(List.of("write-result", "reserve", "project", "save", "read", "find"),
+                fixture.events);
+    }
+
+    @Test
+    void rejectsCalculationForMissingProposal() {
+        Fixture fixture = new Fixture();
+
+        assertThrows(ProposalNotFoundException.class, () ->
+                fixture.management.calculate(new ProposalId("PROP-2026-0002")));
+        assertEquals(List.of("read", "find"), fixture.events);
+    }
+
     @Test
     void createsProposalWithEmptyEditableDraftInsideWriteTransaction() {
         Fixture fixture = new Fixture();
@@ -157,6 +195,33 @@ class ProposalManagementTest {
                         null));
     }
 
+    private static CreateProposalInput calculationInput() {
+        ProposalDraftItem item = new ProposalDraftItem(
+                new ProposalLineId("line-1"),
+                "Door",
+                new BigDecimal("2"),
+                new UnitOfMeasure("UN"),
+                new Money(new BigDecimal("10"), CurrencyCode.UYU),
+                null,
+                new TaxInput(TaxMode.EXCLUDED, new BigDecimal("22")),
+                null,
+                null);
+        return new CreateProposalInput(
+                new SalesProjectId("project-1"),
+                null,
+                CurrencyCode.UYU,
+                null,
+                List.of(item),
+                null,
+                ValidityPeriod.of(30),
+                new CommercialTermsDraft(
+                        new PaymentTerms("Transfer"),
+                        null,
+                        null,
+                        null,
+                        null));
+    }
+
     private static final class Fixture
             implements ProposalPersistencePort, ProposalProjectPort, TransactionPort {
         private final Map<SalesProjectId, ProposalProjectReference> projects = new HashMap<>();
@@ -174,7 +239,12 @@ class ProposalManagementTest {
         }
 
         private Fixture(Clock clock) {
-            this.management = new ProposalManagement(this, this, this, clock);
+            this.management = new ProposalManagement(
+                    this,
+                    this,
+                    this,
+                    clock,
+                    new ProposalCommercialCalculator());
             projects.put(
                     new SalesProjectId("project-1"),
                     new ProposalProjectReference(

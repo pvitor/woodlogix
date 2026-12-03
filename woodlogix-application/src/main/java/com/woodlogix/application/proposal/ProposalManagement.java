@@ -7,6 +7,8 @@ import com.woodlogix.core.model.ProposalDraftId;
 import com.woodlogix.core.model.ProposalDraftStatus;
 import com.woodlogix.core.model.ProposalId;
 import com.woodlogix.core.model.SalesProjectId;
+import com.woodlogix.core.model.ProposalCalculationResult;
+import com.woodlogix.core.service.ProposalCommercialCalculator;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -19,16 +21,27 @@ public class ProposalManagement {
     private final ProposalProjectPort projects;
     private final TransactionPort transactions;
     private final Clock clock;
+    private final ProposalCommercialCalculator calculator;
 
     public ProposalManagement(
             ProposalPersistencePort proposals,
             ProposalProjectPort projects,
             TransactionPort transactions,
             Clock clock) {
+        this(proposals, projects, transactions, clock, new ProposalCommercialCalculator());
+    }
+
+    public ProposalManagement(
+            ProposalPersistencePort proposals,
+            ProposalProjectPort projects,
+            TransactionPort transactions,
+            Clock clock,
+            ProposalCommercialCalculator calculator) {
         this.proposals = Objects.requireNonNull(proposals);
         this.projects = Objects.requireNonNull(projects);
         this.transactions = Objects.requireNonNull(transactions);
         this.clock = Objects.requireNonNull(clock);
+        this.calculator = Objects.requireNonNull(calculator);
     }
 
     public ProposalRecord create(CreateProposalInput input) {
@@ -64,6 +77,19 @@ public class ProposalManagement {
         Objects.requireNonNull(proposalId, "proposalId must not be null");
         return transactions.executeReadOnly(() -> proposals.findById(proposalId)
                 .orElseThrow(ProposalNotFoundException::new));
+    }
+
+    public ProposalCalculationResult calculate(ProposalId proposalId) {
+        Objects.requireNonNull(proposalId, "proposalId must not be null");
+        return transactions.executeReadOnly(() -> {
+            ProposalRecord record = proposals.findById(proposalId)
+                    .orElseThrow(ProposalNotFoundException::new);
+            ProposalDraft draft = record.proposal().getCurrentDraft();
+            if (draft == null) {
+                throw new IllegalStateException("Proposal has no current draft");
+            }
+            return calculator.calculate(draft);
+        });
     }
 
     public List<ProposalSummaryRow> findAllBySalesProjectId(
