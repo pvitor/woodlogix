@@ -16,6 +16,7 @@ import com.woodlogix.desktop.service.EstimateDraftService;
 import com.woodlogix.desktop.service.RemoteHardwareService;
 import com.woodlogix.desktop.service.RemoteMaterialService;
 import com.woodlogix.desktop.service.ProjectWorkpieceData;
+import com.woodlogix.desktop.service.RemoteProjectWorkpieceService;
 import com.woodlogix.desktop.service.ProjectWorkpieceService;
 import com.woodlogix.desktop.service.SalesPipelineService;
 import com.woodlogix.desktop.ui.UiTaskRunner;
@@ -68,7 +69,8 @@ public class PricingController implements Initializable {
                     + "M6.5 6 V12 M9.5 6 V12";
 
     private final SalesPipelineService salesPipelineService;
-    private final ProjectWorkpieceService workpieceService;
+    private final RemoteProjectWorkpieceService workpieceService;
+    private final ProjectWorkpieceService localWorkpieceService;
     private final RemoteMaterialService materialService;
     private final RemoteEdgeBandingService edgeBandingService;
     private final RemoteHardwareService hardwareService;
@@ -132,7 +134,8 @@ public class PricingController implements Initializable {
 
     public PricingController(
             SalesPipelineService salesPipelineService,
-            ProjectWorkpieceService workpieceService,
+            RemoteProjectWorkpieceService workpieceService,
+            ProjectWorkpieceService localWorkpieceService,
             RemoteMaterialService materialService,
             RemoteEdgeBandingService edgeBandingService,
             RemoteHardwareService hardwareService,
@@ -141,6 +144,7 @@ public class PricingController implements Initializable {
     ) {
         this.salesPipelineService = Objects.requireNonNull(salesPipelineService);
         this.workpieceService = Objects.requireNonNull(workpieceService);
+        this.localWorkpieceService = Objects.requireNonNull(localWorkpieceService);
         this.materialService = Objects.requireNonNull(materialService);
         this.edgeBandingService = Objects.requireNonNull(edgeBandingService);
         this.hardwareService = Objects.requireNonNull(hardwareService);
@@ -724,7 +728,7 @@ public class PricingController implements Initializable {
             return;
         }
         taskRunner.execute(() -> {
-            workpieceService.delete(workpiece.getProjectWorkpieceId());
+            localWorkpieceService.delete(workpiece.getProjectWorkpieceId());
             return null;
         }, messages, ignored -> {
             workpieceTable.getItems().remove(workpiece);

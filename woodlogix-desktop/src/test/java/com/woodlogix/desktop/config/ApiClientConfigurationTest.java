@@ -8,6 +8,7 @@ import com.woodlogix.desktop.api.client.HardwareApiClient;
 import com.woodlogix.desktop.api.client.MaterialApiClient;
 import com.woodlogix.desktop.api.client.SalesPipelineApiClient;
 import com.woodlogix.desktop.api.client.ProposalApiClient;
+import com.woodlogix.desktop.api.client.ProjectWorkpieceApiClient;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapperImpl;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapper;
 import com.woodlogix.desktop.api.mapper.SalesPipelineMapperImpl;
@@ -18,6 +19,7 @@ import com.woodlogix.desktop.service.RemoteEdgeBandingService;
 import com.woodlogix.desktop.service.RemoteHardwareService;
 import com.woodlogix.desktop.service.RemoteMaterialService;
 import com.woodlogix.desktop.service.RemoteProposalService;
+import com.woodlogix.desktop.service.RemoteProjectWorkpieceService;
 import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -67,6 +69,8 @@ class ApiClientConfigurationTest {
                 configuration.salesPipelineApiClient(httpClient));
         assertInstanceOf(ProposalApiClient.class,
                 configuration.proposalApiClient(httpClient));
+        assertInstanceOf(ProjectWorkpieceApiClient.class,
+                configuration.projectWorkpieceApiClient(httpClient));
         ProposalMapper proposalMapper = configuration.proposalMapper();
         assertInstanceOf(RemoteProposalService.class,
                 configuration.remoteProposalService(
@@ -129,9 +133,13 @@ class ApiClientConfigurationTest {
                     context.getBean(RemoteEdgeBandingService.class));
             assertInstanceOf(RemoteHardwareService.class,
                     context.getBean(RemoteHardwareService.class));
+            assertInstanceOf(RemoteProjectWorkpieceService.class,
+                    context.getBean(RemoteProjectWorkpieceService.class));
             assertEquals(1, context.getBeansOfType(RemoteMaterialService.class).size());
             assertEquals(1, context.getBeansOfType(RemoteEdgeBandingService.class).size());
             assertEquals(1, context.getBeansOfType(RemoteHardwareService.class).size());
+            assertEquals(1,
+                    context.getBeansOfType(RemoteProjectWorkpieceService.class).size());
         }
     }
 
@@ -166,7 +174,7 @@ class ApiClientConfigurationTest {
             useDefaultFilters = false,
             includeFilters = @ComponentScan.Filter(
                     type = FilterType.REGEX,
-                    pattern = ".*Remote(Material|EdgeBanding|Hardware)Service"))
+                    pattern = ".*Remote(Material|EdgeBanding|Hardware|ProjectWorkpiece)Service"))
     static class CatalogConfigurationTestConfiguration {
         @org.springframework.context.annotation.Bean
         EnvironmentMapper environmentMapper() {
@@ -177,5 +185,6 @@ class ApiClientConfigurationTest {
         SalesPipelineMapper salesPipelineMapper() {
             return new SalesPipelineMapperImpl();
         }
+
     }
 }

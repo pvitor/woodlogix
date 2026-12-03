@@ -7,6 +7,7 @@ import com.woodlogix.desktop.api.client.EnvironmentApiClient;
 import com.woodlogix.desktop.api.client.HardwareApiClient;
 import com.woodlogix.desktop.api.client.MaterialApiClient;
 import com.woodlogix.desktop.api.client.ProposalApiClient;
+import com.woodlogix.desktop.api.client.ProjectWorkpieceApiClient;
 import com.woodlogix.desktop.api.client.SalesPipelineApiClient;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapper;
 import com.woodlogix.desktop.api.mapper.EdgeBandingMapper;
@@ -16,12 +17,15 @@ import com.woodlogix.desktop.api.mapper.HardwareMapperImpl;
 import com.woodlogix.desktop.api.mapper.MaterialMapper;
 import com.woodlogix.desktop.api.mapper.MaterialMapperImpl;
 import com.woodlogix.desktop.api.mapper.ProposalMapper;
+import com.woodlogix.desktop.api.mapper.ProjectWorkpieceMapper;
+import com.woodlogix.desktop.api.mapper.ProjectWorkpieceMapperImpl;
 import com.woodlogix.desktop.api.mapper.SalesPipelineMapper;
 import com.woodlogix.desktop.service.RemoteEnvironmentService;
 import com.woodlogix.desktop.service.RemoteEdgeBandingService;
 import com.woodlogix.desktop.service.RemoteHardwareService;
 import com.woodlogix.desktop.service.RemoteMaterialService;
 import com.woodlogix.desktop.service.RemoteProposalService;
+import com.woodlogix.desktop.service.RemoteProjectWorkpieceService;
 import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -83,6 +87,11 @@ public class ApiClientConfiguration {
     }
 
     @Bean
+    public ProjectWorkpieceApiClient projectWorkpieceApiClient(ApiHttpClient apiHttpClient) {
+        return new ProjectWorkpieceApiClient(apiHttpClient);
+    }
+
+    @Bean
     public ProposalMapper proposalMapper() {
         return new ProposalMapper();
     }
@@ -103,6 +112,12 @@ public class ApiClientConfiguration {
     @Primary
     public HardwareMapper hardwareMapper() {
         return new HardwareMapperImpl();
+    }
+
+    @Bean
+    @Primary
+    public ProjectWorkpieceMapper projectWorkpieceMapper() {
+        return new ProjectWorkpieceMapperImpl();
     }
 
     @Bean
@@ -143,6 +158,16 @@ public class ApiClientConfiguration {
             HardwareMapper hardwareMapper
     ) {
         return new RemoteHardwareService(hardwareApiClient, hardwareMapper);
+    }
+
+    @Bean
+    public RemoteProjectWorkpieceService remoteProjectWorkpieceService(
+            ProjectWorkpieceApiClient projectWorkpieceApiClient,
+            ProjectWorkpieceMapper projectWorkpieceMapper
+    ) {
+        return new RemoteProjectWorkpieceService(
+                projectWorkpieceApiClient,
+                projectWorkpieceMapper);
     }
 
     @Bean

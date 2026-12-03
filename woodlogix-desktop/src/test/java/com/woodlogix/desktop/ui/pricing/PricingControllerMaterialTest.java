@@ -34,7 +34,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class PricingControllerMaterialTest {
-    private final ProjectWorkpieceService pieces = mock(ProjectWorkpieceService.class);
+    private final RemoteProjectWorkpieceService pieces =
+            mock(RemoteProjectWorkpieceService.class);
+    private final ProjectWorkpieceService localPieces =
+            mock(ProjectWorkpieceService.class);
     private final EstimateDraftService drafts = mock(EstimateDraftService.class);
     private UiTaskRunner runner;
     private PricingController controller;
@@ -55,6 +58,7 @@ class PricingControllerMaterialTest {
         runner = new UiTaskRunner();
         fx(() -> {
             controller = new PricingController(mock(SalesPipelineService.class), pieces,
+                    localPieces,
                     mock(RemoteMaterialService.class), mock(RemoteEdgeBandingService.class),
                     mock(RemoteHardwareService.class), drafts, runner);
             var loader = new FXMLLoader(getClass().getResource("pricing-view.fxml"),
