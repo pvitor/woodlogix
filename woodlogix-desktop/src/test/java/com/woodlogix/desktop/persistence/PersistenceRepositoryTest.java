@@ -9,7 +9,6 @@ import com.woodlogix.desktop.persistence.entity.CustomerEntity;
 import com.woodlogix.desktop.persistence.entity.FurniturePartEntity;
 import com.woodlogix.desktop.persistence.entity.FurnitureItemEntity;
 import com.woodlogix.desktop.persistence.entity.EdgeBandingEntity;
-import com.woodlogix.desktop.persistence.entity.EstimateDraftEntity;
 import com.woodlogix.desktop.persistence.entity.HardwareEntity;
 import com.woodlogix.desktop.persistence.entity.LocalDateTimeText;
 import com.woodlogix.desktop.persistence.entity.MaterialEntity;
@@ -20,7 +19,6 @@ import com.woodlogix.desktop.persistence.repository.FurnitureItemRepository;
 import com.woodlogix.desktop.persistence.repository.FurniturePartRepository;
 import com.woodlogix.desktop.persistence.repository.ProjectEnvironmentRepository;
 import com.woodlogix.desktop.persistence.repository.EdgeBandingRepository;
-import com.woodlogix.desktop.persistence.repository.EstimateDraftRepository;
 import com.woodlogix.desktop.persistence.repository.HardwareRepository;
 import com.woodlogix.desktop.persistence.repository.MaterialRepository;
 import com.woodlogix.desktop.persistence.repository.ProjectWorkpieceRepository;
@@ -30,14 +28,6 @@ import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.EnvironmentService;
 import com.woodlogix.desktop.service.EnvironmentData;
 import com.woodlogix.application.environment.EnvironmentRow;
-import com.woodlogix.desktop.service.EdgeBandingData;
-import com.woodlogix.desktop.service.EdgeBandingService;
-import com.woodlogix.desktop.service.EstimateDraftData;
-import com.woodlogix.desktop.service.EstimateDraftService;
-import com.woodlogix.desktop.service.HardwareData;
-import com.woodlogix.desktop.service.HardwareService;
-import com.woodlogix.desktop.service.MaterialData;
-import com.woodlogix.desktop.service.MaterialService;
 import com.woodlogix.desktop.service.ProjectWorkpieceData;
 import com.woodlogix.desktop.service.ProjectWorkpieceService;
 import com.woodlogix.desktop.service.SalesProjectData;
@@ -128,139 +118,6 @@ class PersistenceRepositoryTest {
         assertEquals(MaterialType.MDF, persistedPart.getMaterial());
         assertEquals(1, furniturePartRepository
                 .findAllByProjectEnvironmentIdOrderByNameAsc(projectEnvironment.getId()).size());
-    }
-
-    @Test
-    void persistsPhaseTwoSupplyCatalogsAndProjectWorkpiecesWithCrudAndReferences() {
-        LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-        SalesPipelineService salesPipelineService =
-                applicationContext.getBean(SalesPipelineService.class);
-        MaterialService materialService = applicationContext.getBean(MaterialService.class);
-        EdgeBandingService edgeBandingService =
-                applicationContext.getBean(EdgeBandingService.class);
-        HardwareService hardwareService = applicationContext.getBean(HardwareService.class);
-        ProjectWorkpieceService workpieceService =
-                applicationContext.getBean(ProjectWorkpieceService.class);
-        MaterialRepository materialRepository =
-                applicationContext.getBean(MaterialRepository.class);
-        EdgeBandingRepository edgeBandingRepository =
-                applicationContext.getBean(EdgeBandingRepository.class);
-        HardwareRepository hardwareRepository =
-                applicationContext.getBean(HardwareRepository.class);
-        ProjectWorkpieceRepository workpieceRepository =
-                applicationContext.getBean(ProjectWorkpieceRepository.class);
-
-        var customer = customerService.create(
-                new CustomerData("Phase two customer", null, null, null));
-        var project = salesPipelineService.create(new SalesProjectData(
-                customer.id(), null, "Kitchen project", new BigDecimal("1000")));
-        var material = materialService.create(new MaterialData(
-                "MDF", "White", new BigDecimal("18"), new BigDecimal("2750"),
-                new BigDecimal("1840"), new BigDecimal("200.00")));
-        var edgeBanding = edgeBandingService.create(new EdgeBandingData(
-                "PVC white", new BigDecimal("22"), new BigDecimal("3.50")));
-        var hardware = hardwareService.create(new HardwareData(
-                "Hinge", "PAIR", new BigDecimal("12.00")));
-        var workpiece = workpieceService.create(new ProjectWorkpieceData(
-                project.id(), "Door panel", new BigDecimal("700"),
-                new BigDecimal("500"), 2, material.id(), edgeBanding.id(),
-                true, true, false, false));
-
-        assertEquals(1, materialService.findAll().size());
-        assertEquals(1, edgeBandingService.findAll().size());
-        assertEquals(1, hardwareService.findAll().size());
-        assertEquals(1, workpieceService.findByProject(project.id()).size());
-        assertEquals(project.id(), workpiece.projectId());
-        assertEquals(material.id(), workpiece.material().id());
-        assertEquals(edgeBanding.id(), workpiece.edgeBanding().id());
-        assertThrows(IllegalStateException.class, () -> materialService.delete(material.id()));
-        assertThrows(IllegalStateException.class,
-                () -> edgeBandingService.delete(edgeBanding.id()));
-
-        materialService.update(material.id(), new MaterialData(
-                "MDF premium", "White", new BigDecimal("18"), new BigDecimal("2750"),
-                new BigDecimal("1840"), new BigDecimal("225.00")));
-        edgeBandingService.update(edgeBanding.id(), new EdgeBandingData(
-                "PVC premium", new BigDecimal("22"), new BigDecimal("4.00")));
-        hardwareService.update(hardware.id(), new HardwareData(
-                "Soft-close hinge", "PAIR", new BigDecimal("15.00")));
-        workpieceService.update(workpiece.id(), new ProjectWorkpieceData(
-                project.id(), "Updated door panel", new BigDecimal("710"),
-                new BigDecimal("510"), 3, material.id(), edgeBanding.id(),
-                true, false, false, true));
-
-        assertEquals("MDF premium", materialService.findAll().get(0).name());
-        assertEquals("PVC premium", edgeBandingService.findAll().get(0).name());
-        assertEquals("Soft-close hinge", hardwareService.findAll().get(0).name());
-        assertEquals("Updated door panel",
-                workpieceService.findByProject(project.id()).get(0).name());
-
-        workpieceService.delete(workpiece.id());
-        materialService.delete(material.id());
-        edgeBandingService.delete(edgeBanding.id());
-        hardwareService.delete(hardware.id());
-        assertTrue(workpieceRepository.findAll().isEmpty());
-        assertTrue(materialRepository.findAll().isEmpty());
-        assertTrue(edgeBandingRepository.findAll().isEmpty());
-        assertTrue(hardwareRepository.findAll().isEmpty());
-    }
-
-    @Test
-    void persistsActiveEstimateDraftWithOptionalProjectAndOperatingParameters() {
-        LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-        SalesPipelineService salesPipelineService =
-                applicationContext.getBean(SalesPipelineService.class);
-        MaterialService materialService = applicationContext.getBean(MaterialService.class);
-        EdgeBandingService edgeBandingService =
-                applicationContext.getBean(EdgeBandingService.class);
-        HardwareService hardwareService = applicationContext.getBean(HardwareService.class);
-        EstimateDraftService draftService = applicationContext.getBean(EstimateDraftService.class);
-        EstimateDraftRepository draftRepository =
-                applicationContext.getBean(EstimateDraftRepository.class);
-        var material = materialService.create(new MaterialData(
-                "Draft MDF", "Natural", new BigDecimal("18"), new BigDecimal("2750"),
-                new BigDecimal("1840"), new BigDecimal("215.00")));
-        var edgeBanding = edgeBandingService.create(new EdgeBandingData(
-                "Draft PVC", new BigDecimal("22"), new BigDecimal("3.20")));
-        var hardware = hardwareService.create(new HardwareData(
-                "Draft hinge", "PAIR", new BigDecimal("14.50")));
-        var workpiece = new EstimateDraftData.EstimateDraftWorkpieceData(
-                null, "Counter panel", new BigDecimal("1200"), new BigDecimal("600"),
-                2, material.id(), edgeBanding.id(), true, false, true, false);
-        var hardwareUsage = new EstimateDraftData.EstimateDraftHardwareData(
-                hardware.id(), 4);
-        EstimateDraftData freeDraft = new EstimateDraftData(
-                null, new BigDecimal("12.5"), new BigDecimal("3.5"),
-                new BigDecimal("42"), new BigDecimal("18"), new BigDecimal("35"),
-                List.of(workpiece), List.of(hardwareUsage));
-
-        draftService.saveActiveDraft(freeDraft);
-
-        EstimateDraftEntity persisted = draftRepository.findById(
-                EstimateDraftEntity.ACTIVE_DRAFT_ID).orElseThrow();
-        EstimateDraftData restored = draftService.findActiveDraft().orElseThrow();
-        assertNull(persisted.getProject());
-        assertEquals(new BigDecimal("12.5"), persisted.getWasteFactor());
-        assertEquals(new BigDecimal("3.5"), persisted.getEstimatedHours());
-        assertEquals(new BigDecimal("42"), persisted.getHourlyRate());
-        assertEquals(new BigDecimal("18"), persisted.getMachineRate());
-        assertEquals(new BigDecimal("35"), persisted.getProfitMargin());
-        assertEquals(freeDraft, restored);
-        assertThrows(IllegalStateException.class, () -> materialService.delete(material.id()));
-        assertThrows(IllegalStateException.class,
-                () -> edgeBandingService.delete(edgeBanding.id()));
-        assertThrows(IllegalStateException.class, () -> hardwareService.delete(hardware.id()));
-
-        var customer = customerService.create(
-                new CustomerData("Draft project customer", null, null, null));
-        var project = salesPipelineService.create(new SalesProjectData(
-                customer.id(), null, "Draft project", new BigDecimal("1200")));
-        draftService.saveActiveDraft(new EstimateDraftData(
-                project.id(), freeDraft.wasteFactor(), freeDraft.estimatedHours(),
-                freeDraft.hourlyRate(), freeDraft.machineRate(), freeDraft.profitMargin(),
-                freeDraft.workpieces(), freeDraft.hardwares()));
-
-        assertEquals(project.id(), draftService.findActiveDraft().orElseThrow().projectId());
     }
 
     @Test

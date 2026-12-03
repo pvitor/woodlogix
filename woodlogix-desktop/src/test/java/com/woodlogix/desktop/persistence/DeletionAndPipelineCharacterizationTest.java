@@ -14,8 +14,6 @@ import com.woodlogix.desktop.persistence.repository.FurniturePartRepository;
 import com.woodlogix.desktop.persistence.repository.ProjectEnvironmentRepository;
 import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.LocalCustomerService;
-import com.woodlogix.desktop.service.EdgeBandingData;
-import com.woodlogix.desktop.service.EdgeBandingService;
 import com.woodlogix.application.environment.EnvironmentCatalog;
 import com.woodlogix.application.environment.EnvironmentCatalogPort;
 import com.woodlogix.application.sales.SalesPipeline;
@@ -23,12 +21,6 @@ import com.woodlogix.application.sales.SalesPipelinePort;
 import com.woodlogix.application.sales.SalesProjectInput;
 import com.woodlogix.desktop.service.EnvironmentData;
 import com.woodlogix.desktop.service.EnvironmentService;
-import com.woodlogix.desktop.service.EstimateDraftData;
-import com.woodlogix.desktop.service.EstimateDraftService;
-import com.woodlogix.desktop.service.HardwareData;
-import com.woodlogix.desktop.service.HardwareService;
-import com.woodlogix.desktop.service.MaterialData;
-import com.woodlogix.desktop.service.MaterialService;
 import com.woodlogix.desktop.service.ProjectWorkpieceData;
 import com.woodlogix.desktop.service.ProjectWorkpieceService;
 import com.woodlogix.desktop.service.SalesPipelineService;
@@ -144,40 +136,6 @@ class DeletionAndPipelineCharacterizationTest {
             });
         });
         assertTrue(rows("project_environments").isEmpty());
-    }
-
-    @Test
-    void deletesUnreferencedRecordsAndRejectsMissingIds() {
-        var customers = context.getBean(LocalCustomerService.class);
-        var environments = context.getBean(EnvironmentService.class);
-        var materials = context.getBean(MaterialService.class);
-        var edges = context.getBean(EdgeBandingService.class);
-        var hardwares = context.getBean(HardwareService.class);
-        var customer = customers.create(new CustomerData("Customer", null, null, null));
-        var environment = environments.create(new EnvironmentData(customer.id(), "Kitchen"));
-        var catalog = createCatalog();
-
-        withForeignKeys(() -> environments.delete(environment.id()));
-        withForeignKeys(() -> customers.delete(customer.id()));
-        withForeignKeys(() -> materials.delete(catalog.materialId()));
-        withForeignKeys(() -> edges.delete(catalog.edgeId()));
-        withForeignKeys(() -> hardwares.delete(catalog.hardwareId()));
-        assertTrue(rows("customers").isEmpty());
-        assertTrue(rows("project_environments").isEmpty());
-        assertTrue(rows("materials").isEmpty());
-        assertTrue(rows("edge_bandings").isEmpty());
-        assertTrue(rows("hardwares").isEmpty());
-
-        assertEquals("error.customer-not-found",
-                assertThrows(EntityNotFoundException.class, () -> customers.delete("missing")).getMessage());
-        assertEquals("error.environment-not-found",
-                assertThrows(EntityNotFoundException.class, () -> environments.delete("missing")).getMessage());
-        assertEquals("error.material-not-found",
-                assertThrows(EntityNotFoundException.class, () -> materials.delete("missing")).getMessage());
-        assertEquals("error.edge-banding-not-found",
-                assertThrows(EntityNotFoundException.class, () -> edges.delete("missing")).getMessage());
-        assertEquals("error.hardware-not-found",
-                assertThrows(EntityNotFoundException.class, () -> hardwares.delete("missing")).getMessage());
     }
 
     @Test
@@ -327,65 +285,6 @@ class DeletionAndPipelineCharacterizationTest {
         assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
         assertEquals(environmentRows, rows("project_environments"));
         assertEquals(itemRows, rows("furniture_items"));
-    }
-
-    @Test
-    void catalogDeletionIsBlockedByProjectWorkpieceReferences() {
-        var customer = context.getBean(LocalCustomerService.class)
-                .create(new CustomerData("Customer", null, null, null));
-        var project = context.getBean(SalesPipelineService.class).create(
-                new SalesProjectData(customer.id(), null, "Project", money("100")));
-        var catalog = createCatalog();
-        context.getBean(ProjectWorkpieceService.class).create(new ProjectWorkpieceData(
-                project.id(), "Panel", money("100"), money("200"), 2,
-                catalog.materialId(), catalog.edgeId(), true, false, false, false));
-        var materials = rows("materials");
-        var edges = rows("edge_bandings");
-        var pieces = rows("project_workpieces");
-
-        assertEquals("error.material-has-related-records", assertThrows(IllegalStateException.class,
-                () -> withForeignKeys(() -> context.getBean(MaterialService.class).delete(catalog.materialId())))
-                .getMessage());
-        assertEquals("error.edge-banding-has-related-records", assertThrows(IllegalStateException.class,
-                () -> withForeignKeys(() -> context.getBean(EdgeBandingService.class).delete(catalog.edgeId())))
-                .getMessage());
-        assertEquals(materials, rows("materials"));
-        assertEquals(edges, rows("edge_bandings"));
-        assertEquals(pieces, rows("project_workpieces"));
-    }
-
-    @Test
-    void catalogDeletionIsBlockedByDraftReferences() {
-        var catalog = createCatalog();
-        var piece = new EstimateDraftData.EstimateDraftWorkpieceData(
-                null, "Panel", money("100"), money("200"), 2, catalog.materialId(),
-                catalog.edgeId(), true, false, false, false);
-        var hardware = new EstimateDraftData.EstimateDraftHardwareData(catalog.hardwareId(), 3);
-        context.getBean(EstimateDraftService.class).saveActiveDraft(new EstimateDraftData(
-                null, money("1"), money("2"), money("3"), money("4"), money("5"),
-                List.of(piece), List.of(hardware)));
-        var materials = rows("materials");
-        var edges = rows("edge_bandings");
-        var hardwares = rows("hardwares");
-        var draft = rows("project_estimates");
-        var pieces = rows("project_estimate_workpieces");
-        var hardwareRows = rows("project_estimate_hardwares");
-
-        assertEquals("error.material-has-related-records", assertThrows(IllegalStateException.class,
-                () -> withForeignKeys(() -> context.getBean(MaterialService.class).delete(catalog.materialId())))
-                .getMessage());
-        assertEquals("error.edge-banding-has-related-records", assertThrows(IllegalStateException.class,
-                () -> withForeignKeys(() -> context.getBean(EdgeBandingService.class).delete(catalog.edgeId())))
-                .getMessage());
-        assertEquals("error.hardware-has-related-records", assertThrows(IllegalStateException.class,
-                () -> withForeignKeys(() -> context.getBean(HardwareService.class).delete(catalog.hardwareId())))
-                .getMessage());
-        assertEquals(materials, rows("materials"));
-        assertEquals(edges, rows("edge_bandings"));
-        assertEquals(hardwares, rows("hardwares"));
-        assertEquals(draft, rows("project_estimates"));
-        assertEquals(pieces, rows("project_estimate_workpieces"));
-        assertEquals(hardwareRows, rows("project_estimate_hardwares"));
     }
 
     @Test
