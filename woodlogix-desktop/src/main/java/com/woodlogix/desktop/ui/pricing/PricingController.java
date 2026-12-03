@@ -12,7 +12,7 @@ import com.woodlogix.application.material.MaterialRow;
 import com.woodlogix.application.sales.SalesProjectRow;
 import com.woodlogix.desktop.service.RemoteEdgeBandingService;
 import com.woodlogix.desktop.service.EstimateDraftData;
-import com.woodlogix.desktop.service.EstimateDraftService;
+import com.woodlogix.desktop.service.RemoteEstimateDraftService;
 import com.woodlogix.desktop.service.RemoteHardwareService;
 import com.woodlogix.desktop.service.RemoteMaterialService;
 import com.woodlogix.desktop.service.ProjectWorkpieceData;
@@ -72,7 +72,7 @@ public class PricingController implements Initializable {
     private final RemoteMaterialService materialService;
     private final RemoteEdgeBandingService edgeBandingService;
     private final RemoteHardwareService hardwareService;
-    private final EstimateDraftService estimateDraftService;
+    private final RemoteEstimateDraftService estimateDraftService;
     private final UiTaskRunner taskRunner;
     private final PricingEngine pricingEngine = new PricingEngine();
     private final List<HardwareUsage> hardwareUsages = new ArrayList<>();
@@ -136,7 +136,7 @@ public class PricingController implements Initializable {
             RemoteMaterialService materialService,
             RemoteEdgeBandingService edgeBandingService,
             RemoteHardwareService hardwareService,
-            EstimateDraftService estimateDraftService,
+            RemoteEstimateDraftService estimateDraftService,
             UiTaskRunner taskRunner
     ) {
         this.salesPipelineService = Objects.requireNonNull(salesPipelineService);

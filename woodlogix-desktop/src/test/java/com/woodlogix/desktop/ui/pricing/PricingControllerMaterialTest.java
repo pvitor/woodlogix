@@ -39,7 +39,8 @@ class PricingControllerMaterialTest {
             mock(RemoteSalesPipelineService.class);
     private final RemoteProjectWorkpieceService pieces =
             mock(RemoteProjectWorkpieceService.class);
-    private final EstimateDraftService drafts = mock(EstimateDraftService.class);
+    private final RemoteEstimateDraftService drafts =
+            mock(RemoteEstimateDraftService.class);
     private UiTaskRunner runner;
     private PricingController controller;
     private final MaterialRow original = new MaterialRow("material", "MDF", "White",

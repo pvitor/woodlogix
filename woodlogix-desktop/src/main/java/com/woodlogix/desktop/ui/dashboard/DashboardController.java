@@ -3,7 +3,7 @@ package com.woodlogix.desktop.ui.dashboard;
 import com.woodlogix.core.enums.SalesStage;
 import com.woodlogix.application.sales.SalesProjectRow;
 import com.woodlogix.desktop.service.CustomerService;
-import com.woodlogix.desktop.service.EstimateDraftService;
+import com.woodlogix.desktop.service.RemoteEstimateDraftService;
 import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import com.woodlogix.desktop.ui.UiTaskRunner;
 import javafx.fxml.FXML;
@@ -26,7 +26,7 @@ import java.util.function.Consumer;
 public class DashboardController implements Initializable {
     private final CustomerService customerService;
     private final RemoteSalesPipelineService salesPipelineService;
-    private final EstimateDraftService estimateDraftService;
+    private final RemoteEstimateDraftService estimateDraftService;
     private final UiTaskRunner taskRunner;
 
     private Consumer<String> navigationHandler = view -> { };
@@ -41,7 +41,7 @@ public class DashboardController implements Initializable {
     public DashboardController(
             CustomerService customerService,
             RemoteSalesPipelineService salesPipelineService,
-            EstimateDraftService estimateDraftService,
+            RemoteEstimateDraftService estimateDraftService,
             UiTaskRunner taskRunner
     ) {
         this.customerService = Objects.requireNonNull(customerService);

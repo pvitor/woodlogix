@@ -4,12 +4,15 @@ import com.woodlogix.desktop.api.client.ApiHttpClient;
 import com.woodlogix.desktop.api.client.CustomerApiClient;
 import com.woodlogix.desktop.api.client.EdgeBandingApiClient;
 import com.woodlogix.desktop.api.client.EnvironmentApiClient;
+import com.woodlogix.desktop.api.client.EstimateDraftApiClient;
 import com.woodlogix.desktop.api.client.HardwareApiClient;
 import com.woodlogix.desktop.api.client.MaterialApiClient;
 import com.woodlogix.desktop.api.client.ProposalApiClient;
 import com.woodlogix.desktop.api.client.ProjectWorkpieceApiClient;
 import com.woodlogix.desktop.api.client.SalesPipelineApiClient;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapper;
+import com.woodlogix.desktop.api.mapper.EstimateDraftMapper;
+import com.woodlogix.desktop.api.mapper.EstimateDraftMapperImpl;
 import com.woodlogix.desktop.api.mapper.EdgeBandingMapper;
 import com.woodlogix.desktop.api.mapper.EdgeBandingMapperImpl;
 import com.woodlogix.desktop.api.mapper.HardwareMapper;
@@ -25,6 +28,7 @@ import com.woodlogix.desktop.service.RemoteEdgeBandingService;
 import com.woodlogix.desktop.service.RemoteHardwareService;
 import com.woodlogix.desktop.service.RemoteMaterialService;
 import com.woodlogix.desktop.service.RemoteProposalService;
+import com.woodlogix.desktop.service.RemoteEstimateDraftService;
 import com.woodlogix.desktop.service.RemoteProjectWorkpieceService;
 import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import org.springframework.context.annotation.Bean;
@@ -87,6 +91,11 @@ public class ApiClientConfiguration {
     }
 
     @Bean
+    public EstimateDraftApiClient estimateDraftApiClient(ApiHttpClient apiHttpClient) {
+        return new EstimateDraftApiClient(apiHttpClient);
+    }
+
+    @Bean
     public ProjectWorkpieceApiClient projectWorkpieceApiClient(ApiHttpClient apiHttpClient) {
         return new ProjectWorkpieceApiClient(apiHttpClient);
     }
@@ -94,6 +103,12 @@ public class ApiClientConfiguration {
     @Bean
     public ProposalMapper proposalMapper() {
         return new ProposalMapper();
+    }
+
+    @Bean
+    @Primary
+    public EstimateDraftMapper estimateDraftMapper() {
+        return new EstimateDraftMapperImpl();
     }
 
     @Bean
@@ -176,5 +191,15 @@ public class ApiClientConfiguration {
             SalesPipelineMapper salesPipelineMapper
     ) {
         return new RemoteSalesPipelineService(salesPipelineApiClient, salesPipelineMapper);
+    }
+
+    @Bean
+    public RemoteEstimateDraftService remoteEstimateDraftService(
+            EstimateDraftApiClient estimateDraftApiClient,
+            EstimateDraftMapper estimateDraftMapper
+    ) {
+        return new RemoteEstimateDraftService(
+                estimateDraftApiClient,
+                estimateDraftMapper);
     }
 }

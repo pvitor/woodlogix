@@ -3,7 +3,7 @@ package com.woodlogix.desktop.ui.dashboard;
 import com.woodlogix.application.sales.SalesProjectRow;
 import com.woodlogix.core.enums.SalesStage;
 import com.woodlogix.desktop.service.CustomerService;
-import com.woodlogix.desktop.service.EstimateDraftService;
+import com.woodlogix.desktop.service.RemoteEstimateDraftService;
 import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import com.woodlogix.desktop.ui.JavaFxTestSupport;
 import com.woodlogix.desktop.ui.UiTaskRunner;
@@ -45,7 +45,8 @@ class DashboardControllerHttpTest {
                 new com.woodlogix.application.customer.CustomerRow(
                         "server-2", "Bruno", null, null, null)));
         RemoteSalesPipelineService pipelineService = mock(RemoteSalesPipelineService.class);
-        EstimateDraftService draftService = mock(EstimateDraftService.class);
+        RemoteEstimateDraftService draftService =
+                mock(RemoteEstimateDraftService.class);
         when(pipelineService.findPipeline()).thenReturn(Map.of());
         when(draftService.findActiveDraft()).thenReturn(Optional.empty());
         DashboardController controller = loadController(customers, pipelineService, draftService);
@@ -64,7 +65,8 @@ class DashboardControllerHttpTest {
     void rendersRemotePipelineOpportunitiesByStage() throws Exception {
         CustomerService customers = mock(CustomerService.class);
         RemoteSalesPipelineService pipelineService = mock(RemoteSalesPipelineService.class);
-        EstimateDraftService draftService = mock(EstimateDraftService.class);
+        RemoteEstimateDraftService draftService =
+                mock(RemoteEstimateDraftService.class);
         SalesProjectRow contactProject = new SalesProjectRow(
                 "project-1", "Kitchen", "Ada", null, null, null, null,
                 SalesStage.CONTACT);
@@ -94,7 +96,8 @@ class DashboardControllerHttpTest {
     void rendersEmptyStateForEmptyRemotePipeline() throws Exception {
         CustomerService customers = mock(CustomerService.class);
         RemoteSalesPipelineService pipelineService = mock(RemoteSalesPipelineService.class);
-        EstimateDraftService draftService = mock(EstimateDraftService.class);
+        RemoteEstimateDraftService draftService =
+                mock(RemoteEstimateDraftService.class);
         when(customers.findAll()).thenReturn(List.of());
         when(pipelineService.findPipeline()).thenReturn(Map.of());
         when(draftService.findActiveDraft()).thenReturn(Optional.empty());
@@ -119,7 +122,8 @@ class DashboardControllerHttpTest {
         CustomerService customers = mock(CustomerService.class);
         when(customers.findAll()).thenThrow(new RuntimeException("server unavailable"));
         RemoteSalesPipelineService pipelineService = mock(RemoteSalesPipelineService.class);
-        EstimateDraftService draftService = mock(EstimateDraftService.class);
+        RemoteEstimateDraftService draftService =
+                mock(RemoteEstimateDraftService.class);
         DashboardController controller = loadController(customers, pipelineService, draftService);
 
         fx(() -> {
@@ -136,7 +140,8 @@ class DashboardControllerHttpTest {
     void preservesVisibleDataWhenRemotePipelineLookupFails() throws Exception {
         CustomerService customers = mock(CustomerService.class);
         RemoteSalesPipelineService pipelineService = mock(RemoteSalesPipelineService.class);
-        EstimateDraftService draftService = mock(EstimateDraftService.class);
+        RemoteEstimateDraftService draftService =
+                mock(RemoteEstimateDraftService.class);
         when(customers.findAll()).thenReturn(List.of());
         when(pipelineService.findPipeline())
                 .thenThrow(new RuntimeException("pipeline unavailable"));
@@ -157,7 +162,7 @@ class DashboardControllerHttpTest {
     private static DashboardController loadController(
             CustomerService customers,
             RemoteSalesPipelineService pipelineService,
-            EstimateDraftService draftService
+            RemoteEstimateDraftService draftService
     ) throws Exception {
         DashboardController controller = new DashboardController(
                 customers,

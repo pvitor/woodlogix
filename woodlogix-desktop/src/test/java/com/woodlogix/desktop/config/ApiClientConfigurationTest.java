@@ -3,6 +3,7 @@ package com.woodlogix.desktop.config;
 import com.woodlogix.desktop.api.client.ApiHttpClient;
 import com.woodlogix.desktop.api.client.CustomerApiClient;
 import com.woodlogix.desktop.api.client.EnvironmentApiClient;
+import com.woodlogix.desktop.api.client.EstimateDraftApiClient;
 import com.woodlogix.desktop.api.client.EdgeBandingApiClient;
 import com.woodlogix.desktop.api.client.HardwareApiClient;
 import com.woodlogix.desktop.api.client.MaterialApiClient;
@@ -11,10 +12,12 @@ import com.woodlogix.desktop.api.client.ProposalApiClient;
 import com.woodlogix.desktop.api.client.ProjectWorkpieceApiClient;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapperImpl;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapper;
+import com.woodlogix.desktop.api.mapper.EstimateDraftMapper;
 import com.woodlogix.desktop.api.mapper.SalesPipelineMapperImpl;
 import com.woodlogix.desktop.api.mapper.SalesPipelineMapper;
 import com.woodlogix.desktop.api.mapper.ProposalMapper;
 import com.woodlogix.desktop.service.RemoteEnvironmentService;
+import com.woodlogix.desktop.service.RemoteEstimateDraftService;
 import com.woodlogix.desktop.service.RemoteEdgeBandingService;
 import com.woodlogix.desktop.service.RemoteHardwareService;
 import com.woodlogix.desktop.service.RemoteMaterialService;
@@ -71,6 +74,8 @@ class ApiClientConfigurationTest {
                 configuration.proposalApiClient(httpClient));
         assertInstanceOf(ProjectWorkpieceApiClient.class,
                 configuration.projectWorkpieceApiClient(httpClient));
+        assertInstanceOf(EstimateDraftApiClient.class,
+                configuration.estimateDraftApiClient(httpClient));
         ProposalMapper proposalMapper = configuration.proposalMapper();
         assertInstanceOf(RemoteProposalService.class,
                 configuration.remoteProposalService(
@@ -108,6 +113,8 @@ class ApiClientConfigurationTest {
                     context.getBean(ProposalMapper.class));
             assertInstanceOf(RemoteProposalService.class,
                     context.getBean(RemoteProposalService.class));
+            assertInstanceOf(RemoteEstimateDraftService.class,
+                    context.getBean(RemoteEstimateDraftService.class));
         }
     }
 
@@ -165,6 +172,7 @@ class ApiClientConfigurationTest {
         SalesPipelineMapper salesPipelineMapper() {
             return new SalesPipelineMapperImpl();
         }
+
     }
 
     @org.springframework.context.annotation.Configuration(proxyBeanMethods = false)
@@ -185,6 +193,7 @@ class ApiClientConfigurationTest {
         SalesPipelineMapper salesPipelineMapper() {
             return new SalesPipelineMapperImpl();
         }
+
 
     }
 }
