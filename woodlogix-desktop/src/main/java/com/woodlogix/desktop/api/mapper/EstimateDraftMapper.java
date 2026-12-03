@@ -25,7 +25,10 @@ public interface EstimateDraftMapper {
 
     @Named("activeDraftData")
     default Optional<EstimateDraftData> toActiveDraftData(ActiveDraftResponse response) {
-        return response == null || response.draft() == null
+        if (response == null) {
+            return null;
+        }
+        return response.draft() == null
                 ? Optional.empty()
                 : Optional.of(toData(response.draft()));
     }

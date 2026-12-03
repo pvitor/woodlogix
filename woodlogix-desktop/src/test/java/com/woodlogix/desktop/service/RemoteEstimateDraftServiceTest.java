@@ -48,11 +48,11 @@ class RemoteEstimateDraftServiceTest {
 
         service.saveActiveDraft(data);
 
-        assertEquals("project-1",
-                service.findActiveDraft().orElseThrow().projectId());
-        assertEquals("panel".toLowerCase(),
-                service.findActiveDraft().orElseThrow()
-                        .workpieces().get(0).name().toLowerCase());
+        EstimateDraftData restored =
+                service.findActiveDraft().orElseThrow();
+        assertEquals("project-1", restored.projectId());
+        assertEquals("Panel",
+                restored.workpieces().get(0).name());
         verify(client).saveActiveDraft(request);
         verify(client).findActiveDraft();
     }
