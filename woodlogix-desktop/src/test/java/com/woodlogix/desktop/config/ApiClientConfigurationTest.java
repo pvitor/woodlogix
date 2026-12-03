@@ -3,6 +3,9 @@ package com.woodlogix.desktop.config;
 import com.woodlogix.desktop.api.client.ApiHttpClient;
 import com.woodlogix.desktop.api.client.CustomerApiClient;
 import com.woodlogix.desktop.api.client.EnvironmentApiClient;
+import com.woodlogix.desktop.api.client.EdgeBandingApiClient;
+import com.woodlogix.desktop.api.client.HardwareApiClient;
+import com.woodlogix.desktop.api.client.MaterialApiClient;
 import com.woodlogix.desktop.api.client.SalesPipelineApiClient;
 import com.woodlogix.desktop.api.client.ProposalApiClient;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapperImpl;
@@ -11,6 +14,9 @@ import com.woodlogix.desktop.api.mapper.SalesPipelineMapperImpl;
 import com.woodlogix.desktop.api.mapper.SalesPipelineMapper;
 import com.woodlogix.desktop.api.mapper.ProposalMapper;
 import com.woodlogix.desktop.service.RemoteEnvironmentService;
+import com.woodlogix.desktop.service.RemoteEdgeBandingService;
+import com.woodlogix.desktop.service.RemoteHardwareService;
+import com.woodlogix.desktop.service.RemoteMaterialService;
 import com.woodlogix.desktop.service.RemoteProposalService;
 import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import org.junit.jupiter.api.AfterEach;
@@ -19,6 +25,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 
 import java.io.IOException;
@@ -26,6 +34,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ApiClientConfigurationTest {
@@ -99,6 +108,34 @@ class ApiClientConfigurationTest {
     }
 
     @Test
+    void registersExactlyOneCatalogRemoteServiceBean(@TempDir Path temporaryDirectory)
+            throws IOException {
+        Path config = temporaryDirectory.resolve("woodlogix-catalog-context.properties");
+        Files.writeString(config, ApiClientConfiguration.BASE_URL_PROPERTY
+                + "=http://127.0.0.1:8081/api/v1\n");
+        System.setProperty(CONFIG_FILE_PROPERTY, config.toString());
+
+        SpringApplication application =
+                new SpringApplication(CatalogConfigurationTestConfiguration.class);
+        application.setWebApplicationType(WebApplicationType.NONE);
+        application.setLogStartupInfo(false);
+        application.setBannerMode(org.springframework.boot.Banner.Mode.OFF);
+
+        try (ConfigurableApplicationContext context =
+                     application.run("--logging.level.root=ERROR")) {
+            assertInstanceOf(RemoteMaterialService.class,
+                    context.getBean(RemoteMaterialService.class));
+            assertInstanceOf(RemoteEdgeBandingService.class,
+                    context.getBean(RemoteEdgeBandingService.class));
+            assertInstanceOf(RemoteHardwareService.class,
+                    context.getBean(RemoteHardwareService.class));
+            assertEquals(1, context.getBeansOfType(RemoteMaterialService.class).size());
+            assertEquals(1, context.getBeansOfType(RemoteEdgeBandingService.class).size());
+            assertEquals(1, context.getBeansOfType(RemoteHardwareService.class).size());
+        }
+    }
+
+    @Test
     void rejectsInvalidConfiguredBaseUri(@TempDir Path temporaryDirectory) throws IOException {
         Path config = temporaryDirectory.resolve("woodlogix.properties");
         Files.writeString(config, ApiClientConfiguration.BASE_URL_PROPERTY + "=not-a-uri\n");
@@ -111,6 +148,26 @@ class ApiClientConfigurationTest {
     @org.springframework.context.annotation.Configuration(proxyBeanMethods = false)
     @Import(ApiClientConfiguration.class)
     static class ProposalConfigurationTestConfiguration {
+        @org.springframework.context.annotation.Bean
+        EnvironmentMapper environmentMapper() {
+            return new EnvironmentMapperImpl();
+        }
+
+        @org.springframework.context.annotation.Bean
+        SalesPipelineMapper salesPipelineMapper() {
+            return new SalesPipelineMapperImpl();
+        }
+    }
+
+    @org.springframework.context.annotation.Configuration(proxyBeanMethods = false)
+    @Import(ApiClientConfiguration.class)
+    @ComponentScan(
+            basePackageClasses = RemoteMaterialService.class,
+            useDefaultFilters = false,
+            includeFilters = @ComponentScan.Filter(
+                    type = FilterType.REGEX,
+                    pattern = ".*Remote(Material|EdgeBanding|Hardware)Service"))
+    static class CatalogConfigurationTestConfiguration {
         @org.springframework.context.annotation.Bean
         EnvironmentMapper environmentMapper() {
             return new EnvironmentMapperImpl();

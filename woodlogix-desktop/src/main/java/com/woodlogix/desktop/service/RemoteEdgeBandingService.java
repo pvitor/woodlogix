@@ -3,13 +3,11 @@ package com.woodlogix.desktop.service;
 import com.woodlogix.application.edgebanding.EdgeBandingRow;
 import com.woodlogix.desktop.api.client.EdgeBandingApiClient;
 import com.woodlogix.desktop.api.mapper.EdgeBandingMapper;
-import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.Objects;
 
-@Service
 @Validated
 public class RemoteEdgeBandingService {
     private final EdgeBandingApiClient client;

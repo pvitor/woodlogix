@@ -3,13 +3,11 @@ package com.woodlogix.desktop.service;
 import com.woodlogix.application.material.MaterialRow;
 import com.woodlogix.desktop.api.client.MaterialApiClient;
 import com.woodlogix.desktop.api.mapper.MaterialMapper;
-import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.Objects;
 
-@Service
 @Validated
 public class RemoteMaterialService {
     private final MaterialApiClient client;

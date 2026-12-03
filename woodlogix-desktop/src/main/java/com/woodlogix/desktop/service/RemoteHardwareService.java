@@ -3,13 +3,11 @@ package com.woodlogix.desktop.service;
 import com.woodlogix.application.hardware.HardwareRow;
 import com.woodlogix.desktop.api.client.HardwareApiClient;
 import com.woodlogix.desktop.api.mapper.HardwareMapper;
-import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.Objects;
 
-@Service
 @Validated
 public class RemoteHardwareService {
     private final HardwareApiClient client;
