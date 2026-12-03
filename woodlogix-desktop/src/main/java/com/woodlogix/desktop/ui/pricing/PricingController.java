@@ -17,7 +17,6 @@ import com.woodlogix.desktop.service.RemoteHardwareService;
 import com.woodlogix.desktop.service.RemoteMaterialService;
 import com.woodlogix.desktop.service.ProjectWorkpieceData;
 import com.woodlogix.desktop.service.RemoteProjectWorkpieceService;
-import com.woodlogix.desktop.service.ProjectWorkpieceService;
 import com.woodlogix.desktop.service.SalesPipelineService;
 import com.woodlogix.desktop.ui.UiTaskRunner;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -70,7 +69,6 @@ public class PricingController implements Initializable {
 
     private final SalesPipelineService salesPipelineService;
     private final RemoteProjectWorkpieceService workpieceService;
-    private final ProjectWorkpieceService localWorkpieceService;
     private final RemoteMaterialService materialService;
     private final RemoteEdgeBandingService edgeBandingService;
     private final RemoteHardwareService hardwareService;
@@ -135,7 +133,6 @@ public class PricingController implements Initializable {
     public PricingController(
             SalesPipelineService salesPipelineService,
             RemoteProjectWorkpieceService workpieceService,
-            ProjectWorkpieceService localWorkpieceService,
             RemoteMaterialService materialService,
             RemoteEdgeBandingService edgeBandingService,
             RemoteHardwareService hardwareService,
@@ -144,7 +141,6 @@ public class PricingController implements Initializable {
     ) {
         this.salesPipelineService = Objects.requireNonNull(salesPipelineService);
         this.workpieceService = Objects.requireNonNull(workpieceService);
-        this.localWorkpieceService = Objects.requireNonNull(localWorkpieceService);
         this.materialService = Objects.requireNonNull(materialService);
         this.edgeBandingService = Objects.requireNonNull(edgeBandingService);
         this.hardwareService = Objects.requireNonNull(hardwareService);
@@ -720,6 +716,10 @@ public class PricingController implements Initializable {
                 messages)) {
             return;
         }
+        removeWorkpiece(workpiece);
+    }
+
+    private void removeWorkpiece(PricingWorkpiece workpiece) {
         if (workpiece.getProjectWorkpieceId() == null) {
             workpieceTable.getItems().remove(workpiece);
             saveDraft();
@@ -727,15 +727,7 @@ public class PricingController implements Initializable {
             statusLabel.setText(text("status.workpiece-deleted"));
             return;
         }
-        taskRunner.execute(() -> {
-            localWorkpieceService.delete(workpiece.getProjectWorkpieceId());
-            return null;
-        }, messages, ignored -> {
-            workpieceTable.getItems().remove(workpiece);
-            saveDraft();
-            updateSummary();
-            statusLabel.setText(text("status.workpiece-deleted"));
-        }, message -> statusLabel.setText(message));
+        statusLabel.setText(text("error.workpiece-delete-unavailable"));
     }
 
     private void updateSummary() {

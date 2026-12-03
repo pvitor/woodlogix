@@ -36,8 +36,6 @@ import static org.mockito.Mockito.*;
 class PricingControllerMaterialTest {
     private final RemoteProjectWorkpieceService pieces =
             mock(RemoteProjectWorkpieceService.class);
-    private final ProjectWorkpieceService localPieces =
-            mock(ProjectWorkpieceService.class);
     private final EstimateDraftService drafts = mock(EstimateDraftService.class);
     private UiTaskRunner runner;
     private PricingController controller;
@@ -58,7 +56,6 @@ class PricingControllerMaterialTest {
         runner = new UiTaskRunner();
         fx(() -> {
             controller = new PricingController(mock(SalesPipelineService.class), pieces,
-                    localPieces,
                     mock(RemoteMaterialService.class), mock(RemoteEdgeBandingService.class),
                     mock(RemoteHardwareService.class), drafts, runner);
             var loader = new FXMLLoader(getClass().getResource("pricing-view.fxml"),
@@ -257,6 +254,44 @@ class PricingControllerMaterialTest {
         assertNull(PricingWorkpiece.fromProject(withoutEdge).getEdgeBanding());
     }
 
+    @Test
+    void persistedWorkpieceCannotBeRemovedAndRemainsInTable() throws Exception {
+        fx(() -> {
+            PricingWorkpiece persisted = new PricingWorkpiece(
+                    "piece-1", "Panel", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false);
+            table().getItems().setAll(persisted);
+
+            ReflectionTestUtils.invokeMethod(controller, "removeWorkpiece", persisted);
+
+            assertEquals(List.of(persisted), table().getItems());
+            assertEquals(text("error.workpiece-delete-unavailable"),
+                    ((javafx.scene.control.Label) ReflectionTestUtils.getField(
+                            controller, "statusLabel")).getText());
+            return null;
+        });
+        verify(pieces, never()).findAll();
+        verify(pieces, never()).findByProject(any());
+    }
+
+    @Test
+    void standaloneWorkpieceCanStillBeRemoved() throws Exception {
+        fx(() -> {
+            PricingWorkpiece standalone = new PricingWorkpiece(
+                    null, "Panel", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false);
+            table().getItems().setAll(standalone);
+
+            ReflectionTestUtils.invokeMethod(controller, "removeWorkpiece", standalone);
+
+            assertTrue(table().getItems().isEmpty());
+            assertEquals(text("status.workpiece-deleted"),
+                    ((javafx.scene.control.Label) ReflectionTestUtils.getField(
+                            controller, "statusLabel")).getText());
+            return null;
+        });
+    }
+
     private void fillForm() {
         field("nameField").setText("Panel");
         field("lengthField").setText("100");
@@ -275,6 +310,10 @@ class PricingControllerMaterialTest {
     @SuppressWarnings("unchecked")
     private TableView<PricingWorkpiece> table() { return (TableView<PricingWorkpiece>) ReflectionTestUtils.getField(controller, "workpieceTable"); }
     private static BigDecimal bd(String value) { return new BigDecimal(value); }
+    private String text(String key) {
+        return ((ResourceBundle) ReflectionTestUtils.getField(controller, "messages"))
+                .getString(key);
+    }
     private static <T> T fx(java.util.concurrent.Callable<T> operation) throws Exception {
         var task = new FutureTask<>(operation);
         Platform.runLater(task);
