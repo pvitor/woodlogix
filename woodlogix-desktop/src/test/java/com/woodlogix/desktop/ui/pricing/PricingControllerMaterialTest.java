@@ -25,6 +25,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.ResourceBundle;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -34,6 +35,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class PricingControllerMaterialTest {
+    private final RemoteSalesPipelineService pipeline =
+            mock(RemoteSalesPipelineService.class);
     private final RemoteProjectWorkpieceService pieces =
             mock(RemoteProjectWorkpieceService.class);
     private final EstimateDraftService drafts = mock(EstimateDraftService.class);
@@ -46,6 +49,23 @@ class PricingControllerMaterialTest {
     private final EdgeBandingRow edge = new EdgeBandingRow("edge", "PVC", bd("22"), bd("2.50"));
     private final EdgeBandingRow edgeChanged = new EdgeBandingRow("edge", "PVC", bd("22"), bd("9.00"));
 
+    @Test
+    void refreshCatalogsUsesRemoteSalesPipelineService() throws Exception {
+        when(pipeline.findPipeline()).thenReturn(Map.of(
+                SalesStage.CONTACT,
+                List.of(new SalesProjectRow(
+                        "project", "Project", "Customer", null, null,
+                        "Kitchen", bd("100"), SalesStage.CONTACT))));
+
+        fx(() -> {
+            ReflectionTestUtils.invokeMethod(controller, "refreshCatalogs");
+            return null;
+        });
+
+        verify(pipeline, timeout(5000)).findPipeline();
+        assertEquals(1, projectCombo().getItems().size());
+    }
+
     @BeforeAll
     static void startJavaFx() throws Exception {
         JavaFxTestSupport.start();
@@ -55,7 +75,7 @@ class PricingControllerMaterialTest {
     void setUp() throws Exception {
         runner = new UiTaskRunner();
         fx(() -> {
-            controller = new PricingController(mock(SalesPipelineService.class), pieces,
+            controller = new PricingController(pipeline, pieces,
                     mock(RemoteMaterialService.class), mock(RemoteEdgeBandingService.class),
                     mock(RemoteHardwareService.class), drafts, runner);
             var loader = new FXMLLoader(getClass().getResource("pricing-view.fxml"),

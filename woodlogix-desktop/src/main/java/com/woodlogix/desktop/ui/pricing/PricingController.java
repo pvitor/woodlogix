@@ -17,7 +17,7 @@ import com.woodlogix.desktop.service.RemoteHardwareService;
 import com.woodlogix.desktop.service.RemoteMaterialService;
 import com.woodlogix.desktop.service.ProjectWorkpieceData;
 import com.woodlogix.desktop.service.RemoteProjectWorkpieceService;
-import com.woodlogix.desktop.service.SalesPipelineService;
+import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import com.woodlogix.desktop.ui.UiTaskRunner;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.animation.PauseTransition;
@@ -67,7 +67,7 @@ public class PricingController implements Initializable {
             "M2 4 H14 M6 4 V2 H10 V4 M4 4 L4.8 14 H11.2 L12 4 "
                     + "M6.5 6 V12 M9.5 6 V12";
 
-    private final SalesPipelineService salesPipelineService;
+    private final RemoteSalesPipelineService salesPipelineService;
     private final RemoteProjectWorkpieceService workpieceService;
     private final RemoteMaterialService materialService;
     private final RemoteEdgeBandingService edgeBandingService;
@@ -131,7 +131,7 @@ public class PricingController implements Initializable {
     @FXML private Label statusLabel;
 
     public PricingController(
-            SalesPipelineService salesPipelineService,
+            RemoteSalesPipelineService salesPipelineService,
             RemoteProjectWorkpieceService workpieceService,
             RemoteMaterialService materialService,
             RemoteEdgeBandingService edgeBandingService,
