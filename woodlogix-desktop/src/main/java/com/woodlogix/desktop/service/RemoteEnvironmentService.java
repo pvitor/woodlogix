@@ -4,6 +4,8 @@ import com.woodlogix.application.environment.EnvironmentRow;
 import com.woodlogix.core.enums.RoomType;
 import com.woodlogix.desktop.api.client.EnvironmentApiClient;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapper;
+import com.woodlogix.desktop.service.event.EnvironmentChangedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -15,13 +17,17 @@ import java.util.Objects;
 public class RemoteEnvironmentService {
     private final EnvironmentApiClient client;
     private final EnvironmentMapper mapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public RemoteEnvironmentService(
             EnvironmentApiClient client,
-            EnvironmentMapper mapper
+            EnvironmentMapper mapper,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.client = Objects.requireNonNull(client, "client must not be null");
         this.mapper = Objects.requireNonNull(mapper, "mapper must not be null");
+        this.eventPublisher = Objects.requireNonNull(
+                eventPublisher, "eventPublisher must not be null");
     }
 
     public List<EnvironmentRow> findAll() {
@@ -37,23 +43,29 @@ public class RemoteEnvironmentService {
             List<RoomType> roomTypes,
             String customRoomType
     ) {
-        return mapper.toRows(client.createForCustomer(
+        List<EnvironmentRow> environments = mapper.toRows(client.createForCustomer(
                 customerId, mapper.toAddRequest(roomTypes, customRoomType)));
+        eventPublisher.publishEvent(new EnvironmentChangedEvent());
+        return environments;
     }
 
     public List<EnvironmentRow> replaceCustomerEnvironments(
             String customerId,
             List<String> roomTypes
     ) {
-        return mapper.toRows(client.replaceCustomerEnvironments(
+        List<EnvironmentRow> environments = mapper.toRows(client.replaceCustomerEnvironments(
                 customerId, mapper.toReplaceRequest(roomTypes)));
+        eventPublisher.publishEvent(new EnvironmentChangedEvent());
+        return environments;
     }
 
     public void delete(String environmentId) {
         client.delete(environmentId);
+        eventPublisher.publishEvent(new EnvironmentChangedEvent());
     }
 
     public void deleteAllByCustomer(String customerId) {
         client.deleteAllByCustomer(customerId);
+        eventPublisher.publishEvent(new EnvironmentChangedEvent());
     }
 }

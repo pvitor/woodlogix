@@ -7,7 +7,9 @@ import com.woodlogix.desktop.api.dto.EnvironmentAddRequest;
 import com.woodlogix.desktop.api.dto.EnvironmentReplaceRequest;
 import com.woodlogix.desktop.api.dto.EnvironmentResponse;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapperImpl;
+import com.woodlogix.desktop.service.event.EnvironmentChangedEvent;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.List;
 
@@ -15,13 +17,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class RemoteEnvironmentServiceTest {
     private final EnvironmentApiClient client = mock(EnvironmentApiClient.class);
+    private final ApplicationEventPublisher eventPublisher =
+            mock(ApplicationEventPublisher.class);
     private final RemoteEnvironmentService service = new RemoteEnvironmentService(
-            client, new EnvironmentMapperImpl());
+            client, new EnvironmentMapperImpl(), eventPublisher);
 
     @Test
     void delegatesAllEnvironmentOperationsAndPreservesRemoteIds() {
@@ -56,6 +62,7 @@ class RemoteEnvironmentServiceTest {
         verify(client).replaceCustomerEnvironments("server-customer", replaceRequest);
         verify(client).delete("server-environment");
         verify(client).deleteAllByCustomer("server-customer");
+        verify(eventPublisher, times(4)).publishEvent(new EnvironmentChangedEvent());
     }
 
     @Test
@@ -67,5 +74,33 @@ class RemoteEnvironmentServiceTest {
         org.mockito.Mockito.doThrow(failure).when(client).delete("environment");
         assertSame(failure, assertThrows(RuntimeException.class,
                 () -> service.delete("environment")));
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void mutationsDoNotPublishEventsWhenHttpRequestsFail() {
+        RuntimeException failure = new RuntimeException("http failure");
+        org.mockito.Mockito.doThrow(failure).when(client).createForCustomer(
+                "server-customer",
+                new EnvironmentAddRequest(List.of(RoomType.KITCHEN), null));
+        org.mockito.Mockito.doThrow(failure).when(client).replaceCustomerEnvironments(
+                "server-customer",
+                new EnvironmentReplaceRequest(List.of("KITCHEN")));
+        org.mockito.Mockito.doThrow(failure).when(client).delete("environment");
+        org.mockito.Mockito.doThrow(failure).when(client)
+                .deleteAllByCustomer("server-customer");
+
+        assertSame(failure, assertThrows(RuntimeException.class,
+                () -> service.createForCustomer(
+                        "server-customer", List.of(RoomType.KITCHEN), null)));
+        assertSame(failure, assertThrows(RuntimeException.class,
+                () -> service.replaceCustomerEnvironments(
+                        "server-customer", List.of("KITCHEN"))));
+        assertSame(failure, assertThrows(RuntimeException.class,
+                () -> service.delete("environment")));
+        assertSame(failure, assertThrows(RuntimeException.class,
+                () -> service.deleteAllByCustomer("server-customer")));
+
+        verifyNoInteractions(eventPublisher);
     }
 }

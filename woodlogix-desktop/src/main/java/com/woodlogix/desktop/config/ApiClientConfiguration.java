@@ -34,6 +34,7 @@ import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.net.URI;
 import java.time.Duration;
@@ -146,9 +147,11 @@ public class ApiClientConfiguration {
     @Bean
     public RemoteEnvironmentService remoteEnvironmentService(
             EnvironmentApiClient environmentApiClient,
-            EnvironmentMapper environmentMapper
+            EnvironmentMapper environmentMapper,
+            ApplicationEventPublisher eventPublisher
     ) {
-        return new RemoteEnvironmentService(environmentApiClient, environmentMapper);
+        return new RemoteEnvironmentService(
+                environmentApiClient, environmentMapper, eventPublisher);
     }
 
     @Bean

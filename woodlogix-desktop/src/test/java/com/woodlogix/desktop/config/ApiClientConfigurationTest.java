@@ -27,6 +27,7 @@ import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -41,6 +42,7 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
 
 class ApiClientConfigurationTest {
     private static final String CONFIG_FILE_PROPERTY = "woodlogix.config.file";
@@ -84,7 +86,8 @@ class ApiClientConfigurationTest {
         assertInstanceOf(RemoteEnvironmentService.class,
                 configuration.remoteEnvironmentService(
                         configuration.environmentApiClient(httpClient),
-                        new EnvironmentMapperImpl()));
+                        new EnvironmentMapperImpl(),
+                        mock(ApplicationEventPublisher.class)));
         assertInstanceOf(RemoteSalesPipelineService.class,
                 configuration.remoteSalesPipelineService(
                         configuration.salesPipelineApiClient(httpClient),
