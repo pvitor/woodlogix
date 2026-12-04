@@ -21,15 +21,12 @@ import com.woodlogix.desktop.persistence.repository.ProjectEnvironmentRepository
 import com.woodlogix.desktop.persistence.repository.EdgeBandingRepository;
 import com.woodlogix.desktop.persistence.repository.HardwareRepository;
 import com.woodlogix.desktop.persistence.repository.MaterialRepository;
-import com.woodlogix.desktop.persistence.repository.ProjectWorkpieceRepository;
 import com.woodlogix.desktop.service.ProposalPdfService;
 import com.woodlogix.desktop.service.LocalCustomerService;
 import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.EnvironmentService;
 import com.woodlogix.desktop.service.EnvironmentData;
 import com.woodlogix.application.environment.EnvironmentRow;
-import com.woodlogix.desktop.service.ProjectWorkpieceData;
-import com.woodlogix.desktop.service.ProjectWorkpieceService;
 import com.woodlogix.desktop.service.SalesProjectData;
 import com.woodlogix.desktop.service.SalesPipelineService;
 import org.apache.pdfbox.Loader;

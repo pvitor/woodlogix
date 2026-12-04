@@ -21,8 +21,6 @@ import com.woodlogix.application.sales.SalesPipelinePort;
 import com.woodlogix.application.sales.SalesProjectInput;
 import com.woodlogix.desktop.service.EnvironmentData;
 import com.woodlogix.desktop.service.EnvironmentService;
-import com.woodlogix.desktop.service.ProjectWorkpieceData;
-import com.woodlogix.desktop.service.ProjectWorkpieceService;
 import com.woodlogix.desktop.service.SalesPipelineService;
 import com.woodlogix.desktop.service.SalesProjectData;
 import com.woodlogix.desktop.service.event.CustomerChangedEvent;
