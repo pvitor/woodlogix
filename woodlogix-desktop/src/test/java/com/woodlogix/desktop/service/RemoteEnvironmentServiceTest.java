@@ -6,6 +6,7 @@ import com.woodlogix.desktop.api.client.EnvironmentApiClient;
 import com.woodlogix.desktop.api.dto.EnvironmentAddRequest;
 import com.woodlogix.desktop.api.dto.EnvironmentReplaceRequest;
 import com.woodlogix.desktop.api.dto.EnvironmentResponse;
+import com.woodlogix.desktop.api.mapper.EnvironmentMapper;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapperImpl;
 import com.woodlogix.desktop.service.event.EnvironmentChangedEvent;
 import org.junit.jupiter.api.Test;
@@ -102,5 +103,31 @@ class RemoteEnvironmentServiceTest {
                 () -> service.deleteAllByCustomer("server-customer")));
 
         verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void publishesMutationsBeforeMappingCanFail() {
+        EnvironmentMapper mappingFailure = mock(EnvironmentMapper.class);
+        ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
+        RemoteEnvironmentService remote = new RemoteEnvironmentService(
+                client, mappingFailure, publisher);
+        EnvironmentResponse response = new EnvironmentResponse(
+                "server-environment", "server-customer", "Customer", "Kitchen");
+        RuntimeException mappingError = new RuntimeException("mapping failure");
+
+        when(client.createForCustomer("server-customer", null))
+                .thenReturn(List.of(response));
+        when(client.replaceCustomerEnvironments("server-customer", null))
+                .thenReturn(List.of(response));
+        when(mappingFailure.toRows(List.of(response))).thenThrow(mappingError);
+
+        assertSame(mappingError, assertThrows(RuntimeException.class,
+                () -> remote.createForCustomer(
+                        "server-customer", List.of(RoomType.KITCHEN), null)));
+        assertSame(mappingError, assertThrows(RuntimeException.class,
+                () -> remote.replaceCustomerEnvironments(
+                        "server-customer", List.of("KITCHEN"))));
+
+        verify(publisher, times(2)).publishEvent(new EnvironmentChangedEvent());
     }
 }
