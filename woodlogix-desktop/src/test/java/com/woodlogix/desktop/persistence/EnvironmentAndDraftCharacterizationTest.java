@@ -9,8 +9,6 @@ import com.woodlogix.application.environment.EnvironmentRow;
 import com.woodlogix.application.environment.EnvironmentCatalog;
 import com.woodlogix.application.environment.EnvironmentCatalogPort;
 import com.woodlogix.desktop.service.EnvironmentService;
-import com.woodlogix.desktop.service.SalesPipelineService;
-import com.woodlogix.desktop.service.SalesProjectData;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityNotFoundException;
 import org.hibernate.Session;
@@ -95,26 +93,6 @@ class EnvironmentAndDraftCharacterizationTest {
         assertEquals(sortedRows(updated), sortedRows(service.findByCustomer(customer.id())));
         assertTrue(service.saveOrUpdateCustomerEnvironments(customer.id(), List.of()).isEmpty());
         assertTrue(service.findByCustomer(customer.id()).isEmpty());
-    }
-
-    @Test
-    void rejectsReplacingEnvironmentReferencedBySalesProject() {
-        var customer = context.getBean(LocalCustomerService.class)
-                .create(new CustomerData("Customer", null, null, null));
-        var environments = context.getBean(EnvironmentService.class);
-        var original = environments.saveOrUpdateCustomerEnvironments(
-                customer.id(), List.of("Kitchen"));
-        var project = context.getBean(SalesPipelineService.class).create(
-                new SalesProjectData(customer.id(), original.get(0).id(),
-                        "Project", new BigDecimal("1250")));
-
-        var failure = assertThrows(IllegalStateException.class, () ->
-                environments.saveOrUpdateCustomerEnvironments(customer.id(), List.of("Pantry")));
-
-        assertEquals("error.environment-has-related-records", failure.getMessage());
-        assertEquals(original, environments.findByCustomer(customer.id()));
-        assertEquals("Kitchen", context.getBean(SalesPipelineService.class)
-                .findById(project.id()).environmentName());
     }
 
     @Test

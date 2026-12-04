@@ -6,8 +6,6 @@ import com.woodlogix.application.customer.CustomerChangeNotifier;
 import com.woodlogix.application.environment.EnvironmentCatalog;
 import com.woodlogix.application.environment.EnvironmentCatalogPort;
 import com.woodlogix.application.environment.EnvironmentChangeNotifier;
-import com.woodlogix.application.sales.SalesPipeline;
-import com.woodlogix.application.sales.SalesPipelinePort;
 import com.woodlogix.application.transaction.TransactionPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,11 +24,6 @@ public class ApplicationConfiguration {
                                                  EnvironmentChangeNotifier notifier,
                                                  TransactionPort transactions) {
         return new EnvironmentCatalog(environments, notifier, transactions);
-    }
-
-    @Bean
-    public SalesPipeline salesPipeline(SalesPipelinePort projects, TransactionPort transactions) {
-        return new SalesPipeline(projects, transactions);
     }
 
 }

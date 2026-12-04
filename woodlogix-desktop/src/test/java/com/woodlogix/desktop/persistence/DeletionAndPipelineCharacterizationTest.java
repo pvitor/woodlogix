@@ -1,7 +1,6 @@
 package com.woodlogix.desktop.persistence;
 
 import com.woodlogix.core.enums.MaterialType;
-import com.woodlogix.core.enums.SalesStage;
 import com.woodlogix.core.enums.VisibleEdge;
 import com.woodlogix.desktop.WoodLogixApplication;
 import com.woodlogix.desktop.persistence.entity.CustomerEntity;
@@ -16,13 +15,8 @@ import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.LocalCustomerService;
 import com.woodlogix.application.environment.EnvironmentCatalog;
 import com.woodlogix.application.environment.EnvironmentCatalogPort;
-import com.woodlogix.application.sales.SalesPipeline;
-import com.woodlogix.application.sales.SalesPipelinePort;
-import com.woodlogix.application.sales.SalesProjectInput;
 import com.woodlogix.desktop.service.EnvironmentData;
 import com.woodlogix.desktop.service.EnvironmentService;
-import com.woodlogix.desktop.service.SalesPipelineService;
-import com.woodlogix.desktop.service.SalesProjectData;
 import com.woodlogix.desktop.service.event.CustomerChangedEvent;
 import com.woodlogix.desktop.service.event.EnvironmentChangedEvent;
 import jakarta.persistence.EntityManagerFactory;
@@ -140,11 +134,8 @@ class DeletionAndPipelineCharacterizationTest {
     void customerDeletionIsBlockedByEachKindOfRelatedRecord() {
         var customers = context.getBean(LocalCustomerService.class);
         var environments = context.getBean(EnvironmentService.class);
-        var pipeline = context.getBean(SalesPipelineService.class);
         var customerWithEnvironment = customers.create(new CustomerData("One", null, null, null));
         environments.create(new EnvironmentData(customerWithEnvironment.id(), "Kitchen"));
-        var customerWithProject = customers.create(new CustomerData("Two", null, null, null));
-        pipeline.create(new SalesProjectData(customerWithProject.id(), null, "Project", money("100")));
         var customerWithFurniture = context.getBean(CustomerRepository.class).saveAndFlush(
                 new CustomerEntity("Three", null, null, null));
         context.getBean(FurnitureItemRepository.class).saveAndFlush(new FurnitureItemEntity(
@@ -153,19 +144,15 @@ class DeletionAndPipelineCharacterizationTest {
 
         var customerRows = rows("customers");
         var environmentRows = rows("project_environments");
-        var projectRows = rows("sales_projects");
         var furnitureRows = rows("furniture_items");
-        for (String id : List.of(customerWithEnvironment.id(), customerWithProject.id(),
-                customerWithFurniture.getId())) {
+        for (String id : List.of(customerWithEnvironment.id(), customerWithFurniture.getId())) {
             assertForeignKeyFailure("error.customer-has-related-records",
                     () -> withForeignKeys(() -> customers.delete(id)));
         }
         assertEquals(customerRows, rows("customers"));
         assertEquals(environmentRows, rows("project_environments"));
-        assertEquals(projectRows, rows("sales_projects"));
         assertEquals(furnitureRows, rows("furniture_items"));
         assertEquals(0, countOrphans("project_environments", "customer_id", "customers"));
-        assertEquals(0, countOrphans("sales_projects", "customer_id", "customers"));
         assertEquals(0, countOrphans("furniture_items", "customer_id", "customers"));
     }
 
@@ -175,13 +162,10 @@ class DeletionAndPipelineCharacterizationTest {
                 new CustomerEntity("Customer", null, null, null));
         var repository = context.getBean(ProjectEnvironmentRepository.class);
         var partEnvironment = repository.saveAndFlush(new ProjectEnvironmentEntity(customer, "Part"));
-        var projectEnvironment = repository.saveAndFlush(new ProjectEnvironmentEntity(customer, "Project"));
         var itemEnvironment = repository.saveAndFlush(new ProjectEnvironmentEntity(customer, "Item"));
         context.getBean(FurniturePartRepository.class).saveAndFlush(new FurniturePartEntity(
                 partEnvironment, "Panel", money("100"), money("200"), money("18"),
                 MaterialType.MDF, Set.of(VisibleEdge.TOP)));
-        context.getBean(SalesPipelineService.class).create(new SalesProjectData(
-                customer.getId(), projectEnvironment.getId(), "Project", money("100")));
         context.getBean(FurnitureItemRepository.class).saveAndFlush(new FurnitureItemEntity(
                 customer, itemEnvironment, "Cabinet", "Cabinet", "Wood",
                 money("100"), money("200"), money("300")));
@@ -190,10 +174,9 @@ class DeletionAndPipelineCharacterizationTest {
         var partRows = rows("furniture_parts");
         var visibleEdges = jdbc.queryForList(
                 "SELECT * FROM furniture_part_visible_edges ORDER BY furniture_part_id, visible_edge");
-        var projectRows = rows("sales_projects");
         var itemRows = rows("furniture_items");
         var environments = context.getBean(EnvironmentService.class);
-        for (String id : List.of(partEnvironment.getId(), projectEnvironment.getId(), itemEnvironment.getId())) {
+        for (String id : List.of(partEnvironment.getId(), itemEnvironment.getId())) {
             assertForeignKeyFailure("error.environment-has-related-records",
                     () -> withForeignKeys(() -> environments.delete(id)));
         }
@@ -201,7 +184,6 @@ class DeletionAndPipelineCharacterizationTest {
         assertEquals(partRows, rows("furniture_parts"));
         assertEquals(visibleEdges, jdbc.queryForList(
                 "SELECT * FROM furniture_part_visible_edges ORDER BY furniture_part_id, visible_edge"));
-        assertEquals(projectRows, rows("sales_projects"));
         assertEquals(itemRows, rows("furniture_items"));
         assertEquals(0, countOrphans("furniture_parts", "project_environment_id", "project_environments"));
         assertEquals(0, countOrphans("sales_projects", "environment_id", "project_environments"));
@@ -317,138 +299,6 @@ class DeletionAndPipelineCharacterizationTest {
         assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
         assertEquals(before, rows("project_environments"));
         assertEquals(customersBefore, rows("customers"));
-    }
-
-    @Test
-    void createsProjectsWithMatchingOrOptionalEnvironment() {
-        var customers = context.getBean(LocalCustomerService.class);
-        var customer = customers.create(new CustomerData("Customer", "11999999999", "test@example.test", null));
-        var environment = context.getBean(EnvironmentService.class)
-                .create(new EnvironmentData(customer.id(), "Kitchen"));
-        var pipeline = context.getBean(SalesPipelineService.class);
-        var project = pipeline.create(new SalesProjectData(customer.id(), environment.id(), "Kitchen project", money("1234.56")));
-        var freeProject = pipeline.create(new SalesProjectData(customer.id(), null, "Free project", money("99")));
-        var blankProject = pipeline.create(new SalesProjectData(customer.id(), "  ", "Blank environment", money("1")));
-
-        assertEquals(SalesStage.CONTACT, project.stage());
-        assertEquals("Kitchen project", project.projectName());
-        assertEquals("Customer", project.customerName());
-        assertEquals("Kitchen", project.environmentName());
-        assertEquals(0, money("1234.56").compareTo(project.totalValue()));
-        assertEquals(project, pipeline.findById(project.id()));
-        assertEquals("", pipeline.findById(freeProject.id()).environmentName());
-        assertEquals("", pipeline.findById(blankProject.id()).environmentName());
-        var persisted = jdbc.queryForMap("SELECT * FROM sales_projects WHERE id = ?", project.id());
-        assertEquals(customer.id(), persisted.get("customer_id"));
-        assertEquals(environment.id(), persisted.get("environment_id"));
-        assertEquals(3, rows("sales_projects").size());
-    }
-
-    @Test
-    void rejectsUnknownCustomerOrEnvironmentAndMismatchedEnvironment() {
-        var customers = context.getBean(LocalCustomerService.class);
-        var first = customers.create(new CustomerData("First", null, null, null));
-        var second = customers.create(new CustomerData("Second", null, null, null));
-        var environment = context.getBean(EnvironmentService.class)
-                .create(new EnvironmentData(second.id(), "Kitchen"));
-        var pipeline = context.getBean(SalesPipelineService.class);
-        var before = rows("sales_projects");
-
-        assertEquals("error.customer-not-found", assertThrows(IllegalArgumentException.class,
-                () -> pipeline.create(new SalesProjectData("missing", null, "Project", money("1")))).getMessage());
-        assertEquals("error.environment-not-found", assertThrows(IllegalArgumentException.class,
-                () -> pipeline.create(new SalesProjectData(first.id(), "missing", "Project", money("1")))).getMessage());
-        assertEquals("error.environment-customer-mismatch", assertThrows(IllegalArgumentException.class,
-                () -> pipeline.create(new SalesProjectData(first.id(), environment.id(), "Project", money("1")))).getMessage());
-        assertEquals(before, rows("sales_projects"));
-    }
-
-    @Test
-    void movesProjectWithoutChangingOtherPersistedFieldsAndRejectsInvalidMoves() {
-        var customer = context.getBean(LocalCustomerService.class)
-                .create(new CustomerData("Customer", "11999999999", "test@example.test", null));
-        var environment = context.getBean(EnvironmentService.class)
-                .create(new EnvironmentData(customer.id(), "Kitchen"));
-        var pipeline = context.getBean(SalesPipelineService.class);
-        var project = pipeline.create(new SalesProjectData(customer.id(), environment.id(), "Project", money("1234.56")));
-        var before = jdbc.queryForMap("SELECT * FROM sales_projects WHERE id = ?", project.id());
-
-        pipeline.move(project.id(), SalesStage.CLOSED);
-        var after = jdbc.queryForMap("SELECT * FROM sales_projects WHERE id = ?", project.id());
-        var expected = new java.util.LinkedHashMap<>(before);
-        expected.put("stage", "CLOSED");
-        assertEquals(expected, after);
-        assertEquals(SalesStage.CLOSED, pipeline.findById(project.id()).stage());
-        assertTrue(pipeline.findPipeline().get(SalesStage.CLOSED).stream()
-                .anyMatch(row -> row.id().equals(project.id())));
-
-        assertThrows(NullPointerException.class, () -> pipeline.move(project.id(), null));
-        assertEquals("error.project-not-found",
-                assertThrows(IllegalArgumentException.class, () -> pipeline.move("missing", SalesStage.CONTACT)).getMessage());
-        assertEquals("error.project-not-found",
-                assertThrows(IllegalArgumentException.class, () -> pipeline.findById("missing")).getMessage());
-        assertEquals(after, jdbc.queryForMap("SELECT * FROM sales_projects WHERE id = ?", project.id()));
-    }
-
-    @Test
-    void pipelineListsStagesAndProjectsInCreatedAtDescendingOrder() {
-        var customer = context.getBean(LocalCustomerService.class)
-                .create(new CustomerData("Customer", null, null, null));
-        var pipeline = context.getBean(SalesPipelineService.class);
-        var older = pipeline.create(new SalesProjectData(customer.id(), null, "Older", money("10")));
-        var newer = pipeline.create(new SalesProjectData(customer.id(), null, "Newer", money("20")));
-        var closed = pipeline.create(new SalesProjectData(customer.id(), null, "Closed", money("30")));
-        pipeline.move(closed.id(), SalesStage.CLOSED);
-        jdbc.update("UPDATE sales_projects SET created_at = ? WHERE id = ?",
-                "2025-01-01T10:00:00", older.id());
-        jdbc.update("UPDATE sales_projects SET created_at = ? WHERE id = ?",
-                "2025-01-02T10:00:00", newer.id());
-
-        var result = pipeline.findPipeline();
-
-        assertEquals(List.of(SalesStage.values()), List.copyOf(result.keySet()));
-        assertEquals(List.of(newer.id(), older.id()),
-                result.get(SalesStage.CONTACT).stream().map(row -> row.id()).toList());
-        assertEquals(List.of(closed.id()),
-                result.get(SalesStage.CLOSED).stream().map(row -> row.id()).toList());
-    }
-
-    @Test
-    void rollsBackProjectCreationWhenPersistenceFailsAfterFlush() {
-        var customer = context.getBean(LocalCustomerService.class)
-                .create(new CustomerData("Customer", null, null, null));
-        var before = rows("sales_projects");
-        var pipeline = context.getBean(SalesPipeline.class);
-        var realPort = context.getBean(SalesPipelinePort.class);
-        var intercepted = mock(SalesPipelinePort.class, delegatesTo(realPort));
-        var observedFlushedWrite = new AtomicBoolean();
-        var failure = new IllegalStateException("injected pipeline failure");
-        doAnswer(invocation -> {
-            var created = realPort.createAndFlush(invocation.getArgument(0));
-            assertTrue(TransactionSynchronizationManager.isActualTransactionActive());
-            var entityManager = EntityManagerFactoryUtils.getTransactionalEntityManager(
-                    context.getBean(EntityManagerFactory.class));
-            assertTrue(entityManager != null && entityManager.isJoinedToTransaction());
-            assertEquals(1L, entityManager.createQuery(
-                            "SELECT COUNT(project) FROM SalesProjectEntity project "
-                                    + "WHERE project.id = :projectId", Long.class)
-                    .setParameter("projectId", created.id()).getSingleResult());
-            observedFlushedWrite.set(true);
-            throw failure;
-        }).when(intercepted).createAndFlush(any(SalesProjectInput.class));
-        ReflectionTestUtils.setField(pipeline, "projects", intercepted);
-
-        try {
-            assertSame(failure, assertThrows(IllegalStateException.class,
-                    () -> context.getBean(SalesPipelineService.class).create(
-                            new SalesProjectData(customer.id(), null, "Rollback", money("50")))));
-        } finally {
-            ReflectionTestUtils.setField(pipeline, "projects", realPort);
-        }
-
-        assertTrue(observedFlushedWrite.get());
-        assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
-        assertEquals(before, rows("sales_projects"));
     }
 
     private AtomicBoolean failAfterDeletion(Class<?> eventType, String table, String id) {

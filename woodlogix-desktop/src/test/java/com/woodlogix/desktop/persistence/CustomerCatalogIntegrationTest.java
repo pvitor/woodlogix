@@ -13,8 +13,6 @@ import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.LocalCustomerService;
 import com.woodlogix.desktop.service.EnvironmentData;
 import com.woodlogix.desktop.service.EnvironmentService;
-import com.woodlogix.desktop.service.SalesPipelineService;
-import com.woodlogix.desktop.service.SalesProjectData;
 import com.woodlogix.desktop.service.event.CustomerChangedEvent;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
@@ -168,9 +166,6 @@ class CustomerCatalogIntegrationTest {
         var service = context.getBean(LocalCustomerService.class);
         var withEnvironment = service.create(new CustomerData("One", null, null, null));
         context.getBean(EnvironmentService.class).create(new EnvironmentData(withEnvironment.id(), "Kitchen"));
-        var withProject = service.create(new CustomerData("Two", null, null, null));
-        context.getBean(SalesPipelineService.class).create(
-                new SalesProjectData(withProject.id(), null, "Project", new BigDecimal("100")));
         var withFurniture = context.getBean(CustomerRepository.class).saveAndFlush(
                 new CustomerEntity("Three", null, null, null));
         context.getBean(FurnitureItemRepository.class).saveAndFlush(new FurnitureItemEntity(
@@ -178,7 +173,7 @@ class CustomerCatalogIntegrationTest {
                 new BigDecimal("100"), new BigDecimal("200"), new BigDecimal("300")));
         recorder.events.clear();
 
-        var tables = Map.of(withEnvironment.id(), "project_environments", withProject.id(), "sales_projects",
+        var tables = Map.of(withEnvironment.id(), "project_environments",
                 withFurniture.getId(), "furniture_items");
         for (var entry : tables.entrySet()) {
             var customers = rows("customers");

@@ -19,8 +19,6 @@ import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.LocalCustomerService;
 import com.woodlogix.desktop.service.EnvironmentData;
 import com.woodlogix.desktop.service.EnvironmentService;
-import com.woodlogix.desktop.service.SalesPipelineService;
-import com.woodlogix.desktop.service.SalesProjectData;
 import com.woodlogix.desktop.service.event.EnvironmentChangedEvent;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
@@ -325,13 +323,11 @@ class EnvironmentCatalogIntegrationTest {
         context.getBean(FurniturePartRepository.class).saveAndFlush(new FurniturePartEntity(
                 partEnvironment, "Panel", money("100"), money("200"), money("18"),
                 MaterialType.MDF, Set.of(VisibleEdge.TOP)));
-        context.getBean(SalesPipelineService.class).create(new SalesProjectData(
-                customerId, projectEnvironment.getId(), "Project", money("100")));
         context.getBean(FurnitureItemRepository.class).saveAndFlush(new FurnitureItemEntity(
                 customer, itemEnvironment, "Cabinet", "Cabinet", "Wood",
                 money("100"), money("200"), money("300")));
         recorder.events.clear();
-        return Map.of("furniture_parts", partEnvironment.getId(), "sales_projects", projectEnvironment.getId(),
+        return Map.of("furniture_parts", partEnvironment.getId(),
                 "furniture_items", itemEnvironment.getId());
     }
 

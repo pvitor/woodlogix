@@ -2,7 +2,6 @@ package com.woodlogix.desktop.persistence;
 
 import com.woodlogix.core.enums.MaterialType;
 import com.woodlogix.core.enums.RoomType;
-import com.woodlogix.core.enums.SalesStage;
 import com.woodlogix.core.enums.VisibleEdge;
 import com.woodlogix.desktop.WoodLogixApplication;
 import com.woodlogix.desktop.persistence.entity.CustomerEntity;
@@ -21,16 +20,11 @@ import com.woodlogix.desktop.persistence.repository.ProjectEnvironmentRepository
 import com.woodlogix.desktop.persistence.repository.EdgeBandingRepository;
 import com.woodlogix.desktop.persistence.repository.HardwareRepository;
 import com.woodlogix.desktop.persistence.repository.MaterialRepository;
-import com.woodlogix.desktop.service.ProposalPdfService;
 import com.woodlogix.desktop.service.LocalCustomerService;
 import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.EnvironmentService;
 import com.woodlogix.desktop.service.EnvironmentData;
 import com.woodlogix.application.environment.EnvironmentRow;
-import com.woodlogix.desktop.service.SalesProjectData;
-import com.woodlogix.desktop.service.SalesPipelineService;
-import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -353,15 +347,6 @@ class PersistenceRepositoryTest {
     }
 
     @Test
-    void rejectsNegativeSalesProjectTotalBeforePersistence() {
-        SalesPipelineService salesPipelineService =
-                applicationContext.getBean(SalesPipelineService.class);
-
-        assertThrows(ConstraintViolationException.class, () -> salesPipelineService.create(
-                new SalesProjectData("missing", null, "Project", new BigDecimal("-0.01"))));
-    }
-
-    @Test
     void readsLegacyPlywoodMaterialValue() {
         MaterialTypeConverter converter = new MaterialTypeConverter();
 
@@ -383,39 +368,6 @@ class PersistenceRepositoryTest {
                 LocalDateTimeText.parse("2026-11-04 21:40:06"));
         assertEquals(customer.getId(), customerRepository.findAll().get(0).getId());
         assertNotNull(customerRepository.findById(customer.getId()).orElseThrow().getCreatedAt());
-    }
-
-    @Test
-    void createsAndMovesSalesProjectAndExportsProposalPdf() throws Exception {
-        CustomerEntity customer = customerRepository.saveAndFlush(
-                new CustomerEntity("Test Customer", "11999999999", "test@example.test",
-                        "Test street")
-        );
-        ProjectEnvironmentEntity environment = projectEnvironmentRepository.saveAndFlush(
-                new ProjectEnvironmentEntity(customer, "Kitchen")
-        );
-        SalesPipelineService salesPipelineService =
-                applicationContext.getBean(SalesPipelineService.class);
-        var project = salesPipelineService.create(
-                new SalesProjectData(customer.getId(), environment.getId(), "Custom kitchen",
-                        new BigDecimal("12500.00"))
-        );
-
-        assertEquals(SalesStage.CONTACT, project.stage());
-        salesPipelineService.move(project.id(), SalesStage.QUOTE_SENT);
-        assertEquals(SalesStage.QUOTE_SENT,
-                salesPipelineService.findById(project.id()).stage());
-
-        Path proposal = temporaryDirectory.resolve("proposal.pdf");
-        applicationContext.getBean(ProposalPdfService.class).export(project, proposal);
-        assertTrue(java.nio.file.Files.size(proposal) > 0);
-        try (var document = Loader.loadPDF(proposal.toFile())) {
-            String proposalText = new PDFTextStripper().getText(document);
-            assertTrue(proposalText.contains("PROPOSTA COMERCIAL"));
-            assertTrue(proposalText.contains("Test Customer"));
-            assertTrue(proposalText.contains("Custom kitchen"));
-            assertTrue(proposalText.contains("R$"));
-        }
     }
 
     @Test
