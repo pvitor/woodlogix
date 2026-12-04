@@ -453,16 +453,6 @@ class DeletionAndPipelineCharacterizationTest {
         assertEquals(before, rows("sales_projects"));
     }
 
-    private Catalog createCatalog() {
-        var material = context.getBean(MaterialService.class).create(new MaterialData(
-                "MDF", "White", money("18"), money("2750"), money("1840"), money("200")));
-        var edge = context.getBean(EdgeBandingService.class).create(
-                new EdgeBandingData("PVC", money("22"), money("3")));
-        var hardware = context.getBean(HardwareService.class).create(
-                new HardwareData("Hinge", "UNIT", money("14")));
-        return new Catalog(material.id(), edge.id(), hardware.id());
-    }
-
     private AtomicBoolean failAfterDeletion(Class<?> eventType, String table, String id) {
         var observed = new AtomicBoolean();
         context.addApplicationListener((ApplicationListener<ApplicationEvent>) event -> {
@@ -544,6 +534,4 @@ class DeletionAndPipelineCharacterizationTest {
         return new BigDecimal(value);
     }
 
-    private record Catalog(String materialId, String edgeId, String hardwareId) {
-    }
 }
