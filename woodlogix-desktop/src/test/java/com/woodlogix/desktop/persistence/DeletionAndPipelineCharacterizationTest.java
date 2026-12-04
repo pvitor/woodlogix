@@ -7,10 +7,12 @@ import com.woodlogix.desktop.persistence.entity.CustomerEntity;
 import com.woodlogix.desktop.persistence.entity.FurnitureItemEntity;
 import com.woodlogix.desktop.persistence.entity.FurniturePartEntity;
 import com.woodlogix.desktop.persistence.entity.ProjectEnvironmentEntity;
+import com.woodlogix.desktop.persistence.entity.SalesProjectEntity;
 import com.woodlogix.desktop.persistence.repository.CustomerRepository;
 import com.woodlogix.desktop.persistence.repository.FurnitureItemRepository;
 import com.woodlogix.desktop.persistence.repository.FurniturePartRepository;
 import com.woodlogix.desktop.persistence.repository.ProjectEnvironmentRepository;
+import com.woodlogix.desktop.persistence.repository.SalesProjectRepository;
 import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.LocalCustomerService;
 import com.woodlogix.application.environment.EnvironmentCatalog;
@@ -136,6 +138,10 @@ class DeletionAndPipelineCharacterizationTest {
         var environments = context.getBean(EnvironmentService.class);
         var customerWithEnvironment = customers.create(new CustomerData("One", null, null, null));
         environments.create(new EnvironmentData(customerWithEnvironment.id(), "Kitchen"));
+        var customerWithProject = context.getBean(CustomerRepository.class).saveAndFlush(
+                new CustomerEntity("Two", null, null, null));
+        context.getBean(SalesProjectRepository.class).saveAndFlush(
+                new SalesProjectEntity(customerWithProject, null, "Project", money("100")));
         var customerWithFurniture = context.getBean(CustomerRepository.class).saveAndFlush(
                 new CustomerEntity("Three", null, null, null));
         context.getBean(FurnitureItemRepository.class).saveAndFlush(new FurnitureItemEntity(
@@ -144,15 +150,19 @@ class DeletionAndPipelineCharacterizationTest {
 
         var customerRows = rows("customers");
         var environmentRows = rows("project_environments");
+        var projectRows = rows("sales_projects");
         var furnitureRows = rows("furniture_items");
-        for (String id : List.of(customerWithEnvironment.id(), customerWithFurniture.getId())) {
+        for (String id : List.of(customerWithEnvironment.id(), customerWithProject.getId(),
+                customerWithFurniture.getId())) {
             assertForeignKeyFailure("error.customer-has-related-records",
                     () -> withForeignKeys(() -> customers.delete(id)));
         }
         assertEquals(customerRows, rows("customers"));
         assertEquals(environmentRows, rows("project_environments"));
+        assertEquals(projectRows, rows("sales_projects"));
         assertEquals(furnitureRows, rows("furniture_items"));
         assertEquals(0, countOrphans("project_environments", "customer_id", "customers"));
+        assertEquals(0, countOrphans("sales_projects", "customer_id", "customers"));
         assertEquals(0, countOrphans("furniture_items", "customer_id", "customers"));
     }
 
@@ -162,10 +172,13 @@ class DeletionAndPipelineCharacterizationTest {
                 new CustomerEntity("Customer", null, null, null));
         var repository = context.getBean(ProjectEnvironmentRepository.class);
         var partEnvironment = repository.saveAndFlush(new ProjectEnvironmentEntity(customer, "Part"));
+        var projectEnvironment = repository.saveAndFlush(new ProjectEnvironmentEntity(customer, "Project"));
         var itemEnvironment = repository.saveAndFlush(new ProjectEnvironmentEntity(customer, "Item"));
         context.getBean(FurniturePartRepository.class).saveAndFlush(new FurniturePartEntity(
                 partEnvironment, "Panel", money("100"), money("200"), money("18"),
                 MaterialType.MDF, Set.of(VisibleEdge.TOP)));
+        context.getBean(SalesProjectRepository.class).saveAndFlush(
+                new SalesProjectEntity(customer, projectEnvironment, "Project", money("100")));
         context.getBean(FurnitureItemRepository.class).saveAndFlush(new FurnitureItemEntity(
                 customer, itemEnvironment, "Cabinet", "Cabinet", "Wood",
                 money("100"), money("200"), money("300")));
@@ -174,9 +187,11 @@ class DeletionAndPipelineCharacterizationTest {
         var partRows = rows("furniture_parts");
         var visibleEdges = jdbc.queryForList(
                 "SELECT * FROM furniture_part_visible_edges ORDER BY furniture_part_id, visible_edge");
+        var projectRows = rows("sales_projects");
         var itemRows = rows("furniture_items");
         var environments = context.getBean(EnvironmentService.class);
-        for (String id : List.of(partEnvironment.getId(), itemEnvironment.getId())) {
+        for (String id : List.of(partEnvironment.getId(), projectEnvironment.getId(),
+                itemEnvironment.getId())) {
             assertForeignKeyFailure("error.environment-has-related-records",
                     () -> withForeignKeys(() -> environments.delete(id)));
         }
@@ -184,6 +199,7 @@ class DeletionAndPipelineCharacterizationTest {
         assertEquals(partRows, rows("furniture_parts"));
         assertEquals(visibleEdges, jdbc.queryForList(
                 "SELECT * FROM furniture_part_visible_edges ORDER BY furniture_part_id, visible_edge"));
+        assertEquals(projectRows, rows("sales_projects"));
         assertEquals(itemRows, rows("furniture_items"));
         assertEquals(0, countOrphans("furniture_parts", "project_environment_id", "project_environments"));
         assertEquals(0, countOrphans("sales_projects", "environment_id", "project_environments"));

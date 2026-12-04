@@ -11,10 +11,12 @@ import com.woodlogix.desktop.persistence.entity.CustomerEntity;
 import com.woodlogix.desktop.persistence.entity.FurnitureItemEntity;
 import com.woodlogix.desktop.persistence.entity.FurniturePartEntity;
 import com.woodlogix.desktop.persistence.entity.ProjectEnvironmentEntity;
+import com.woodlogix.desktop.persistence.entity.SalesProjectEntity;
 import com.woodlogix.desktop.persistence.repository.CustomerRepository;
 import com.woodlogix.desktop.persistence.repository.FurnitureItemRepository;
 import com.woodlogix.desktop.persistence.repository.FurniturePartRepository;
 import com.woodlogix.desktop.persistence.repository.ProjectEnvironmentRepository;
+import com.woodlogix.desktop.persistence.repository.SalesProjectRepository;
 import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.LocalCustomerService;
 import com.woodlogix.desktop.service.EnvironmentData;
@@ -323,11 +325,14 @@ class EnvironmentCatalogIntegrationTest {
         context.getBean(FurniturePartRepository.class).saveAndFlush(new FurniturePartEntity(
                 partEnvironment, "Panel", money("100"), money("200"), money("18"),
                 MaterialType.MDF, Set.of(VisibleEdge.TOP)));
+        context.getBean(SalesProjectRepository.class).saveAndFlush(
+                new SalesProjectEntity(customer, projectEnvironment, "Project", money("100")));
         context.getBean(FurnitureItemRepository.class).saveAndFlush(new FurnitureItemEntity(
                 customer, itemEnvironment, "Cabinet", "Cabinet", "Wood",
                 money("100"), money("200"), money("300")));
         recorder.events.clear();
         return Map.of("furniture_parts", partEnvironment.getId(),
+                "sales_projects", projectEnvironment.getId(),
                 "furniture_items", itemEnvironment.getId());
     }
 

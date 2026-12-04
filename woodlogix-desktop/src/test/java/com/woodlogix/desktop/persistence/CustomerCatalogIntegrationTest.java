@@ -7,8 +7,10 @@ import com.woodlogix.application.customer.CustomerRow;
 import com.woodlogix.desktop.WoodLogixApplication;
 import com.woodlogix.desktop.persistence.entity.CustomerEntity;
 import com.woodlogix.desktop.persistence.entity.FurnitureItemEntity;
+import com.woodlogix.desktop.persistence.entity.SalesProjectEntity;
 import com.woodlogix.desktop.persistence.repository.CustomerRepository;
 import com.woodlogix.desktop.persistence.repository.FurnitureItemRepository;
+import com.woodlogix.desktop.persistence.repository.SalesProjectRepository;
 import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.LocalCustomerService;
 import com.woodlogix.desktop.service.EnvironmentData;
@@ -166,6 +168,10 @@ class CustomerCatalogIntegrationTest {
         var service = context.getBean(LocalCustomerService.class);
         var withEnvironment = service.create(new CustomerData("One", null, null, null));
         context.getBean(EnvironmentService.class).create(new EnvironmentData(withEnvironment.id(), "Kitchen"));
+        var withProject = context.getBean(CustomerRepository.class).saveAndFlush(
+                new CustomerEntity("Two", null, null, null));
+        context.getBean(SalesProjectRepository.class).saveAndFlush(
+                new SalesProjectEntity(withProject, null, "Project", new BigDecimal("100")));
         var withFurniture = context.getBean(CustomerRepository.class).saveAndFlush(
                 new CustomerEntity("Three", null, null, null));
         context.getBean(FurnitureItemRepository.class).saveAndFlush(new FurnitureItemEntity(
@@ -174,6 +180,7 @@ class CustomerCatalogIntegrationTest {
         recorder.events.clear();
 
         var tables = Map.of(withEnvironment.id(), "project_environments",
+                withProject.getId(), "sales_projects",
                 withFurniture.getId(), "furniture_items");
         for (var entry : tables.entrySet()) {
             var customers = rows("customers");
