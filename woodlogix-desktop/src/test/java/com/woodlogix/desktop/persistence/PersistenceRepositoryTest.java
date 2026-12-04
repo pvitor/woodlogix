@@ -22,9 +22,6 @@ import com.woodlogix.desktop.persistence.repository.HardwareRepository;
 import com.woodlogix.desktop.persistence.repository.MaterialRepository;
 import com.woodlogix.desktop.service.LocalCustomerService;
 import com.woodlogix.desktop.service.CustomerData;
-import com.woodlogix.desktop.service.EnvironmentService;
-import com.woodlogix.desktop.service.EnvironmentData;
-import com.woodlogix.application.environment.EnvironmentRow;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -134,157 +131,6 @@ class PersistenceRepositoryTest {
     }
 
     @Test
-    void createsSelectedRoomTypesForCustomerInOneOperation() {
-        LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-        EnvironmentService environmentService = applicationContext.getBean(EnvironmentService.class);
-        var customer = customerService.create(
-                new CustomerData("Room catalog customer", null, null, null));
-
-        List<EnvironmentRow> created = environmentService.createForCustomer(customer.id(), List.of(
-                RoomType.KITCHEN, RoomType.MASTER_BEDROOM, RoomType.BATHROOM,
-                RoomType.KITCHEN
-        ));
-        List<EnvironmentRow> additional = environmentService.createForCustomer(customer.id(),
-                List.of(RoomType.KITCHEN, RoomType.BATHROOM, RoomType.SINGLE_BEDROOM));
-
-        assertEquals(3, created.size());
-        assertEquals(1, additional.size());
-        assertEquals(RoomType.SINGLE_BEDROOM.name(), additional.get(0).type());
-        assertEquals(Set.of("KITCHEN", "MASTER_BEDROOM", "BATHROOM"),
-                created.stream().map(EnvironmentRow::type).collect(java.util.stream.Collectors.toSet()));
-        assertEquals(4, environmentService.findAll().size());
-        assertTrue(environmentService.createForCustomer(customer.id(),
-                List.of(RoomType.KITCHEN, RoomType.BATHROOM)).isEmpty());
-        assertEquals(4, environmentService.findAll().size());
-    }
-
-    @Test
-    void synchronizesCustomerEnvironmentsAsAnExactDeduplicatedList() {
-        LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-        EnvironmentService environmentService = applicationContext.getBean(EnvironmentService.class);
-        var customer = customerService.create(
-                new CustomerData("Environment synchronization customer", null, null, null));
-        List<EnvironmentRow> initial = environmentService.saveOrUpdateCustomerEnvironments(
-                customer.id(), List.of("Kitchen", "Bedroom", "Bathroom", "kitchen"));
-        String kitchenId = initial.stream()
-                .filter(row -> row.type().equals("Kitchen"))
-                .findFirst().orElseThrow().id();
-
-        List<EnvironmentRow> updated = environmentService.saveOrUpdateCustomerEnvironments(
-                customer.id(), List.of(" Kitchen ", "Pantry", "BATHROOM"));
-
-        assertEquals(3, initial.size());
-        assertEquals(Set.of("Kitchen", "Pantry", "BATHROOM"),
-                updated.stream().map(EnvironmentRow::type)
-                        .collect(java.util.stream.Collectors.toSet()));
-        assertEquals(kitchenId, updated.stream()
-                .filter(row -> row.type().equals("Kitchen"))
-                .findFirst().orElseThrow().id());
-        assertEquals(3, environmentService.findByCustomer(customer.id()).size());
-
-        assertTrue(environmentService.saveOrUpdateCustomerEnvironments(
-                customer.id(), List.of()).isEmpty());
-        assertTrue(environmentService.findByCustomer(customer.id()).isEmpty());
-    }
-
-    @Test
-    void deletesAllEnvironmentsForCustomerInOneOperation() {
-        LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-        EnvironmentService environmentService = applicationContext.getBean(EnvironmentService.class);
-        var customer = customerService.create(
-                new CustomerData("Bulk environment deletion customer", null, null, null));
-        environmentService.saveOrUpdateCustomerEnvironments(
-                customer.id(), List.of("Kitchen", "Bedroom", "Bathroom"));
-
-        environmentService.deleteAllByCustomer(customer.id());
-
-        assertTrue(environmentService.findByCustomer(customer.id()).isEmpty());
-    }
-
-    @Test
-    void environmentQueriesReturnUniqueRoomsForCustomer() {
-        LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-        EnvironmentService environmentService = applicationContext.getBean(EnvironmentService.class);
-        var customer = customerService.create(
-                new CustomerData("Duplicate environment customer", null, null, null));
-        projectEnvironmentRepository.saveAllAndFlush(List.of(
-                new ProjectEnvironmentEntity(
-                        customerRepository.findById(customer.id()).orElseThrow(), "Closet"),
-                new ProjectEnvironmentEntity(
-                        customerRepository.findById(customer.id()).orElseThrow(), " closet ")
-        ));
-
-        assertEquals(1, environmentService.findByCustomer(customer.id()).size());
-        assertEquals(1, environmentService.findAll().size());
-    }
-
-    @Test
-    void environmentBatchReplacementRollsBackWhenRemovedRoomHasParts() {
-        LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-        EnvironmentService environmentService = applicationContext.getBean(EnvironmentService.class);
-        var customer = customerService.create(
-                new CustomerData("Referenced environment customer", null, null, null));
-        EnvironmentRow environment = environmentService.saveOrUpdateCustomerEnvironments(
-                customer.id(), List.of("Kitchen")).get(0);
-        ProjectEnvironmentEntity environmentEntity = projectEnvironmentRepository
-                .findById(environment.id()).orElseThrow();
-        furniturePartRepository.saveAndFlush(new FurniturePartEntity(
-                environmentEntity, "Counter panel", new BigDecimal("800"),
-                new BigDecimal("500"), new BigDecimal("18"), MaterialType.MDF, Set.of()
-        ));
-
-        IllegalStateException failure = assertThrows(IllegalStateException.class, () ->
-                environmentService.saveOrUpdateCustomerEnvironments(customer.id(), List.of()));
-
-        assertEquals("error.environment-has-related-records", failure.getMessage());
-        assertEquals(List.of(environment.id()), environmentService.findByCustomer(customer.id())
-                .stream().map(EnvironmentRow::id).toList());
-        assertEquals(1, furniturePartRepository.findAll().size());
-    }
-
-    @Test
-    void roomCatalogCreationRejectsUnknownCustomerWithoutCreatingEnvironments() {
-        EnvironmentService environmentService = applicationContext.getBean(EnvironmentService.class);
-
-        assertThrows(EntityNotFoundException.class, () -> environmentService.createForCustomer(
-                "missing", List.of(RoomType.KITCHEN, RoomType.BATHROOM)));
-        assertTrue(environmentService.findAll().isEmpty());
-    }
-
-    @Test
-    void roomCatalogCreationRequiresAtLeastOneRoom() {
-        EnvironmentService environmentService = applicationContext.getBean(EnvironmentService.class);
-        LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-        var customer = customerService.create(
-                new CustomerData("Empty room selection", null, null, null));
-
-        assertThrows(ConstraintViolationException.class, () ->
-                environmentService.createForCustomer(customer.id(), List.of()));
-        assertTrue(environmentService.findAll().isEmpty());
-    }
-
-    @Test
-    void createsCustomRoomAndPreventsDuplicatesAgainstCatalogAndExistingRooms() {
-        LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-        EnvironmentService environmentService = applicationContext.getBean(EnvironmentService.class);
-        var customer = customerService.create(
-                new CustomerData("Custom room customer", null, null, null));
-
-        List<EnvironmentRow> created = environmentService.createForCustomer(customer.id(),
-                List.of(RoomType.KITCHEN), " Pantry ");
-        List<EnvironmentRow> duplicates = environmentService.createForCustomer(customer.id(),
-                List.of(RoomType.KITCHEN), "PANTRY");
-        List<EnvironmentRow> catalogDuplicate = environmentService.createForCustomer(customer.id(),
-                List.of(), "kitchen");
-
-        assertEquals(2, created.size());
-        assertTrue(created.stream().anyMatch(row -> row.type().equals("Pantry")));
-        assertTrue(duplicates.isEmpty());
-        assertTrue(catalogDuplicate.isEmpty());
-        assertEquals(2, environmentService.findAll().size());
-    }
-
-    @Test
     void rejectsNonPositivePartDimensions() {
         CustomerEntity customer = customerRepository.saveAndFlush(
                 new CustomerEntity("Test Customer", null, null, null)
@@ -305,16 +151,12 @@ class PersistenceRepositoryTest {
     }
 
     @Test
-    void servicesRejectInvalidCustomerAndEnvironmentDataBeforePersistence() {
+    void serviceRejectsInvalidCustomerDataBeforePersistence() {
         LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-        EnvironmentService environmentService = applicationContext.getBean(EnvironmentService.class);
 
         assertThrows(ConstraintViolationException.class, () -> customerService.create(
                 new CustomerData(" ", "invalid phone", "invalid-email", null)));
         assertTrue(customerRepository.findAll().isEmpty());
-
-        assertThrows(ConstraintViolationException.class, () -> environmentService.create(
-                new EnvironmentData("missing", null)));
     }
 
     @Test
@@ -371,9 +213,8 @@ class PersistenceRepositoryTest {
     }
 
     @Test
-    void updatesAndDeletesCustomerAndEnvironment() {
+    void updatesAndDeletesCustomer() {
         LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-        EnvironmentService environmentService = applicationContext.getBean(EnvironmentService.class);
 
         var customer = customerService.create(new CustomerData("Before update", null, null, null));
         var updatedCustomer = customerService.update(
@@ -382,31 +223,15 @@ class PersistenceRepositoryTest {
         );
         assertEquals("After update", updatedCustomer.fullName());
         assertEquals("updated@example.test", updatedCustomer.email());
-
-        var environment = environmentService.create(
-                new EnvironmentData(customer.id(), RoomType.KITCHEN.name()));
-        var updatedEnvironment = environmentService.update(
-                environment.id(), new EnvironmentData(customer.id(),
-                        RoomType.SINGLE_BEDROOM.name())
-        );
-        assertEquals("SINGLE_BEDROOM", updatedEnvironment.type());
-
-        environmentService.delete(environment.id());
         customerService.delete(customer.id());
-        assertTrue(projectEnvironmentRepository.findById(environment.id()).isEmpty());
         assertTrue(customerRepository.findById(customer.id()).isEmpty());
     }
 
     @Test
-    void updateAndDeleteFailWithEntityNotFoundForUnknownIds() {
+    void updateAndDeleteFailWithEntityNotFoundForUnknownCustomerIds() {
         LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-        EnvironmentService environmentService = applicationContext.getBean(EnvironmentService.class);
         assertThrows(EntityNotFoundException.class, () ->
                 customerService.update("missing", new CustomerData("Name", null, null, null)));
         assertThrows(EntityNotFoundException.class, () -> customerService.delete("missing"));
-        assertThrows(EntityNotFoundException.class, () ->
-                environmentService.update("missing",
-                        new EnvironmentData("missing", RoomType.KITCHEN.name())));
-        assertThrows(EntityNotFoundException.class, () -> environmentService.delete("missing"));
     }
 }

@@ -3,9 +3,6 @@ package com.woodlogix.desktop.service;
 import com.woodlogix.application.customer.CustomerCatalog;
 import com.woodlogix.application.customer.CustomerCatalogPort;
 import com.woodlogix.application.customer.CustomerChangeNotifier;
-import com.woodlogix.application.environment.EnvironmentCatalog;
-import com.woodlogix.application.environment.EnvironmentCatalogPort;
-import com.woodlogix.application.environment.EnvironmentChangeNotifier;
 import com.woodlogix.application.transaction.TransactionPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,13 +14,6 @@ public class ApplicationConfiguration {
                                            CustomerChangeNotifier notifier,
                                            TransactionPort transactions) {
         return new CustomerCatalog(customers, notifier, transactions);
-    }
-
-    @Bean
-    public EnvironmentCatalog environmentCatalog(EnvironmentCatalogPort environments,
-                                                 EnvironmentChangeNotifier notifier,
-                                                 TransactionPort transactions) {
-        return new EnvironmentCatalog(environments, notifier, transactions);
     }
 
 }

@@ -7,14 +7,14 @@ import com.woodlogix.application.customer.CustomerRow;
 import com.woodlogix.desktop.WoodLogixApplication;
 import com.woodlogix.desktop.persistence.entity.CustomerEntity;
 import com.woodlogix.desktop.persistence.entity.FurnitureItemEntity;
+import com.woodlogix.desktop.persistence.entity.ProjectEnvironmentEntity;
 import com.woodlogix.desktop.persistence.entity.SalesProjectEntity;
 import com.woodlogix.desktop.persistence.repository.CustomerRepository;
 import com.woodlogix.desktop.persistence.repository.FurnitureItemRepository;
+import com.woodlogix.desktop.persistence.repository.ProjectEnvironmentRepository;
 import com.woodlogix.desktop.persistence.repository.SalesProjectRepository;
 import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.LocalCustomerService;
-import com.woodlogix.desktop.service.EnvironmentData;
-import com.woodlogix.desktop.service.EnvironmentService;
 import com.woodlogix.desktop.service.event.CustomerChangedEvent;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
@@ -167,7 +167,10 @@ class CustomerCatalogIntegrationTest {
     void physicalForeignKeyBlocksDeletionForEachKindOfRelatedRecord() {
         var service = context.getBean(LocalCustomerService.class);
         var withEnvironment = service.create(new CustomerData("One", null, null, null));
-        context.getBean(EnvironmentService.class).create(new EnvironmentData(withEnvironment.id(), "Kitchen"));
+        context.getBean(ProjectEnvironmentRepository.class).saveAndFlush(
+                new ProjectEnvironmentEntity(
+                        context.getBean(CustomerRepository.class).getReferenceById(withEnvironment.id()),
+                        "Kitchen"));
         var withProject = context.getBean(CustomerRepository.class).saveAndFlush(
                 new CustomerEntity("Two", null, null, null));
         context.getBean(SalesProjectRepository.class).saveAndFlush(
@@ -256,7 +259,10 @@ class CustomerCatalogIntegrationTest {
     void rollsBackEarlierFlushedUpdateWhenDeleteViolatesForeignKey() {
         var service = context.getBean(LocalCustomerService.class);
         var customer = service.create(new CustomerData("Original", null, null, null));
-        context.getBean(EnvironmentService.class).create(new EnvironmentData(customer.id(), "Kitchen"));
+        context.getBean(ProjectEnvironmentRepository.class).saveAndFlush(
+                new ProjectEnvironmentEntity(
+                        context.getBean(CustomerRepository.class).getReferenceById(customer.id()),
+                        "Kitchen"));
         recorder.events.clear();
         var before = rows("customers");
         var failure = assertThrows(IllegalStateException.class, () ->

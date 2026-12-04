@@ -15,10 +15,6 @@ import com.woodlogix.desktop.persistence.repository.ProjectEnvironmentRepository
 import com.woodlogix.desktop.persistence.repository.SalesProjectRepository;
 import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.LocalCustomerService;
-import com.woodlogix.application.environment.EnvironmentCatalog;
-import com.woodlogix.application.environment.EnvironmentCatalogPort;
-import com.woodlogix.desktop.service.EnvironmentData;
-import com.woodlogix.desktop.service.EnvironmentService;
 import com.woodlogix.desktop.service.event.CustomerChangedEvent;
 import com.woodlogix.desktop.service.event.EnvironmentChangedEvent;
 import jakarta.persistence.EntityManagerFactory;
@@ -135,9 +131,11 @@ class DeletionAndPipelineCharacterizationTest {
     @Test
     void customerDeletionIsBlockedByEachKindOfRelatedRecord() {
         var customers = context.getBean(LocalCustomerService.class);
-        var environments = context.getBean(EnvironmentService.class);
         var customerWithEnvironment = customers.create(new CustomerData("One", null, null, null));
-        environments.create(new EnvironmentData(customerWithEnvironment.id(), "Kitchen"));
+        context.getBean(ProjectEnvironmentRepository.class).saveAndFlush(
+                new ProjectEnvironmentEntity(
+                        context.getBean(CustomerRepository.class).getReferenceById(customerWithEnvironment.id()),
+                        "Kitchen"));
         var customerWithProject = context.getBean(CustomerRepository.class).saveAndFlush(
                 new CustomerEntity("Two", null, null, null));
         context.getBean(SalesProjectRepository.class).saveAndFlush(
@@ -189,11 +187,14 @@ class DeletionAndPipelineCharacterizationTest {
                 "SELECT * FROM furniture_part_visible_edges ORDER BY furniture_part_id, visible_edge");
         var projectRows = rows("sales_projects");
         var itemRows = rows("furniture_items");
-        var environments = context.getBean(EnvironmentService.class);
         for (String id : List.of(partEnvironment.getId(), projectEnvironment.getId(),
                 itemEnvironment.getId())) {
-            assertForeignKeyFailure("error.environment-has-related-records",
-                    () -> withForeignKeys(() -> environments.delete(id)));
+            assertInstanceOf(org.springframework.dao.DataAccessException.class,
+                    assertThrows(org.springframework.dao.DataAccessException.class,
+                            () -> withForeignKeys(() -> {
+                                repository.deleteById(id);
+                                repository.flush();
+                            })));
         }
         assertEquals(environmentRows, rows("project_environments"));
         assertEquals(partRows, rows("furniture_parts"));
@@ -204,83 +205,6 @@ class DeletionAndPipelineCharacterizationTest {
         assertEquals(0, countOrphans("furniture_parts", "project_environment_id", "project_environments"));
         assertEquals(0, countOrphans("sales_projects", "environment_id", "project_environments"));
         assertEquals(0, countOrphans("furniture_items", "environment_id", "project_environments"));
-    }
-
-    @Test
-    void bulkEnvironmentRemovalChecksFurnitureItemBeforeChanges() {
-        var customer = context.getBean(CustomerRepository.class).saveAndFlush(
-                new CustomerEntity("Customer", null, null, null));
-        var environment = context.getBean(ProjectEnvironmentRepository.class)
-                .saveAndFlush(new ProjectEnvironmentEntity(customer, "Kitchen"));
-        context.getBean(ProjectEnvironmentRepository.class)
-                .saveAndFlush(new ProjectEnvironmentEntity(customer, "Bedroom"));
-        context.getBean(FurnitureItemRepository.class).saveAndFlush(new FurnitureItemEntity(
-                customer, environment, "Cabinet", "Cabinet", "Wood",
-                money("100"), money("200"), money("300")));
-        var itemsBefore = rows("furniture_items");
-        var environmentsBefore = rows("project_environments");
-
-        var environments = context.getBean(EnvironmentService.class);
-        var failure = assertThrows(IllegalStateException.class, () -> withForeignKeys(
-                () -> environments.saveOrUpdateCustomerEnvironments(
-                        customer.getId(), List.of("BEDROOM", "Pantry"))));
-        assertEquals("error.environment-has-related-records", failure.getMessage());
-        assertEquals(null, failure.getCause());
-
-        assertEquals(environmentsBefore, rows("project_environments"));
-        assertEquals(itemsBefore, rows("furniture_items"));
-        assertEquals(0, countOrphans("furniture_items", "environment_id", "project_environments"));
-        var bulkFailure = assertThrows(IllegalStateException.class, () -> withForeignKeys(
-                () -> environments.deleteAllByCustomer(customer.getId())));
-        assertEquals("error.environment-has-related-records", bulkFailure.getMessage());
-        assertEquals(environmentsBefore, rows("project_environments"));
-        assertEquals(itemsBefore, rows("furniture_items"));
-    }
-
-    @Test
-    void bulkEnvironmentRemovalRollsBackRealDeletionWhenForeignKeyRejectsLaterDelete() {
-        var customer = context.getBean(CustomerRepository.class).saveAndFlush(
-                new CustomerEntity("Customer", null, null, null));
-        var repository = context.getBean(ProjectEnvironmentRepository.class);
-        var free = repository.saveAndFlush(new ProjectEnvironmentEntity(customer, "Free"));
-        var linked = repository.saveAndFlush(new ProjectEnvironmentEntity(customer, "Linked"));
-        var itemRepository = context.getBean(FurnitureItemRepository.class);
-        itemRepository.saveAndFlush(new FurnitureItemEntity(customer, linked, "Cabinet",
-                "Cabinet", "Wood", money("100"), money("200"), money("300")));
-        var environmentRows = rows("project_environments");
-        var itemRows = rows("furniture_items");
-        var service = context.getBean(EnvironmentService.class);
-        var catalog = context.getBean(EnvironmentCatalog.class);
-        var realPort = context.getBean(EnvironmentCatalogPort.class);
-        var intercepted = mock(EnvironmentCatalogPort.class, delegatesTo(realPort));
-        var observedWrite = new AtomicBoolean();
-        doReturn(false).when(intercepted).hasFurnitureItemReferences(linked.getId());
-        doAnswer(invocation -> {
-            assertTrue(TransactionSynchronizationManager.isActualTransactionActive());
-            repository.deleteById(free.getId());
-            repository.flush();
-            var entityManager = EntityManagerFactoryUtils.getTransactionalEntityManager(
-                    context.getBean(EntityManagerFactory.class));
-            assertTrue(entityManager != null && entityManager.isJoinedToTransaction());
-            long count = entityManager.createQuery(
-                            "SELECT COUNT(e) FROM ProjectEnvironmentEntity e WHERE e.id = :id", Long.class)
-                    .setParameter("id", free.getId()).getSingleResult();
-            assertEquals(0L, count);
-            observedWrite.set(true);
-            realPort.deleteAllAndFlush(List.of(linked.getId()));
-            return null;
-        }).when(intercepted).deleteAllAndFlush(any());
-        ReflectionTestUtils.setField(catalog, "environments", intercepted);
-        try {
-            assertForeignKeyFailure("error.environment-has-related-records", () -> withForeignKeys(
-                    () -> service.saveOrUpdateCustomerEnvironments(customer.getId(), List.of("New"))));
-        } finally {
-            ReflectionTestUtils.setField(catalog, "environments", realPort);
-        }
-        assertTrue(observedWrite.get());
-        assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
-        assertEquals(environmentRows, rows("project_environments"));
-        assertEquals(itemRows, rows("furniture_items"));
     }
 
     @Test
@@ -298,24 +222,6 @@ class DeletionAndPipelineCharacterizationTest {
         assertEquals(before, rows("customers"));
     }
 
-    @Test
-    void environmentDeletionRollsBackWhenListenerFailsAfterFlush() {
-        var customer = context.getBean(LocalCustomerService.class)
-                .create(new CustomerData("Customer", null, null, null));
-        var environments = context.getBean(EnvironmentService.class);
-        var environment = environments.create(new EnvironmentData(customer.id(), "Kitchen"));
-        var before = rows("project_environments");
-        var customersBefore = rows("customers");
-        var observed = failAfterDeletion(EnvironmentChangedEvent.class, "project_environments", environment.id());
-
-        var failure = assertThrows(IllegalStateException.class, () -> environments.delete(environment.id()));
-
-        assertEquals("injected listener failure", failure.getMessage());
-        assertTrue(observed.get());
-        assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
-        assertEquals(before, rows("project_environments"));
-        assertEquals(customersBefore, rows("customers"));
-    }
 
     private AtomicBoolean failAfterDeletion(Class<?> eventType, String table, String id) {
         var observed = new AtomicBoolean();
