@@ -13,7 +13,10 @@ import java.util.Locale;
 import java.util.ResourceBundle;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -46,7 +49,8 @@ class ProposalPdfServiceTest {
 
     @Test
     void exportsProposalUsingRequestedLanguageAndCurrency() throws Exception {
-        SalesPipelineService pipelineService = mock(SalesPipelineService.class);
+        RemoteSalesPipelineService pipelineService =
+                mock(RemoteSalesPipelineService.class);
         SalesProjectRow project = new SalesProjectRow(
                 "project-1",
                 "Custom kitchen",
@@ -62,6 +66,7 @@ class ProposalPdfServiceTest {
         Path destination = temporaryDirectory.resolve("proposal-en.pdf");
 
         pdfService.export("project-1", destination);
+        verify(pipelineService).findById("project-1");
 
         try (var document = Loader.loadPDF(destination.toFile())) {
             String text = new PDFTextStripper().getText(document);
@@ -75,7 +80,8 @@ class ProposalPdfServiceTest {
 
     @Test
     void exportsProposalFromLoadedProjectWithoutConsultingPipeline() throws Exception {
-        SalesPipelineService pipelineService = mock(SalesPipelineService.class);
+        RemoteSalesPipelineService pipelineService =
+                mock(RemoteSalesPipelineService.class);
         SalesProjectRow project = new SalesProjectRow(
                 "project-remote",
                 "Remote kitchen",
@@ -103,7 +109,8 @@ class ProposalPdfServiceTest {
 
     @Test
     void exportsProposalInSpanishUsingEuroCurrency() throws Exception {
-        SalesPipelineService pipelineService = mock(SalesPipelineService.class);
+        RemoteSalesPipelineService pipelineService =
+                mock(RemoteSalesPipelineService.class);
         when(pipelineService.findById("project-es")).thenReturn(new SalesProjectRow(
                 "project-es",
                 "Cocina a medida",
@@ -128,5 +135,23 @@ class ProposalPdfServiceTest {
             assertTrue(text.contains("12.500,00"));
             assertTrue(text.contains("€"));
         }
+    }
+
+    @Test
+    void propagatesRemoteLookupFailureAndDoesNotCreatePdf() throws Exception {
+        RemoteSalesPipelineService pipelineService =
+                mock(RemoteSalesPipelineService.class);
+        RuntimeException failure = new RuntimeException("HTTP 503");
+        when(pipelineService.findById("missing-project")).thenThrow(failure);
+        ProposalPdfService pdfService =
+                new ProposalPdfService(pipelineService, Locale.US);
+        Path destination = temporaryDirectory.resolve("proposal-failure.pdf");
+
+        RuntimeException thrown = assertThrows(RuntimeException.class,
+                () -> pdfService.export("missing-project", destination));
+
+        assertSame(failure, thrown);
+        assertTrue(!java.nio.file.Files.exists(destination));
+        verify(pipelineService).findById("missing-project");
     }
 }

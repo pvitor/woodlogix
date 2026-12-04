@@ -31,17 +31,17 @@ public class ProposalPdfService {
     private static final float TOP_POSITION = 750;
     private static final float LINE_SPACING = 24;
 
-    private final SalesPipelineService salesPipelineService;
+    private final RemoteSalesPipelineService salesPipelineService;
     private final Locale locale;
     private final ResourceBundle messages;
 
     @Autowired
-    public ProposalPdfService(SalesPipelineService salesPipelineService) {
+    public ProposalPdfService(RemoteSalesPipelineService salesPipelineService) {
         this(salesPipelineService, Locale.forLanguageTag(ConfigLoader.load()
                 .getProperty("woodlogix.ui.locale", "pt-BR")));
     }
 
-    ProposalPdfService(SalesPipelineService salesPipelineService, Locale locale) {
+    ProposalPdfService(RemoteSalesPipelineService salesPipelineService, Locale locale) {
         this.salesPipelineService = Objects.requireNonNull(
                 salesPipelineService, "salesPipelineService must not be null"
         );

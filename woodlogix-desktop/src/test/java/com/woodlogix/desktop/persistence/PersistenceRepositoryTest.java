@@ -407,7 +407,7 @@ class PersistenceRepositoryTest {
                 salesPipelineService.findById(project.id()).stage());
 
         Path proposal = temporaryDirectory.resolve("proposal.pdf");
-        applicationContext.getBean(ProposalPdfService.class).export(project.id(), proposal);
+        applicationContext.getBean(ProposalPdfService.class).export(project, proposal);
         assertTrue(java.nio.file.Files.size(proposal) > 0);
         try (var document = Loader.loadPDF(proposal.toFile())) {
             String proposalText = new PDFTextStripper().getText(document);
