@@ -1,6 +1,8 @@
 package com.woodlogix.desktop.server;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -25,6 +27,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LocalServerLifecycleTest {
     @TempDir
     Path temporaryDirectory;
+    private boolean apiBaseUrlWasPresent;
+    private String originalApiBaseUrl;
+
+    @BeforeEach
+    void preserveApiBaseUrlProperty() {
+        apiBaseUrlWasPresent =
+                System.getProperty(LocalServerLifecycle.API_BASE_URL_PROPERTY) != null;
+        originalApiBaseUrl =
+                System.getProperty(LocalServerLifecycle.API_BASE_URL_PROPERTY);
+    }
+
+    @AfterEach
+    void restoreApiBaseUrlProperty() {
+        if (apiBaseUrlWasPresent) {
+            System.setProperty(LocalServerLifecycle.API_BASE_URL_PROPERTY,
+                    originalApiBaseUrl);
+        } else {
+            System.clearProperty(LocalServerLifecycle.API_BASE_URL_PROPERTY);
+        }
+    }
 
     @Test
     void startsWithTemporarySqliteAndAnswersHttpOnLoopback() throws Exception {
