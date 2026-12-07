@@ -86,11 +86,14 @@ public class AppLauncher extends Application {
 
     @Override
     public void stop() {
-        if (applicationContext != null) {
-            applicationContext.close();
-        }
-        if (serverLifecycle != null) {
-            serverLifecycle.close();
+        try {
+            if (applicationContext != null) {
+                applicationContext.close();
+            }
+        } finally {
+            if (serverLifecycle != null) {
+                serverLifecycle.close();
+            }
         }
     }
 

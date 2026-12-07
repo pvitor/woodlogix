@@ -109,6 +109,39 @@ class LocalServerLifecycleTest {
         }
     }
 
+    @Test
+    void restoresPreviousApiBaseUrlPropertyAfterClose() throws Exception {
+        int port = availablePort();
+        String previous = "http://127.0.0.1:7777/api/v1/";
+        System.setProperty(LocalServerLifecycle.API_BASE_URL_PROPERTY, previous);
+        LocalServerLifecycle lifecycle = new LocalServerLifecycle(
+                properties(port, temporaryDirectory.resolve("property.db")));
+        try {
+            lifecycle.start();
+            assertEquals("http://127.0.0.1:" + port + "/api/v1/",
+                    System.getProperty(LocalServerLifecycle.API_BASE_URL_PROPERTY));
+        } finally {
+            lifecycle.close();
+        }
+        assertEquals(previous,
+                System.getProperty(LocalServerLifecycle.API_BASE_URL_PROPERTY));
+    }
+
+    @Test
+    void clearsApiBaseUrlPropertyWhenItWasAbsentBeforeStart() throws Exception {
+        int port = availablePort();
+        System.clearProperty(LocalServerLifecycle.API_BASE_URL_PROPERTY);
+        LocalServerLifecycle lifecycle = new LocalServerLifecycle(
+                properties(port, temporaryDirectory.resolve("property-clear.db")));
+        try {
+            lifecycle.start();
+            assertTrue(System.getProperty(LocalServerLifecycle.API_BASE_URL_PROPERTY) != null);
+        } finally {
+            lifecycle.close();
+        }
+        assertTrue(System.getProperty(LocalServerLifecycle.API_BASE_URL_PROPERTY) == null);
+    }
+
     private Properties properties(int port, Path database) {
         Properties properties = new Properties();
         properties.setProperty(LocalServerLifecycle.SERVER_PORT_PROPERTY,

@@ -28,6 +28,8 @@ public final class LocalServerLifecycle implements AutoCloseable {
     private int port;
     private Path databasePath;
     private String serverAddress = "127.0.0.1";
+    private boolean apiBaseUrlPropertyCaptured;
+    private String previousApiBaseUrl;
 
     public LocalServerLifecycle(Properties properties) {
         this.properties = properties;
@@ -44,6 +46,10 @@ public final class LocalServerLifecycle implements AutoCloseable {
         port = resolvePort();
         databasePath = resolveDatabasePath();
         baseUri = URI.create("http://127.0.0.1:" + port + "/api/v1/");
+        if (!apiBaseUrlPropertyCaptured) {
+            previousApiBaseUrl = System.getProperty(API_BASE_URL_PROPERTY);
+            apiBaseUrlPropertyCaptured = true;
+        }
         System.setProperty(API_BASE_URL_PROPERTY, baseUri.toString());
 
         try {
@@ -66,10 +72,22 @@ public final class LocalServerLifecycle implements AutoCloseable {
     }
 
     public synchronized void close() {
-        if (serverContext != null) {
-            ConfigurableApplicationContext context = serverContext;
-            serverContext = null;
-            context.close();
+        try {
+            if (serverContext != null) {
+                ConfigurableApplicationContext context = serverContext;
+                serverContext = null;
+                context.close();
+            }
+        } finally {
+            if (apiBaseUrlPropertyCaptured) {
+                if (previousApiBaseUrl == null) {
+                    System.clearProperty(API_BASE_URL_PROPERTY);
+                } else {
+                    System.setProperty(API_BASE_URL_PROPERTY, previousApiBaseUrl);
+                }
+                apiBaseUrlPropertyCaptured = false;
+                previousApiBaseUrl = null;
+            }
         }
     }
 
