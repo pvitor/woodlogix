@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
+import com.woodlogix.desktop.server.LocalServerLifecycle;
 
 import java.util.Locale;
 import java.util.Properties;
@@ -17,6 +18,7 @@ public class AppLauncher extends Application {
     private static final Logger LOGGER = LoggerFactory.getLogger(AppLauncher.class);
 
     private ConfigurableApplicationContext applicationContext;
+    private LocalServerLifecycle serverLifecycle;
     private Properties applicationProperties;
 
     @Override
@@ -24,11 +26,16 @@ public class AppLauncher extends Application {
         Thread.setDefaultUncaughtExceptionHandler((thread, failure) ->
                 LOGGER.error("Uncaught application error on thread {}", thread.getName(), failure));
         try {
+            applicationProperties = com.woodlogix.desktop.config.ConfigLoader.load();
+            serverLifecycle = new LocalServerLifecycle(applicationProperties);
+            serverLifecycle.start();
             applicationContext = new SpringApplicationBuilder(WoodLogixApplication.class)
                     .headless(false)
                     .run(getParameters().getRaw().toArray(String[]::new));
-            applicationProperties = com.woodlogix.desktop.config.ConfigLoader.load();
         } catch (RuntimeException | Error failure) {
+            if (serverLifecycle != null) {
+                serverLifecycle.close();
+            }
             LOGGER.error("WoodLogix failed to initialize", failure);
             throw failure;
         }
@@ -81,6 +88,9 @@ public class AppLauncher extends Application {
     public void stop() {
         if (applicationContext != null) {
             applicationContext.close();
+        }
+        if (serverLifecycle != null) {
+            serverLifecycle.close();
         }
     }
 

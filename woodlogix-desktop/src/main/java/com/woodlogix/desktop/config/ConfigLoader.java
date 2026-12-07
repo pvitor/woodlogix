@@ -49,6 +49,11 @@ public final class ConfigLoader {
             properties.setProperty("woodlogix.database.path", databasePath);
         }
 
+        String apiBaseUrl = System.getProperty("woodlogix.api.base-url");
+        if (apiBaseUrl != null && !apiBaseUrl.isBlank()) {
+            properties.setProperty("woodlogix.api.base-url", apiBaseUrl);
+        }
+
         return properties;
     }
 }
