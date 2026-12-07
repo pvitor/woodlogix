@@ -41,14 +41,6 @@ public final class ConfigLoader {
             throw new IllegalStateException("Could not load WoodLogix configuration", exception);
         }
 
-        String databasePath = System.getProperty("woodlogix.database.path");
-        if (databasePath == null || databasePath.isBlank()) {
-            databasePath = System.getenv("WOODLOGIX_DATABASE_PATH");
-        }
-        if (databasePath != null && !databasePath.isBlank()) {
-            properties.setProperty("woodlogix.database.path", databasePath);
-        }
-
         String apiBaseUrl = System.getProperty("woodlogix.api.base-url");
         if (apiBaseUrl != null && !apiBaseUrl.isBlank()) {
             properties.setProperty("woodlogix.api.base-url", apiBaseUrl);
