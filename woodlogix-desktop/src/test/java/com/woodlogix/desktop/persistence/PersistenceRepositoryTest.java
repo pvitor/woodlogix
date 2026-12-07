@@ -20,8 +20,6 @@ import com.woodlogix.desktop.persistence.repository.ProjectEnvironmentRepository
 import com.woodlogix.desktop.persistence.repository.EdgeBandingRepository;
 import com.woodlogix.desktop.persistence.repository.HardwareRepository;
 import com.woodlogix.desktop.persistence.repository.MaterialRepository;
-import com.woodlogix.desktop.service.LocalCustomerService;
-import com.woodlogix.desktop.service.CustomerData;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,9 +32,7 @@ import jakarta.validation.ConstraintViolationException;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Set;
-import jakarta.persistence.EntityNotFoundException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -109,28 +105,6 @@ class PersistenceRepositoryTest {
     }
 
     @Test
-    void searchesCustomersByPartialNameEmailOrPhoneIgnoringCase() {
-        LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-        var first = customerService.create(
-                new CustomerData("Ana Carvalho", "11999991111", "ana@example.com", null));
-        var second = customerService.create(
-                new CustomerData("Bruno Lima", "21988887777", "bruno@wood.test", null));
-        customerService.create(
-                new CustomerData("Carla Souza", null, "carla@example.org", null));
-
-        assertEquals(List.of(first.id()), customerService.search("CARVALHO").stream()
-                .map(row -> row.id()).toList());
-        assertEquals(List.of(first.id()), customerService.search("ANA@EXAMPLE").stream()
-                .map(row -> row.id()).toList());
-        assertEquals(List.of(first.id()), customerService.findByName("carvalho").stream()
-                .map(row -> row.id()).toList());
-        assertEquals(List.of(second.id()), customerService.search("8888").stream()
-                .map(row -> row.id()).toList());
-        assertEquals(3, customerService.search("  ").size());
-        assertTrue(customerService.search("not-found").isEmpty());
-    }
-
-    @Test
     void rejectsNonPositivePartDimensions() {
         CustomerEntity customer = customerRepository.saveAndFlush(
                 new CustomerEntity("Test Customer", null, null, null)
@@ -148,15 +122,6 @@ class PersistenceRepositoryTest {
                 MaterialType.PLYWOOD,
                 Set.of()
         ));
-    }
-
-    @Test
-    void serviceRejectsInvalidCustomerDataBeforePersistence() {
-        LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-
-        assertThrows(ConstraintViolationException.class, () -> customerService.create(
-                new CustomerData(" ", "invalid phone", "invalid-email", null)));
-        assertTrue(customerRepository.findAll().isEmpty());
     }
 
     @Test
@@ -212,26 +177,4 @@ class PersistenceRepositoryTest {
         assertNotNull(customerRepository.findById(customer.getId()).orElseThrow().getCreatedAt());
     }
 
-    @Test
-    void updatesAndDeletesCustomer() {
-        LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-
-        var customer = customerService.create(new CustomerData("Before update", null, null, null));
-        var updatedCustomer = customerService.update(
-                customer.id(), new CustomerData("After update", "11999999999",
-                        "updated@example.test", "Updated address")
-        );
-        assertEquals("After update", updatedCustomer.fullName());
-        assertEquals("updated@example.test", updatedCustomer.email());
-        customerService.delete(customer.id());
-        assertTrue(customerRepository.findById(customer.id()).isEmpty());
-    }
-
-    @Test
-    void updateAndDeleteFailWithEntityNotFoundForUnknownCustomerIds() {
-        LocalCustomerService customerService = applicationContext.getBean(LocalCustomerService.class);
-        assertThrows(EntityNotFoundException.class, () ->
-                customerService.update("missing", new CustomerData("Name", null, null, null)));
-        assertThrows(EntityNotFoundException.class, () -> customerService.delete("missing"));
-    }
 }

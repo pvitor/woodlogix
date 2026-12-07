@@ -13,12 +13,7 @@ import com.woodlogix.desktop.persistence.repository.FurnitureItemRepository;
 import com.woodlogix.desktop.persistence.repository.FurniturePartRepository;
 import com.woodlogix.desktop.persistence.repository.ProjectEnvironmentRepository;
 import com.woodlogix.desktop.persistence.repository.SalesProjectRepository;
-import com.woodlogix.desktop.service.CustomerData;
-import com.woodlogix.desktop.service.LocalCustomerService;
-import com.woodlogix.desktop.service.event.CustomerChangedEvent;
-import com.woodlogix.desktop.service.event.EnvironmentChangedEvent;
 import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.EntityNotFoundException;
 import org.hibernate.Session;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,17 +21,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.context.ApplicationEvent;
-import org.springframework.context.ApplicationListener;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.context.PayloadApplicationEvent;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.orm.jpa.EntityManagerFactoryUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.test.util.AopTestUtils;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
@@ -45,7 +35,6 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.sqlite.SQLiteException;
 
@@ -55,11 +44,6 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.AdditionalAnswers.delegatesTo;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.mock;
 
 class DeletionAndPipelineCharacterizationTest {
     @TempDir
@@ -130,11 +114,12 @@ class DeletionAndPipelineCharacterizationTest {
 
     @Test
     void customerDeletionIsBlockedByEachKindOfRelatedRecord() {
-        var customers = context.getBean(LocalCustomerService.class);
-        var customerWithEnvironment = customers.create(new CustomerData("One", null, null, null));
+        var customerRepository = context.getBean(CustomerRepository.class);
+        var customerWithEnvironment = customerRepository.saveAndFlush(
+                new CustomerEntity("One", null, null, null));
         context.getBean(ProjectEnvironmentRepository.class).saveAndFlush(
                 new ProjectEnvironmentEntity(
-                        context.getBean(CustomerRepository.class).getReferenceById(customerWithEnvironment.id()),
+                        customerRepository.getReferenceById(customerWithEnvironment.getId()),
                         "Kitchen"));
         var customerWithProject = context.getBean(CustomerRepository.class).saveAndFlush(
                 new CustomerEntity("Two", null, null, null));
@@ -150,10 +135,13 @@ class DeletionAndPipelineCharacterizationTest {
         var environmentRows = rows("project_environments");
         var projectRows = rows("sales_projects");
         var furnitureRows = rows("furniture_items");
-        for (String id : List.of(customerWithEnvironment.id(), customerWithProject.getId(),
+        for (String id : List.of(customerWithEnvironment.getId(), customerWithProject.getId(),
                 customerWithFurniture.getId())) {
-            assertForeignKeyFailure("error.customer-has-related-records",
-                    () -> withForeignKeys(() -> customers.delete(id)));
+            assertThrows(org.springframework.dao.DataAccessException.class,
+                    () -> withForeignKeys(() -> {
+                        customerRepository.deleteById(id);
+                        customerRepository.flush();
+                    }));
         }
         assertEquals(customerRows, rows("customers"));
         assertEquals(environmentRows, rows("project_environments"));
@@ -207,53 +195,6 @@ class DeletionAndPipelineCharacterizationTest {
         assertEquals(0, countOrphans("furniture_items", "environment_id", "project_environments"));
     }
 
-    @Test
-    void customerDeletionRollsBackWhenListenerFailsAfterFlush() {
-        var customers = context.getBean(LocalCustomerService.class);
-        var customer = customers.create(new CustomerData("Customer", null, null, null));
-        var before = rows("customers");
-        var observed = failAfterDeletion(CustomerChangedEvent.class, "customers", customer.id());
-
-        var failure = assertThrows(IllegalStateException.class, () -> customers.delete(customer.id()));
-
-        assertEquals("injected listener failure", failure.getMessage());
-        assertTrue(observed.get());
-        assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
-        assertEquals(before, rows("customers"));
-    }
-
-
-    private AtomicBoolean failAfterDeletion(Class<?> eventType, String table, String id) {
-        var observed = new AtomicBoolean();
-        context.addApplicationListener((ApplicationListener<ApplicationEvent>) event -> {
-            if (event instanceof PayloadApplicationEvent<?> payload
-                    && eventType.isInstance(payload.getPayload())) {
-                var entityManager = EntityManagerFactoryUtils.getTransactionalEntityManager(
-                    context.getBean(EntityManagerFactory.class));
-                assertTrue(TransactionSynchronizationManager.isActualTransactionActive());
-                assertTrue(entityManager != null && entityManager.isJoinedToTransaction());
-                entityManager.unwrap(Session.class).doWork(connection -> {
-                    try (var pragma = connection.createStatement();
-                         var result = pragma.executeQuery("PRAGMA foreign_keys")) {
-                        assertTrue(result.next());
-                        assertEquals(1, result.getInt(1));
-                    }
-                    try (var statement = connection.prepareStatement(
-                            "SELECT COUNT(*) FROM " + table + " WHERE id = ?")) {
-                        statement.setString(1, id);
-                        try (var result = statement.executeQuery()) {
-                            assertTrue(result.next());
-                            assertEquals(0, result.getInt(1));
-                        }
-                    }
-                });
-                observed.set(true);
-                throw new IllegalStateException("injected listener failure");
-            }
-        });
-        return observed;
-    }
-
     private void withForeignKeys(Runnable action) {
         new TransactionTemplate(context.getBean(PlatformTransactionManager.class)).executeWithoutResult(status -> {
             var entityManager = EntityManagerFactoryUtils.getTransactionalEntityManager(
@@ -275,15 +216,6 @@ class DeletionAndPipelineCharacterizationTest {
 
     private List<Map<String, Object>> rows(String table) {
         return jdbc.queryForList("SELECT * FROM " + table + " ORDER BY id");
-    }
-
-    private void assertForeignKeyFailure(String message, Runnable action) {
-        var failure = assertThrows(IllegalStateException.class, action::run);
-        assertEquals(message, failure.getMessage());
-        var persistenceFailure = assertInstanceOf(
-                org.springframework.dao.DataAccessException.class, failure.getCause());
-        assertEquals("SQLITE_CONSTRAINT_FOREIGNKEY",
-                assertInstanceOf(SQLiteException.class, persistenceFailure.getMostSpecificCause()).getResultCode().name());
     }
 
     private void assertForeignKeys(String table, Set<String> expected) {

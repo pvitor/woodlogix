@@ -1,8 +1,6 @@
 package com.woodlogix.desktop.persistence;
 
 import com.woodlogix.desktop.WoodLogixApplication;
-import com.woodlogix.desktop.service.CustomerData;
-import com.woodlogix.desktop.service.LocalCustomerService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.WebApplicationType;
@@ -28,9 +26,11 @@ class SqliteMigrationTest {
         Path database = temporaryDirectory.resolve("reopen.db");
         String customerId;
         try (var first = start(database)) {
-            customerId = first.getBean(LocalCustomerService.class)
-                    .create(new CustomerData("Customer", null, null, null)).id();
+            customerId = "customer-migration-test";
             var jdbc = new JdbcTemplate(first.getBean(DataSource.class));
+            jdbc.update(
+                    "INSERT INTO customers (id, created_at, full_name) VALUES (?, ?, ?)",
+                    customerId, "2026-11-04T21:40:06", "Customer");
             assertEquals(1, jdbc.queryForObject(
                     "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '1' AND success = 1",
                     Integer.class));
