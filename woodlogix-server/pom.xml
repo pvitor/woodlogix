@@ -92,6 +92,7 @@
                 <version>${spring-boot.version}</version>
                 <configuration>
                     <mainClass>com.woodlogix.server.WoodLogixServerApplication</mainClass>
+                    <classifier>exec</classifier>
                 </configuration>
                 <executions>
                     <execution>
