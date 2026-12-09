@@ -120,9 +120,9 @@ public final class LocalServerLifecycle implements AutoCloseable {
                         .timeout(Duration.ofSeconds(1))
                         .GET()
                         .build();
-                HttpResponse<Void> response = httpClient.send(
-                        request, HttpResponse.BodyHandlers.discarding());
-                if (response.statusCode() < 500) {
+                HttpResponse<String> response = httpClient.send(
+                        request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() == 200) {
                     return;
                 }
             } catch (ConnectException ignored) {

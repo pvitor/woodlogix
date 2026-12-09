@@ -112,6 +112,38 @@ class LocalServerLifecycleTest {
     }
 
     @Test
+    void restartsAfterCloseOnTheSameLifecycle() throws Exception {
+        int port = availablePort();
+        LocalServerLifecycle lifecycle = new LocalServerLifecycle(
+                properties(port, temporaryDirectory.resolve("restart.db")));
+
+        try {
+            lifecycle.start();
+
+            assertTrue(lifecycle.isRunning());
+            assertEquals(200, getCustomersStatus(port));
+
+            lifecycle.close();
+
+            assertFalse(lifecycle.isRunning());
+            try (Socket socket = new Socket()) {
+                socket.connect(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port),
+                        250);
+                throw new AssertionError("The Server port should be closed");
+            } catch (IOException ignored) {
+                // Expected after lifecycle shutdown.
+            }
+
+            lifecycle.start();
+
+            assertTrue(lifecycle.isRunning());
+            assertEquals(200, getCustomersStatus(port));
+        } finally {
+            lifecycle.close();
+        }
+    }
+
+    @Test
     void keepsServerDatabaseSeparatedFromLegacyDesktopDatabase() throws Exception {
         int port = availablePort();
         Path serverDatabase = temporaryDirectory.resolve("server").resolve("woodlogix-server.db");
@@ -178,6 +210,17 @@ class LocalServerLifecycleTest {
             socket.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0));
             return socket.getLocalPort();
         }
+    }
+
+    private int getCustomersStatus(int port) throws IOException, InterruptedException {
+        HttpResponse<String> response = HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(
+                                URI.create("http://127.0.0.1:" + port + "/api/v1/customers"))
+                        .timeout(Duration.ofSeconds(2))
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        return response.statusCode();
     }
 
 }
