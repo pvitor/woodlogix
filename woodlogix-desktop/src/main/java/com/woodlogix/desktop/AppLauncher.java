@@ -47,6 +47,11 @@ public class AppLauncher extends Application {
             startApplicationWindow(primaryStage);
         } catch (Exception failure) {
             LOGGER.error("WoodLogix window failed to load", failure);
+            try {
+                stop();
+            } catch (RuntimeException | Error cleanupFailure) {
+                failure.addSuppressed(cleanupFailure);
+            }
             throw failure;
         }
     }
@@ -86,14 +91,36 @@ public class AppLauncher extends Application {
 
     @Override
     public void stop() {
+        ConfigurableApplicationContext context = applicationContext;
+        LocalServerLifecycle lifecycle = serverLifecycle;
+        applicationContext = null;
+        serverLifecycle = null;
+
+        Throwable firstFailure = null;
         try {
-            if (applicationContext != null) {
-                applicationContext.close();
+            if (context != null) {
+                context.close();
             }
+        } catch (RuntimeException | Error failure) {
+            firstFailure = failure;
         } finally {
-            if (serverLifecycle != null) {
-                serverLifecycle.close();
+            if (lifecycle != null) {
+                try {
+                    lifecycle.close();
+                } catch (RuntimeException | Error failure) {
+                    if (firstFailure == null) {
+                        firstFailure = failure;
+                    } else {
+                        firstFailure.addSuppressed(failure);
+                    }
+                }
             }
+        }
+        if (firstFailure != null) {
+            if (firstFailure instanceof RuntimeException runtimeFailure) {
+                throw runtimeFailure;
+            }
+            throw (Error) firstFailure;
         }
     }
 
