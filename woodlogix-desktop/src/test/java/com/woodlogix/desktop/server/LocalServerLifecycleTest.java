@@ -1,5 +1,9 @@
 package com.woodlogix.desktop.server;
 
+import com.woodlogix.desktop.api.client.ApiHttpClient;
+import com.woodlogix.desktop.api.client.CustomerApiClient;
+import com.woodlogix.desktop.api.dto.CustomerRequest;
+import com.woodlogix.desktop.api.dto.CustomerResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,7 +20,12 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.time.Duration;
+import java.util.List;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -138,6 +147,73 @@ class LocalServerLifecycleTest {
 
             assertTrue(lifecycle.isRunning());
             assertEquals(200, getCustomersStatus(port));
+        } finally {
+            lifecycle.close();
+        }
+    }
+
+    @Test
+    void createsAndReadsCustomerThroughDesktopHttpAndTemporarySqlite() throws Exception {
+        int port = availablePort();
+        Path serverDatabase = temporaryDirectory.resolve("customer-integration.db");
+        LocalServerLifecycle lifecycle = new LocalServerLifecycle(
+                properties(port, serverDatabase));
+
+        try {
+            lifecycle.start();
+
+            ApiHttpClient httpClient = new ApiHttpClient(
+                    lifecycle.getBaseUri(),
+                    Duration.ofSeconds(1),
+                    Duration.ofSeconds(2));
+            CustomerApiClient customerClient = new CustomerApiClient(httpClient);
+
+            CustomerRequest request = new CustomerRequest(
+                    "Ana Integrated", "11999991111", "ana.integrated@example.test", "Street 1");
+            CustomerResponse created = customerClient.create(request);
+
+            assertTrue(created.id() != null && !created.id().isBlank());
+            assertEquals(request.fullName(), created.fullName());
+            assertEquals(request.phone(), created.phone());
+            assertEquals(request.email(), created.email());
+            assertEquals(request.address(), created.address());
+
+            List<CustomerResponse> customers = customerClient.findAll();
+            CustomerResponse persistedByHttp = customers.stream()
+                    .filter(customer -> created.id().equals(customer.id()))
+                    .findFirst()
+                    .orElseThrow();
+
+            assertEquals(created, persistedByHttp);
+
+            String databaseUrl = "jdbc:sqlite:"
+                    + serverDatabase.toAbsolutePath().normalize();
+            try (Connection connection = DriverManager.getConnection(databaseUrl);
+                 PreparedStatement statement = connection.prepareStatement(
+                         "SELECT id, full_name, phone, email, address "
+                                 + "FROM customers WHERE id = ?")) {
+                statement.setString(1, created.id());
+                try (ResultSet result = statement.executeQuery()) {
+                    assertTrue(result.next());
+                    assertEquals(created.id(), result.getString("id"));
+                    assertEquals(request.fullName(), result.getString("full_name"));
+                    assertEquals(request.phone(), result.getString("phone"));
+                    assertEquals(request.email(), result.getString("email"));
+                    assertEquals(request.address(), result.getString("address"));
+                    assertFalse(result.next());
+                }
+            }
+
+            lifecycle.close();
+
+            assertFalse(lifecycle.isRunning());
+            try (Socket socket = new Socket()) {
+                socket.connect(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port),
+                        250);
+                throw new AssertionError("The Server port should be closed");
+            } catch (IOException ignored) {
+                // Expected after lifecycle shutdown.
+            }
         } finally {
             lifecycle.close();
         }
