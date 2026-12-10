@@ -26,6 +26,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 import org.springframework.stereotype.Component;
 import javafx.util.Duration;
@@ -59,7 +60,10 @@ public class EnvironmentController implements Initializable {
     @FXML private Label statusLabel;
     @FXML private ComboBox<CustomerRow> customerComboBox;
     @FXML private FlowPane roomOptions;
+    @FXML private VBox roomsStep;
     @FXML private TextField customRoomField;
+    @FXML private VBox customRoomEntry;
+    @FXML private Button addCustomRoomButton;
     @FXML private Button saveButton;
     @FXML private Button cancelButton;
     @FXML private Label validationLabel;
@@ -110,13 +114,15 @@ public class EnvironmentController implements Initializable {
                 clearRoomSelection();
                 removeCustomRoomCheckBoxes();
                 customRoomField.clear();
-                saveButton.setText(text("environment.register-button"));
+                hideCustomRoomEntry();
+                saveButton.setText(text("environment.add-button"));
                 cancelButton.setVisible(false);
                 cancelButton.setManaged(false);
             }
             validate();
         });
         customRoomField.textProperty().addListener((observable, oldValue, newValue) -> validate());
+        addCustomRoomButton.setOnAction(event -> showCustomRoomEntry());
         typesColumn.setCellValueFactory(cell ->
                 new ReadOnlyObjectWrapper<>(cell.getValue().environmentTypes()));
         typesColumn.setCellFactory(column -> createEnvironmentTypesCell());
@@ -127,9 +133,10 @@ public class EnvironmentController implements Initializable {
         environmentTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         actionsColumn.setMinWidth(88.0);
         actionsColumn.setPrefWidth(100.0);
-        environmentTable.setFixedCellSize(38.0);
+        environmentTable.setFixedCellSize(74.0);
         updateEnvironmentTableHeight();
         initializeRoomTypes();
+        saveButton.setText(text("environment.add-button"));
         loadCustomers();
         loadEnvironments();
         validate();
@@ -179,6 +186,9 @@ public class EnvironmentController implements Initializable {
     private void initializeRoomTypes() {
         for (RoomType type : RoomType.values()) {
             CheckBox checkBox = new CheckBox(text(RoomTypeLabels.messageKey(type)));
+            checkBox.setAccessibleText(text(RoomTypeLabels.messageKey(type)));
+            checkBox.setFocusTraversable(true);
+            checkBox.getStyleClass().add("environment-room-option");
             checkBox.selectedProperty().addListener((observable, oldValue, newValue) -> validate());
             roomTypeCheckBoxes.put(type, checkBox);
             roomOptions.getChildren().add(checkBox);
@@ -235,8 +245,8 @@ public class EnvironmentController implements Initializable {
         int rowCount = environmentTable.getItems().size();
         double height = rowCount == 0
                 ? 180.0
-                : Math.max(74.0, 36.0 + rowCount * 38.0);
-        environmentTable.setPrefHeight(Math.min(360.0, height));
+                : Math.max(74.0, 36.0 + rowCount * 74.0);
+        environmentTable.setPrefHeight(height);
     }
 
     private void edit(EnvironmentCustomerRow customerEnvironments) {
@@ -251,6 +261,7 @@ public class EnvironmentController implements Initializable {
             }
             clearRoomSelection();
             removeCustomRoomCheckBoxes();
+            hideCustomRoomEntry();
             for (String roomType : customerEnvironments.environmentTypes()) {
                 RoomTypeLabels.find(roomType, messages).ifPresentOrElse(type ->
                                 roomTypeCheckBoxes.get(type).setSelected(true),
@@ -374,6 +385,13 @@ public class EnvironmentController implements Initializable {
 
     private void validate() {
         String message = "";
+        boolean hasCustomer = customerComboBox.getValue() != null;
+        roomsStep.setDisable(!hasCustomer);
+        roomsStep.getStyleClass().remove("environment-step-disabled");
+        if (!hasCustomer) {
+            roomsStep.getStyleClass().add("environment-step-disabled");
+        }
+        addCustomRoomButton.setDisable(!hasCustomer);
         if (customerComboBox.getValue() == null) {
             message = text("validation.environment-customer");
         } else if (editingCustomerId == null
@@ -398,9 +416,10 @@ public class EnvironmentController implements Initializable {
         clearRoomSelection();
         removeCustomRoomCheckBoxes();
         customRoomField.clear();
+        hideCustomRoomEntry();
         customerComboBox.getSelectionModel().clearSelection();
         customerComboBox.getEditor().clear();
-        saveButton.setText(text("environment.register-button"));
+        saveButton.setText(text("environment.add-button"));
         cancelButton.setVisible(false);
         cancelButton.setManaged(false);
         validate();
@@ -438,12 +457,29 @@ public class EnvironmentController implements Initializable {
     private void addCustomRoomCheckBox(String roomType, boolean selected) {
         CheckBox checkBox = customRoomCheckBoxes.computeIfAbsent(roomType, type -> {
             CheckBox customCheckBox = new CheckBox(type);
+            customCheckBox.setAccessibleText(type);
+            customCheckBox.setFocusTraversable(true);
+            customCheckBox.getStyleClass().add("environment-room-option");
             customCheckBox.selectedProperty().addListener(
                     (observable, oldValue, newValue) -> validate());
             roomOptions.getChildren().add(customCheckBox);
             return customCheckBox;
         });
         checkBox.setSelected(selected);
+    }
+
+    private void showCustomRoomEntry() {
+        if (customerComboBox.getValue() == null) {
+            return;
+        }
+        customRoomEntry.setVisible(true);
+        customRoomEntry.setManaged(true);
+        customRoomField.requestFocus();
+    }
+
+    private void hideCustomRoomEntry() {
+        customRoomEntry.setVisible(false);
+        customRoomEntry.setManaged(false);
     }
 
     private void removeCustomRoomCheckBoxes() {

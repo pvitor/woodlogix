@@ -8,15 +8,21 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.layout.VBox?>
 
+<ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED"
+            styleClass="environment-scroll"
+            xmlns="http://javafx.com/javafx/17"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.woodlogix.desktop.ui.environment.EnvironmentController">
+    <content>
 <VBox spacing="16.0" styleClass="tab-content environment-page"
       xmlns="http://javafx.com/javafx/17"
-      xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.woodlogix.desktop.ui.environment.EnvironmentController">
+      xmlns:fx="http://javafx.com/fxml/1">
     <padding>
         <Insets bottom="28.0" left="28.0" right="28.0" top="26.0"/>
     </padding>
@@ -24,49 +30,56 @@
         <Label text="%environment.section" styleClass="section-title"/>
         <Label text="%environment.subtitle" styleClass="subtitle"/>
     </VBox>
-    <VBox spacing="10.0" styleClass="form-card environment-form-panel">
-        <VBox spacing="4.0">
+    <VBox spacing="12.0" styleClass="form-card environment-form-panel">
+        <VBox spacing="3.0">
             <Label text="%environment.form-title" styleClass="card-title"/>
             <Label text="%environment.form-hint" styleClass="panel-hint" wrapText="true"/>
         </VBox>
-        <FlowPane hgap="12.0" vgap="10.0" styleClass="environment-form-row">
-            <VBox spacing="6.0" styleClass="environment-customer-group"
-                  prefWidth="320.0" minWidth="220.0" maxWidth="Infinity">
-                <Label text="%environment.customer-label" styleClass="field-label"/>
+
+        <VBox spacing="7.0" styleClass="environment-step environment-step-one">
+            <Label text="%environment.step1-title" styleClass="environment-step-title"/>
+            <Label text="%environment.step1-hint" styleClass="environment-step-hint"/>
+            <VBox spacing="5.0" styleClass="environment-customer-group">
                 <ComboBox fx:id="customerComboBox" editable="true"
-                          promptText="%environment.customer-search" maxWidth="Infinity">
+                          promptText="%environment.customer-search" maxWidth="420.0">
                     <buttonCell>
                         <ListCell/>
                     </buttonCell>
                 </ComboBox>
                 <Label text="%environment.customer-hint" styleClass="field-hint" wrapText="true"/>
             </VBox>
-            <VBox spacing="7.0" styleClass="environment-rooms-group"
-                  prefWidth="420.0" minWidth="280.0" maxWidth="Infinity">
-                <VBox spacing="3.0">
-                    <Label text="%environment.type" styleClass="field-label"/>
-                    <Label text="%environment.rooms-hint" styleClass="field-hint" wrapText="true"/>
-                </VBox>
-                <FlowPane fx:id="roomOptions" hgap="10.0" vgap="7.0"
-                          styleClass="environment-room-options"/>
+        </VBox>
+
+        <VBox fx:id="roomsStep" spacing="8.0"
+              styleClass="environment-step environment-step-disabled">
+            <Label text="%environment.step2-title" styleClass="environment-step-title"/>
+            <Label text="%environment.step2-hint" styleClass="environment-step-hint"/>
+            <FlowPane fx:id="roomOptions" hgap="10.0" vgap="8.0"
+                      styleClass="environment-room-options"/>
+            <Button fx:id="addCustomRoomButton" text="%environment.add-other-room"
+                    styleClass="environment-add-room-button"/>
+            <VBox fx:id="customRoomEntry" spacing="5.0"
+                  styleClass="environment-custom-room-entry"
+                  visible="false" managed="false">
+                <Label text="%environment.custom-room-label" styleClass="field-label"/>
                 <TextField fx:id="customRoomField" promptText="%environment.custom-room"
-                           maxWidth="Infinity"/>
+                           maxWidth="420.0"/>
             </VBox>
-            <VBox spacing="5.0" styleClass="environment-explanation"
-                  prefWidth="230.0" minWidth="210.0" maxWidth="260.0">
-                <Label text="%environment.why-title" styleClass="environment-explanation-title"/>
-                <Label text="%environment.why-copy" styleClass="environment-explanation-copy"
-                       wrapText="true"/>
-            </VBox>
-        </FlowPane>
-        <Label fx:id="validationLabel" styleClass="validation-error"
-               wrapText="true" visible="false" managed="false"/>
-        <HBox spacing="8.0" alignment="CENTER_RIGHT" styleClass="form-actions">
-            <Button fx:id="cancelButton" text="%action.cancel" onAction="#cancelEdit"
-                    styleClass="secondary-button" visible="false" managed="false"/>
-            <Button fx:id="saveButton" text="%environment.register-button"
-                    onAction="#saveEnvironment" styleClass="primary-button"/>
-        </HBox>
+        </VBox>
+
+        <VBox spacing="8.0" styleClass="environment-step environment-step-three">
+            <Label text="%environment.step3-title" styleClass="environment-step-title"/>
+            <Label fx:id="validationLabel" styleClass="validation-error"
+                   wrapText="true" visible="false" managed="false"/>
+            <HBox spacing="8.0" alignment="CENTER_RIGHT" styleClass="form-actions">
+                <Button fx:id="cancelButton" text="%action.cancel" onAction="#cancelEdit"
+                        styleClass="secondary-button" visible="false" managed="false"/>
+                <Button fx:id="saveButton" text="%environment.add-button"
+                        onAction="#saveEnvironment" styleClass="primary-button"/>
+            </HBox>
+            <Label fx:id="statusLabel" text="%status.loading"
+                   styleClass="status-label" wrapText="true"/>
+        </VBox>
     </VBox>
     <VBox spacing="8.0" styleClass="table-card environment-list-panel">
         <VBox spacing="4.0">
@@ -86,5 +99,6 @@
             </columns>
         </TableView>
     </VBox>
-    <Label fx:id="statusLabel" text="%status.loading" styleClass="status-label"/>
 </VBox>
+    </content>
+</ScrollPane>

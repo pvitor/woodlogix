@@ -557,71 +557,90 @@
 }
 
 /* Environment management */
-.environment-page .environment-customer-group {
-    -fx-min-width: 220px;
-    -fx-pref-width: 320px;
+.environment-scroll,
+.environment-scroll > .viewport {
+    -fx-background-color: #F4F5F2;
 }
 
-.environment-page .environment-customer-group .combo-box {
-    -fx-min-height: 38px;
-}
-
-.environment-page .environment-rooms-group {
-    -fx-padding: 9px 10px;
+.environment-page .environment-step {
+    -fx-padding: 12px;
     -fx-background-color: #F7F9F7;
-    -fx-background-radius: 6px;
+    -fx-background-radius: 8px;
     -fx-border-color: #E5EAE6;
-    -fx-border-radius: 6px;
-    -fx-min-width: 280px;
-    -fx-pref-width: 420px;
+    -fx-border-radius: 8px;
 }
 
-.environment-page .environment-room-options {
-    -fx-padding: 2px 0;
+.environment-page .environment-step-one {
+    -fx-border-color: #C8D9CC;
 }
 
-.environment-page .environment-room-options .check-box {
-    -fx-padding: 4px 8px 4px 4px;
-    -fx-background-color: #FFFFFF;
-    -fx-background-radius: 4px;
-    -fx-border-color: #E1E7E2;
-    -fx-border-radius: 4px;
-}
-
-.environment-page .environment-room-options .check-box:selected {
-    -fx-text-fill: #21664F;
-}
-
-.environment-page .environment-form-row {
-    -fx-alignment: TOP_LEFT;
-}
-
-.environment-page .environment-explanation {
-    -fx-padding: 10px;
-    -fx-background-color: #F7F9F7;
-    -fx-background-radius: 6px;
-    -fx-border-color: #E5EAE6;
-    -fx-border-radius: 6px;
-}
-
-.environment-page .environment-explanation-title {
-    -fx-text-fill: #21664F;
-    -fx-font-size: 12px;
+.environment-page .environment-step-title {
+    -fx-text-fill: #172D27;
+    -fx-font-size: 13px;
     -fx-font-weight: bold;
 }
 
-.environment-page .environment-explanation-copy {
+.environment-page .environment-step-hint {
     -fx-text-fill: #526159;
     -fx-font-size: 11px;
 }
 
-.environment-page .environment-form-panel .validation-error {
-    -fx-padding: 6px 9px;
+.environment-page .environment-step-disabled {
+    -fx-opacity: 0.58;
+}
+
+.environment-page .environment-customer-group .combo-box {
+    -fx-min-height: 42px;
+    -fx-min-width: 260px;
+}
+
+.environment-page .environment-room-options .environment-room-option {
+    -fx-min-width: 150px;
+    -fx-pref-height: 56px;
+    -fx-padding: 10px 12px;
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 7px;
+    -fx-border-color: #E5EAE6;
+    -fx-border-radius: 7px;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.environment-page .environment-room-options .environment-room-option:selected {
+    -fx-background-color: #E8F1EC;
+    -fx-border-color: #26745B;
+    -fx-text-fill: #21664F;
+    -fx-font-weight: bold;
+}
+
+.environment-page .environment-add-room-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #21664F;
+    -fx-border-color: transparent;
+    -fx-padding: 6px 0;
+    -fx-font-weight: bold;
+}
+
+.environment-page .environment-step-three .primary-button {
+    -fx-min-height: 42px;
+    -fx-min-width: 170px;
 }
 
 .environment-page .environment-list-panel .table-view {
     -fx-min-height: 74px;
-    -fx-max-height: 360px;
+}
+
+.environment-page .environment-list-panel .column-header-background {
+    -fx-max-height: 0;
+    -fx-pref-height: 0;
+}
+
+.environment-page .environment-list-panel .table-row-cell {
+    -fx-cell-size: 74px;
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E5EAE6;
+    -fx-border-radius: 7px;
+    -fx-background-radius: 7px;
+    -fx-background-insets: 4px 2px;
 }
 
 /* Supply catalog */

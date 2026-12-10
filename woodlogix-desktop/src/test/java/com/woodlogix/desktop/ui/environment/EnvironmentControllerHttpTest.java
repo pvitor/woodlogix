@@ -14,6 +14,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -144,17 +145,41 @@ class EnvironmentControllerHttpTest {
             assertEquals("Select a customer.", validation(controller).getText());
             assertTrue(validation(controller).isVisible());
             assertTrue(saveButton(controller).isDisabled());
+            assertTrue(roomsStep(controller).isDisabled());
+            assertTrue(addCustomRoomButton(controller).isDisabled());
 
             combo(controller).getSelectionModel().select(CUSTOMER);
             assertEquals("Select at least one room.",
                     validation(controller).getText());
             assertTrue(validation(controller).isVisible());
             assertTrue(saveButton(controller).isDisabled());
+            assertTrue(!roomsStep(controller).isDisabled());
+            assertTrue(!addCustomRoomButton(controller).isDisabled());
 
             checkboxes(controller).get(RoomType.KITCHEN).setSelected(true);
             assertEquals("", validation(controller).getText());
             assertTrue(!validation(controller).isVisible());
             assertTrue(!saveButton(controller).isDisabled());
+            return null;
+        });
+    }
+
+    @Test
+    void customRoomActionShowsAndHidesTheTextField() throws Exception {
+        EnvironmentController controller = loadController(
+                mock(CustomerService.class), mock(RemoteEnvironmentService.class));
+
+        fx(() -> {
+            combo(controller).getSelectionModel().select(CUSTOMER);
+            assertTrue(!customRoomEntry(controller).isVisible());
+
+            ReflectionTestUtils.invokeMethod(controller, "showCustomRoomEntry");
+            assertTrue(customRoomEntry(controller).isVisible());
+            assertTrue(customRoomEntry(controller).isManaged());
+
+            ReflectionTestUtils.invokeMethod(controller, "hideCustomRoomEntry");
+            assertTrue(!customRoomEntry(controller).isVisible());
+            assertTrue(!customRoomEntry(controller).isManaged());
             return null;
         });
     }
@@ -205,7 +230,7 @@ class EnvironmentControllerHttpTest {
                     new EnvironmentCustomerRow(
                             "server-customer-3", "Marie Curie", List.of("Studio"))));
             ReflectionTestUtils.invokeMethod(controller, "updateEnvironmentTableHeight");
-            assertEquals(150.0, environmentTable.getPrefHeight());
+            assertEquals(258.0, environmentTable.getPrefHeight());
 
             environmentTable.getItems().addAll(List.of(
                     new EnvironmentCustomerRow("4", "Customer 4", List.of("Room")),
@@ -218,7 +243,7 @@ class EnvironmentControllerHttpTest {
                     new EnvironmentCustomerRow("11", "Customer 11", List.of("Room")),
                     new EnvironmentCustomerRow("12", "Customer 12", List.of("Room"))));
             ReflectionTestUtils.invokeMethod(controller, "updateEnvironmentTableHeight");
-            assertEquals(360.0, environmentTable.getPrefHeight());
+            assertEquals(924.0, environmentTable.getPrefHeight());
             return null;
         });
     }
@@ -294,6 +319,18 @@ class EnvironmentControllerHttpTest {
 
     private static Button saveButton(EnvironmentController controller) {
         return (Button) ReflectionTestUtils.getField(controller, "saveButton");
+    }
+
+    private static VBox roomsStep(EnvironmentController controller) {
+        return (VBox) ReflectionTestUtils.getField(controller, "roomsStep");
+    }
+
+    private static Button addCustomRoomButton(EnvironmentController controller) {
+        return (Button) ReflectionTestUtils.getField(controller, "addCustomRoomButton");
+    }
+
+    private static VBox customRoomEntry(EnvironmentController controller) {
+        return (VBox) ReflectionTestUtils.getField(controller, "customRoomEntry");
     }
 
     private static <T> T fx(Callable<T> action) throws Exception {
