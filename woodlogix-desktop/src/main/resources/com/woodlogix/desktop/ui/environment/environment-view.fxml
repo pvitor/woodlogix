@@ -24,31 +24,37 @@
         <Label text="%environment.section" styleClass="section-title"/>
         <Label text="%environment.subtitle" styleClass="subtitle"/>
     </VBox>
-    <VBox spacing="14.0" styleClass="form-card environment-form-panel">
+    <VBox spacing="10.0" styleClass="form-card environment-form-panel">
         <VBox spacing="4.0">
             <Label text="%environment.form-title" styleClass="card-title"/>
             <Label text="%environment.form-hint" styleClass="panel-hint" wrapText="true"/>
         </VBox>
-        <VBox spacing="6.0" styleClass="environment-customer-group">
-            <Label text="%environment.customer-label" styleClass="field-label"/>
-            <ComboBox fx:id="customerComboBox" editable="true"
-                      promptText="%environment.customer-search" maxWidth="Infinity">
-                <buttonCell>
-                    <ListCell/>
-                </buttonCell>
-            </ComboBox>
-            <Label text="%environment.customer-hint" styleClass="field-hint" wrapText="true"/>
-        </VBox>
-        <VBox spacing="9.0" styleClass="environment-rooms-group">
-            <VBox spacing="4.0">
-                <Label text="%environment.type" styleClass="field-label"/>
-                <Label text="%environment.rooms-hint" styleClass="field-hint" wrapText="true"/>
+        <HBox spacing="12.0" styleClass="environment-form-row">
+            <VBox spacing="6.0" styleClass="environment-customer-group"
+                  HBox.hgrow="ALWAYS">
+                <Label text="%environment.customer-label" styleClass="field-label"/>
+                <ComboBox fx:id="customerComboBox" editable="true"
+                          promptText="%environment.customer-search" maxWidth="Infinity">
+                    <buttonCell>
+                        <ListCell/>
+                    </buttonCell>
+                </ComboBox>
+                <Label text="%environment.customer-hint" styleClass="field-hint" wrapText="true"/>
             </VBox>
-            <FlowPane fx:id="roomOptions" hgap="14.0" vgap="10.0"
-                      styleClass="environment-room-options"/>
-            <TextField fx:id="customRoomField" promptText="%environment.custom-room"
-                       maxWidth="420.0"/>
-        </VBox>
+            <VBox spacing="7.0" styleClass="environment-rooms-group"
+                  HBox.hgrow="ALWAYS">
+                <VBox spacing="3.0">
+                    <Label text="%environment.type" styleClass="field-label"/>
+                    <Label text="%environment.rooms-hint" styleClass="field-hint" wrapText="true"/>
+                </VBox>
+                <FlowPane fx:id="roomOptions" hgap="10.0" vgap="7.0"
+                          styleClass="environment-room-options"/>
+                <TextField fx:id="customRoomField" promptText="%environment.custom-room"
+                           maxWidth="Infinity"/>
+            </VBox>
+        </HBox>
+        <Label fx:id="validationLabel" styleClass="validation-error"
+               wrapText="true" visible="false" managed="false"/>
         <HBox spacing="8.0" alignment="CENTER_RIGHT" styleClass="form-actions">
             <Button fx:id="cancelButton" text="%action.cancel" onAction="#cancelEdit"
                     styleClass="secondary-button" visible="false" managed="false"/>
@@ -56,14 +62,12 @@
                     onAction="#saveEnvironment" styleClass="primary-button"/>
         </HBox>
     </VBox>
-    <Label fx:id="validationLabel" styleClass="validation-error"
-           wrapText="true" visible="false" managed="false"/>
-    <VBox spacing="10.0" styleClass="table-card environment-list-panel" VBox.vgrow="ALWAYS">
+    <VBox spacing="8.0" styleClass="table-card environment-list-panel">
         <VBox spacing="4.0">
             <Label text="%environment.list-title" styleClass="card-title"/>
             <Label text="%environment.list-hint" styleClass="panel-hint" wrapText="true"/>
         </VBox>
-        <TableView fx:id="environmentTable" VBox.vgrow="ALWAYS">
+        <TableView fx:id="environmentTable">
             <placeholder>
                 <Label text="%environment.empty" styleClass="empty-state" wrapText="true"/>
             </placeholder>

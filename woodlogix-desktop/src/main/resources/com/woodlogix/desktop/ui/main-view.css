@@ -38,7 +38,7 @@
 
 .brand-title {
     -fx-text-fill: #FFFFFF;
-    -fx-font-size: 21px;
+    -fx-font-size: 20px;
     -fx-font-weight: bold;
 }
 
@@ -558,7 +558,8 @@
 
 /* Environment management */
 .environment-page .environment-customer-group {
-    -fx-max-width: 520px;
+    -fx-min-width: 260px;
+    -fx-pref-width: 38%;
 }
 
 .environment-page .environment-customer-group .combo-box {
@@ -566,11 +567,12 @@
 }
 
 .environment-page .environment-rooms-group {
-    -fx-padding: 12px;
+    -fx-padding: 9px 10px;
     -fx-background-color: #F7F9F7;
     -fx-background-radius: 6px;
     -fx-border-color: #E5EAE6;
     -fx-border-radius: 6px;
+    -fx-min-width: 360px;
 }
 
 .environment-page .environment-room-options {
@@ -587,6 +589,19 @@
 
 .environment-page .environment-room-options .check-box:selected {
     -fx-text-fill: #21664F;
+}
+
+.environment-page .environment-form-row {
+    -fx-alignment: TOP_LEFT;
+}
+
+.environment-page .environment-form-panel .validation-error {
+    -fx-padding: 6px 9px;
+}
+
+.environment-page .environment-list-panel .table-view {
+    -fx-min-height: 74px;
+    -fx-max-height: 360px;
 }
 
 /* Supply catalog */

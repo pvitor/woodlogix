@@ -127,6 +127,8 @@ public class EnvironmentController implements Initializable {
         environmentTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         actionsColumn.setMinWidth(88.0);
         actionsColumn.setPrefWidth(100.0);
+        environmentTable.setFixedCellSize(38.0);
+        updateEnvironmentTableHeight();
         initializeRoomTypes();
         loadCustomers();
         loadEnvironments();
@@ -224,8 +226,17 @@ public class EnvironmentController implements Initializable {
                             customerEnvironments.stream().map(EnvironmentRow::type).toList()))
                     .toList();
             environmentTable.setItems(FXCollections.observableArrayList(rows));
+            updateEnvironmentTableHeight();
             statusLabel.setText(text("status.synced"));
         }, message -> statusLabel.setText(message));
+    }
+
+    private void updateEnvironmentTableHeight() {
+        int rowCount = environmentTable.getItems().size();
+        double height = rowCount == 0
+                ? 180.0
+                : Math.max(74.0, 36.0 + rowCount * 38.0);
+        environmentTable.setPrefHeight(Math.min(360.0, height));
     }
 
     private void edit(EnvironmentCustomerRow customerEnvironments) {

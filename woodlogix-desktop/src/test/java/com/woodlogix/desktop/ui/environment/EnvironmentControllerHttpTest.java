@@ -141,6 +141,44 @@ class EnvironmentControllerHttpTest {
     }
 
     @Test
+    void tableHeightFollowsRecordCountWithoutGrowingForEmptyOrFewRows() throws Exception {
+        CustomerService customers = mock(CustomerService.class);
+        RemoteEnvironmentService environments = mock(RemoteEnvironmentService.class);
+        when(customers.findByName("")).thenReturn(List.of(CUSTOMER));
+        when(environments.findAll()).thenReturn(List.of(ENVIRONMENT));
+        EnvironmentController controller = loadController(customers, environments);
+
+        fx(() -> {
+            TableView<EnvironmentCustomerRow> environmentTable = table(controller);
+            assertTrue(environmentTable.getPrefHeight() <= 360.0);
+
+            environmentTable.setItems(javafx.collections.FXCollections.observableArrayList(
+                    new EnvironmentCustomerRow(
+                            "server-customer", "Ada Lovelace", List.of("Kitchen")),
+                    new EnvironmentCustomerRow(
+                            "server-customer-2", "Grace Hopper", List.of("Office")),
+                    new EnvironmentCustomerRow(
+                            "server-customer-3", "Marie Curie", List.of("Studio"))));
+            ReflectionTestUtils.invokeMethod(controller, "updateEnvironmentTableHeight");
+            assertEquals(150.0, environmentTable.getPrefHeight());
+
+            environmentTable.getItems().addAll(List.of(
+                    new EnvironmentCustomerRow("4", "Customer 4", List.of("Room")),
+                    new EnvironmentCustomerRow("5", "Customer 5", List.of("Room")),
+                    new EnvironmentCustomerRow("6", "Customer 6", List.of("Room")),
+                    new EnvironmentCustomerRow("7", "Customer 7", List.of("Room")),
+                    new EnvironmentCustomerRow("8", "Customer 8", List.of("Room")),
+                    new EnvironmentCustomerRow("9", "Customer 9", List.of("Room")),
+                    new EnvironmentCustomerRow("10", "Customer 10", List.of("Room")),
+                    new EnvironmentCustomerRow("11", "Customer 11", List.of("Room")),
+                    new EnvironmentCustomerRow("12", "Customer 12", List.of("Room"))));
+            ReflectionTestUtils.invokeMethod(controller, "updateEnvironmentTableHeight");
+            assertEquals(360.0, environmentTable.getPrefHeight());
+            return null;
+        });
+    }
+
+    @Test
     void preservesVisibleRowsWhenRemoteCreationFails() throws Exception {
         CustomerService customers = mock(CustomerService.class);
         RemoteEnvironmentService environments = mock(RemoteEnvironmentService.class);
