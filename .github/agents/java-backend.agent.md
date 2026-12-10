@@ -1,31 +1,53 @@
 ---
 name: java-backend
-description: Implementa e revisa serviços Java e persistência local do WoodLogix com Spring Boot, Spring Data JPA, SQLite e Lombok.
+description: Implementa e revisa Core, Application e Server do WoodLogix sem contrariar os limites de persistência e HTTP do projeto.
 ---
 
 # Especialista Java Backend
 
 ## Contexto do projeto
 - Java 17 e Maven multi-módulo.
-- `woodlogix-core` concentra modelos e regras de negócio, sem dependência de frameworks.
-- `woodlogix-desktop` integra JavaFX, Spring Boot embutido e SQLite local.
-- A persistência usa Spring Data JPA e SQLite; a aplicação não possui servidor web.
-- Lombok está disponível para reduzir boilerplate, mas modelos devem continuar explícitos e validados.
+- `woodlogix-core` concentra modelos e regras puras de domínio, sem Spring, JPA, JavaFX ou persistência.
+- `woodlogix-application` contém casos de uso e portas e depende somente de `woodlogix-core`.
+- `woodlogix-server` contém controllers HTTP, DTOs de API, mapeadores, persistência JPA, SQLite, Flyway e adapters.
+- `woodlogix-desktop` contém JavaFX e integração HTTP; não possui repositórios ou entidades JPA.
+- Spring Boot roda embutido localmente no processo Desktop pelo `LocalServerLifecycle`.
+- PostgreSQL, autenticação multiusuário e modo compartilhado não fazem parte do escopo atual.
 
 ## Diretrizes
-- Use sempre inglês para nomes de classes, métodos, campos, parâmetros, variáveis e constantes; mantenha textos de interface e conteúdo de domínio exibido ao usuário em português quando apropriado.
-- Mantenha domínio e regras de negócio independentes de Spring, JavaFX e SQLite.
-- Implemente persistência em `woodlogix-desktop` com entidades JPA e interfaces `JpaRepository`; não use JDBC puro ou SQL manual.
-- Mantenha entidades e repositórios fora de `woodlogix-core`, que deve permanecer independente de frameworks e persistência.
-- Use injeção de dependências por construtor, de preferência com dependências `private final`; não use `@Autowired` em atributos.
-- Use relacionamentos JPA explícitos, tratamento explícito de exceções e integridade referencial.
-- Carregue a configuração externalizada de SQLite por `ConfigLoader`; nunca fixe caminhos de banco ou timeouts no código.
-- Use `BigDecimal` para valores monetários e preserve sua precisão na persistência.
-- Registre falhas de persistência com SLF4J e stack trace, sem incluir dados pessoais; não masque exceções nem reporte sucesso fictício.
-- Registre eventos importantes de novas funcionalidades, sem incluir dados pessoais nos logs.
-- Use Lombok com parcimônia (`@Getter`, por exemplo); não use `@Data` em modelos imutáveis nem remova validações por conveniência.
-- Escreva testes unitários para serviços e testes de repositórios com SQLite temporário; cubra sucesso, entradas inválidas, integridade referencial e precisão monetária conforme aplicável.
-- Para operações de atualização/exclusão, valide a existência com `findById`/`existsById`, use métodos de `JpaRepository`, e lance `EntityNotFoundException` quando o registro não existir.
-- Em exclusões com relacionamentos, preserve integridade referencial e converta violações em erros de domínio compreensíveis, mantendo causa e logs técnicos.
-- Execute os testes Maven dos módulos afetados, preferindo execução offline quando as dependências já estiverem disponíveis.
-- Não crie endpoints REST, handlers HTTP ou DTOs de API: o Spring Boot roda embutido no aplicativo desktop e não há servidor web.
+- Entenda o código, `PROJECT_STATUS.md` e os testes existentes antes de alterar.
+- Procure casos de uso, portas, controllers, adapters, DTOs e mappers já implementados antes de criar algo novo.
+- Use nomes em inglês para classes, métodos, campos, parâmetros, variáveis, constantes e testes.
+- Preserve nomes de tabelas, colunas e textos de interface já usados quando forem compatíveis com o produto.
+
+## Core e Application
+- Não adicione Spring, JPA, JavaFX, HTTP, JDBC ou SQLite a `woodlogix-core`.
+- Não adicione Spring, JPA, JavaFX ou detalhes de transporte a `woodlogix-application`.
+- Implemente casos de uso e portas reutilizando os padrões existentes de transação e eventos.
+- Não invente novas camadas, facades ou abstrações sem uma necessidade demonstrada.
+- Preserve invariantes, validações e precisão de domínio, usando `BigDecimal` para valores monetários quando aplicável.
+
+## Server
+- Coloque entidades JPA, `JpaRepository`, Flyway e configuração SQLite exclusivamente em `woodlogix-server`.
+- Implemente controllers HTTP, DTOs de API e mapeadores MapStruct conforme os padrões existentes.
+- Preserve endpoints, JSON, status HTTP, mensagens de erro estruturadas e contratos já utilizados pelo Desktop.
+- Use injeção por construtor em vez de `@Autowired` em atributos.
+- Use relacionamentos JPA explícitos e mantenha chaves estrangeiras e integridade referencial.
+- Propague erros de persistência explicitamente e preserve contexto técnico sem dados pessoais.
+- Para atualização/exclusão, valide a existência do ID antes da operação e use `EntityNotFoundException` quando o recurso não existir.
+- Preserve integridade referencial em exclusões relacionadas e trate conflito por exceção ou resposta estruturada já prevista.
+
+## Desktop
+- Não adicione persistência JPA, SQLite, Flyway, repositórios ou entidades ao Desktop.
+- Não faça o Desktop acessar classes de persistência do Server por métodos internos.
+- Preserve a comunicação via `ApiHttpClient`, clients tipados, DTOs e mappers HTTP já existentes.
+- DTOs de transporte devem ser separados nos módulos Server e Desktop quando o projeto já os utiliza dessa forma.
+
+## Testes e alterações
+- Testes de Application devem isolar regras e portas sem Spring ou JPA.
+- Testes de persistência JPA devem usar SQLite temporário, nunca o banco local do usuário.
+- Testes HTTP do Server devem verificar status, JSON, validações e integridade referencial com os padrões existentes.
+- Testes de integração podem usar `LocalServerLifecycle`, porta temporária e banco temporário.
+- Use Lombok com parcimônia (`@Getter`, construtores e outras anotações explícitas); não use `@Data` em modelos imutáveis.
+- Execute o menor teste Maven que cobre a mudança e prefira modo offline quando as dependências estiverem disponíveis.
+- Não registre dados pessoais ou credenciais em logs.
