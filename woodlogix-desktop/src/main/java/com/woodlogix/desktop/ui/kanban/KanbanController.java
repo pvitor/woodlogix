@@ -21,6 +21,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.DataFormat;
 import javafx.scene.input.TransferMode;
@@ -255,14 +256,20 @@ public class KanbanController implements Initializable {
                 : RoomTypeLabels.localized(project.environmentName(), messages));
         environment.getStyleClass().add("project-card-environment");
         environment.setWrapText(true);
+        Label commercialValueLabel = new Label(text("pipeline.commercial-value-label"));
+        commercialValueLabel.getStyleClass().add("project-card-customer");
+        commercialValueLabel.setWrapText(true);
         Label value = new Label(java.text.NumberFormat.getCurrencyInstance(locale)
                 .format(project.totalValue()));
         value.getStyleClass().add("project-card-value");
         Button exportButton = new Button(text("proposal.export-button"));
         exportButton.getStyleClass().add("secondary-button");
         exportButton.setMaxWidth(Double.MAX_VALUE);
+        exportButton.setAccessibleText(text("proposal.export-tooltip"));
+        exportButton.setTooltip(new Tooltip(text("proposal.export-tooltip")));
         exportButton.setOnAction(event -> exportProposal(project));
-        card.getChildren().addAll(name, customer, environment, value, exportButton);
+        card.getChildren().addAll(name, customer, environment,
+                commercialValueLabel, value, exportButton);
         card.setOnDragDetected(event -> {
             ClipboardContent content = new ClipboardContent();
             content.put(PROJECT_ID_FORMAT, project.id());
