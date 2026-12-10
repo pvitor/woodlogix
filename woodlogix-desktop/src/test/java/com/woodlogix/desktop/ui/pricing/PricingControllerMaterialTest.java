@@ -313,6 +313,21 @@ class PricingControllerMaterialTest {
         });
     }
 
+    @Test
+    void actionColumnShowsOnlyEditForPersistedAndRemoveForStandalonePieces() throws Exception {
+        fx(() -> {
+            PricingWorkpiece persisted = new PricingWorkpiece(
+                    "piece-1", "Persisted panel", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false);
+            PricingWorkpiece standalone = new PricingWorkpiece(
+                    null, "Standalone panel", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false);
+            assertFalse(PricingController.isRemovableWorkpiece(persisted));
+            assertTrue(PricingController.isRemovableWorkpiece(standalone));
+            return null;
+        });
+    }
+
     private void fillForm() {
         field("nameField").setText("Panel");
         field("lengthField").setText("100");
