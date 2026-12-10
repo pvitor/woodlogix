@@ -2,39 +2,53 @@
 
 ## Arquitetura do projeto
 - Use Java 17 e respeite a estrutura multi-módulo Maven.
-- `woodlogix-core` contém modelos e regras de negócio, sem dependência de Spring, JavaFX ou persistência.
-- `woodlogix-desktop` integra JavaFX com Spring Boot embutido, Spring Data JPA e SQLite local.
+- `woodlogix-core` contém modelos e regras de domínio puras, sem dependência de Spring, JPA, JavaFX ou persistência.
+- `woodlogix-application` contém casos de uso e portas e depende somente de `woodlogix-core`.
+- `woodlogix-server` é o proprietário exclusivo da persistência JPA, SQLite e Flyway, além de DTOs, mapeadores, adapters e controllers HTTP.
+- `woodlogix-desktop` é a aplicação JavaFX. Ela não possui JPA, repositórios, entidades persistentes, SQLite ou Flyway próprios e consome o Server por HTTP.
 - `WoodLogixDesktopLauncher` é o ponto de entrada Java com `main`; `AppLauncher` controla o ciclo de vida JavaFX.
-- Use Spring Boot 3.x compatível com Java 17 e Lombok conforme já configurados no Maven.
-- Não crie um servidor web: o contexto Spring roda dentro do processo desktop e deve ser encerrado junto com a aplicação.
-- Preserve responsabilidades claras: controladores JavaFX coordenam a interface, serviços aplicam casos de uso e DAOs cuidam da persistência.
+- `LocalServerLifecycle` inicia o Server Spring embutido em loopback na mesma JVM do Desktop e encerra o Server junto com o Desktop.
+- Use Spring Boot 3.5.16, JavaFX 17, Lombok e as versões já configuradas nos POMs.
+- Preserve os limites entre módulos e não mova persistência ou regras de domínio entre módulos para contornar uma dependência.
 
-## Persistência local
-- Use SQLite offline com Spring Data JPA e interfaces `JpaRepository`; não implemente DAOs com JDBC nem SQL manual.
-- Mantenha as entidades persistentes e repositórios em `woodlogix-desktop`; não acople JPA ao `woodlogix-core`.
-- Configure a conexão e o dialeto em propriedades externalizadas; carregue a configuração com `ConfigLoader` e permita substituir o caminho do banco por configuração externa ou variável de ambiente.
-- Preserve chaves estrangeiras, integridade referencial e precisão monetária (`BigDecimal`).
-- Propague/trate erros de persistência explicitamente; não esconda falhas nem retorne sucesso fictício.
-- Em atualizações e exclusões, valide a existência do ID antes da operação e use `EntityNotFoundException` para registros inexistentes; preserve integridade referencial em exclusões relacionadas.
-- Registre falhas com SLF4J contendo contexto e stack trace, sem dados pessoais; mantenha logs de diagnóstico no console e em arquivo configurável.
-- Registre eventos relevantes de novas funcionalidades sem incluir nomes, telefones, e-mails, endereços ou outros dados pessoais nos logs.
-- Mensagens de erro apresentadas na UI devem ser amigáveis e localizadas; disponibilize detalhes técnicos selecionáveis para diagnóstico, sem expor exceções brutas ao usuário como mensagem principal.
-- Não realize I/O ou consultas ao banco na JavaFX Application Thread; use `Task`/`Service` para trabalho demorado e atualize a UI na thread JavaFX.
+## Fronteiras e responsabilidades
+- Controllers JavaFX coordenam apresentação e eventos.
+- Serviços e clientes HTTP do Desktop implementam a integração com o Server.
+- Controllers HTTP, DTOs, mapeadores e adapters pertencem ao Server.
+- Casos de uso pertencem a `woodlogix-application`; persistência e composição técnica pertencem a `woodlogix-server`.
+- DTOs do Desktop e do Server são contratos separados e devem preservar os padrões de JSON já existentes.
+- Não use SQL manual, JDBC direto ou repositórios JPA no Desktop.
+- Não introduza PostgreSQL, autenticação multiusuário, modo compartilhado ou sincronização: não fazem parte do escopo atual.
+
+## Como trabalhar
+- Entenda o código existente, `PROJECT_STATUS.md` e os testes relacionados antes de propor mudanças.
+- Procure helpers, serviços, mappers, DTOs e padrões já utilizados antes de criar novos componentes.
+- Preserve arquitetura, contratos HTTP, comportamento existente e convenções do projeto.
+- Prefira a solução mais simples que resolva o problema observado.
+- Evite duplicação e abstrações prematuras.
+- Não crie novas camadas ou padrões sem uma necessidade concreta demonstrada.
+- Altere somente o escopo necessário à tarefa.
+- Não implemente funcionalidades futuras ou refatorações não solicitadas.
+- Escreva ou ajuste testes para o comportamento alterado.
+- Execute o menor teste Maven que cobre a mudança e prefira execução offline quando as dependências estiverem disponíveis.
+
+## Persistência e dados
+- SQLite é usado pelo Server em modo local/offline.
+- Configure banco, dialeto e migrações externamente seguindo `LocalServerLifecycle`, `ConfigLoader` e a configuração do Server.
+- Testes de persistência JPA devem usar bancos SQLite temporários, nunca o banco local do usuário.
+- Preserve chaves estrangeiras, integridade referencial e precisão monetária com `BigDecimal`.
+- Atualizações e exclusões devem validar a existência do registro e preservar referências relacionadas.
+- Propague erros de persistência explicitamente; não devolva sucesso fictício.
+- Não realize I/O ou consultas ao banco na JavaFX Application Thread. Use `Task`/`Service` e atualize a interface na thread JavaFX.
+
+## Logging, UI e segurança
+- Use SLF4J com contexto suficiente e stack trace para erros técnicos, sem dados pessoais ou credenciais.
+- Apresente mensagens de erro amigáveis e localizadas na UI; disponibilize detalhes técnicos selecionáveis sem expor exceções brutas como mensagem principal.
+- Centralize textos da interface em `ResourceBundle` em `woodlogix-desktop/src/main/resources/com/woodlogix/desktop/i18n`.
+- Mantenha nomes de classes, métodos, campos, parâmetros, variáveis, enums e testes em inglês. Preserve textos de interface em português ou nos bundles configurados.
+- Não registre dados pessoais, tokens, senhas ou outros dados sensíveis.
 
 ## Modelos e Lombok
 - Use Lombok apenas para reduzir código repetitivo, com anotações explícitas e compatíveis com Java 17.
-- Não use `@Data` indiscriminadamente em entidades/modelos imutáveis; prefira `@Getter` e construtores explícitos para preservar validações.
-- Não introduza dependências de infraestrutura em `woodlogix-core`.
-- Escreva todos os identificadores de código em inglês: nomes de classes, métodos, campos, parâmetros, variáveis, enums, pacotes e testes. Mantenha nomes de tabelas/colunas e textos de interface localizados quando necessários para compatibilidade ou UX.
-
-## Testes
-- Escreva testes em `src/test/java` para comportamento novo ou alterado.
-- Testes de persistência JPA devem usar bancos SQLite temporários, nunca o banco local do usuário.
-- Verifique operações bem-sucedidas, entradas inválidas, integridade referencial e precisão monetária, conforme aplicável.
-- Execute os testes Maven dos módulos afetados; prefira modo offline quando as dependências já estiverem disponíveis.
-- Centralize textos da interface e documentos nos `ResourceBundle` em `woodlogix-desktop/src/main/resources/com/woodlogix/desktop/i18n`; mantenha `woodlogix.ui.locale` configurável e não persista rótulos traduzidos no banco.
-
-## Segurança e alterações
-- Não registre dados pessoais ou segredos; não adicione credenciais ao código.
-- Antes de adicionar frameworks ou trocar a arquitetura, siga as decisões registradas aqui e explique impactos que exijam mudança de escopo.
-- Faça mudanças pequenas e coerentes com os padrões e versões definidos nos POMs.
+- Não use `@Data` indiscriminadamente em entidades ou modelos imutáveis.
+- Prefira construtores explícitos ou Lombok mínimo quando necessário para preservar validações e invariantes.
