@@ -41,6 +41,25 @@
 - Propague erros de persistência explicitamente; não devolva sucesso fictício.
 - Não realize I/O ou consultas ao banco na JavaFX Application Thread. Use `Task`/`Service` e atualize a interface na thread JavaFX.
 
+## Segurança operacional e controle de alterações
+
+### Proteção de dados
+- Nunca apague, substitua, recrie ou sobrescreva bancos de dados existentes sem autorização expressa do usuário.
+- Não execute operações destrutivas em arquivos, diretórios ou dados persistentes sem autorização.
+- Não presuma que um banco pode ser descartado apenas porque o projeto está em desenvolvimento.
+- Prefira bancos temporários e isolados para testes e validações.
+
+### Migrações Flyway
+- Não edite migrações Flyway que já tenham sido aplicadas.
+- Faça alterações de esquema por novas migrações versionadas.
+- Preserve o histórico e os checksums das migrações existentes.
+- Não execute baseline, repair, clean ou operações semelhantes em bancos existentes sem autorização expressa.
+
+### Git
+- Não realize commit ou push sem solicitação explícita do usuário.
+- Não reescreva histórico compartilhado nem execute operações destrutivas de Git sem autorização.
+- Preserve alterações locais que não façam parte da tarefa solicitada.
+
 ## Logging, UI e segurança
 - Use SLF4J com contexto suficiente e stack trace para erros técnicos, sem dados pessoais ou credenciais.
 - Apresente mensagens de erro amigáveis e localizadas na UI; disponibilize detalhes técnicos selecionáveis sem expor exceções brutas como mensagem principal.
