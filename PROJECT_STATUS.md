@@ -1,6 +1,6 @@
 # WoodLogix — estado do projeto
 
-**Referência:** branch `feature/arquitetura-nova`, estado após os commits `801a0191` e `3de562ba`. A etapa de APIs HTTP dos recursos Application existentes foi concluída e o empacotamento Windows foi implementado.
+**Referência:** registro atualizado em 9 de dezembro de 2026 para a branch `feature/arquitetura-nova`. O estado registra a etapa de APIs HTTP dos recursos Application existentes concluída e o empacotamento Windows implementado.
 
 **Verificação registrada em:** 9 dez. 2026.
 
@@ -72,7 +72,7 @@ A aplicação terá uma única base de código, com casos de uso e regras compar
 
 - **`woodlogix-core`:** domínio e regras puras, sem dependências de infraestrutura.
 - **`woodlogix-application`:** casos de uso, coordenação e portas; depende de Core e não de Spring ou JPA. Casos de uso compostos expressarão atomicidade por uma porta de transação implementada pela infraestrutura.
-- **`woodlogix-server`:** depende de Application e Core, não de Desktop. A infraestrutura de persistência SQLite/JPA e a composição dos casos de uso foram reproduzidas para testes isolados; as APIs HTTP de Materials, EdgeBanding, Hardware, Customer, Environment, SalesPipeline, ProjectWorkpiece e EstimateDraft estão implementadas e testadas. O `EstimateDraft` HTTP usa o identificador atual `active`, por isso ainda não possui isolamento multiusuário por projeto nem modelo definitivo de versões/histórico; essa limitação não significa ausência da API ou do `RemoteEstimateDraftService`. Os fluxos migrados já possuem DTOs, clientes e serviços remotos no Desktop. A integração HTTP → Server → SQLite foi comprovada tecnicamente, enquanto a revisão formal final dos fluxos ativos permanece pendente.
+- **`woodlogix-server`:** depende de Application e Core, não de Desktop. A infraestrutura de persistência SQLite/JPA e a composição dos casos de uso foram reproduzidas para testes isolados; as APIs HTTP de Materials, EdgeBanding, Hardware, Customer, Environment, SalesPipeline, ProjectWorkpiece e EstimateDraft estão implementadas e testadas. O `EstimateDraft` HTTP usa o identificador atual `active`, por isso ainda não possui isolamento multiusuário por projeto nem modelo definitivo de versões/histórico; essa limitação não significa ausência da API ou do `RemoteEstimateDraftService`. Os fluxos migrados já possuem DTOs, clientes e serviços remotos no Desktop. A integração HTTP → Server → SQLite foi comprovada tecnicamente pela revisão final dos fluxos ativos.
 - **`woodlogix-desktop`:** JavaFX, apresentação e infraestrutura do cliente HTTP. O Desktop usa `CustomerService`, `RemoteEnvironmentService`, `RemoteSalesPipelineService`, `RemoteProjectWorkpieceService`, `RemoteEstimateDraftService` e os demais serviços remotos para os fluxos implementados. `EnvironmentController`, `KanbanController` e `DashboardController` usam serviços HTTP. A remoção da persistência legada JPA/SQLite/Flyway do Desktop foi concluída; o lifecycle `LocalServerLifecycle` integra o Server embutido ao ciclo de vida do Desktop.
 
 No **modo individual**, o fluxo aprovado é JavaFX → HTTP → Spring Boot local → SQLite, sem internet ou sincronização entre instalações. A direção é executar o servidor na mesma JVM, restrito a loopback. A distribuição Windows foi implementada e validada tecnicamente e funcionalmente no seu escopo aprovado.
