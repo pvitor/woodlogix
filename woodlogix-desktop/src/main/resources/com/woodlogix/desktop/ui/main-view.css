@@ -558,8 +558,8 @@
 
 /* Environment management */
 .environment-page .environment-customer-group {
-    -fx-min-width: 260px;
-    -fx-pref-width: 38%;
+    -fx-min-width: 220px;
+    -fx-pref-width: 320px;
 }
 
 .environment-page .environment-customer-group .combo-box {
@@ -572,7 +572,8 @@
     -fx-background-radius: 6px;
     -fx-border-color: #E5EAE6;
     -fx-border-radius: 6px;
-    -fx-min-width: 360px;
+    -fx-min-width: 280px;
+    -fx-pref-width: 420px;
 }
 
 .environment-page .environment-room-options {

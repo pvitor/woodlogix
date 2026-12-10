@@ -29,9 +29,9 @@
             <Label text="%environment.form-title" styleClass="card-title"/>
             <Label text="%environment.form-hint" styleClass="panel-hint" wrapText="true"/>
         </VBox>
-        <HBox spacing="12.0" styleClass="environment-form-row">
+        <FlowPane hgap="12.0" vgap="10.0" styleClass="environment-form-row">
             <VBox spacing="6.0" styleClass="environment-customer-group"
-                  HBox.hgrow="ALWAYS">
+                  prefWidth="320.0" minWidth="220.0" maxWidth="Infinity">
                 <Label text="%environment.customer-label" styleClass="field-label"/>
                 <ComboBox fx:id="customerComboBox" editable="true"
                           promptText="%environment.customer-search" maxWidth="Infinity">
@@ -42,7 +42,7 @@
                 <Label text="%environment.customer-hint" styleClass="field-hint" wrapText="true"/>
             </VBox>
             <VBox spacing="7.0" styleClass="environment-rooms-group"
-                  HBox.hgrow="ALWAYS">
+                  prefWidth="420.0" minWidth="280.0" maxWidth="Infinity">
                 <VBox spacing="3.0">
                     <Label text="%environment.type" styleClass="field-label"/>
                     <Label text="%environment.rooms-hint" styleClass="field-hint" wrapText="true"/>
@@ -52,7 +52,7 @@
                 <TextField fx:id="customRoomField" promptText="%environment.custom-room"
                            maxWidth="Infinity"/>
             </VBox>
-        </HBox>
+        </FlowPane>
         <Label fx:id="validationLabel" styleClass="validation-error"
                wrapText="true" visible="false" managed="false"/>
         <HBox spacing="8.0" alignment="CENTER_RIGHT" styleClass="form-actions">

@@ -152,6 +152,10 @@ class EnvironmentControllerHttpTest {
             TableView<EnvironmentCustomerRow> environmentTable = table(controller);
             assertTrue(environmentTable.getPrefHeight() <= 360.0);
 
+            environmentTable.setItems(javafx.collections.FXCollections.observableArrayList());
+            ReflectionTestUtils.invokeMethod(controller, "updateEnvironmentTableHeight");
+            assertEquals(180.0, environmentTable.getPrefHeight());
+
             environmentTable.setItems(javafx.collections.FXCollections.observableArrayList(
                     new EnvironmentCustomerRow(
                             "server-customer", "Ada Lovelace", List.of("Kitchen")),
