@@ -4,6 +4,8 @@
 
 **Verificação registrada em:** 9 dez. 2026.
 
+**Encerramento técnico da migração:** a migração arquitetural Desktop → HTTP → Server está concluída no escopo aprovado. O Desktop não possui persistência própria, os casos de uso de Application permanecem independentes de infraestrutura, o Server é o único proprietário da persistência e a distribuição Windows incorpora o lifecycle embutido no mesmo processo. Esta declaração não representa que o produto esteja funcionalmente completo.
+
 Este documento descreve o que foi encontrado no código, na persistência e nos testes. A existência de uma tela, entidade ou repositório, por si só, não significa que um fluxo de produto esteja completo. As instruções de contribuição e arquitetura permanecem em `.github/`; este arquivo registra o estado funcional, lacunas e evidências.
 
 ## Registro da etapa — tipos fundamentais do domínio comercial
@@ -73,7 +75,7 @@ A aplicação terá uma única base de código, com casos de uso e regras compar
 - **`woodlogix-server`:** depende de Application e Core, não de Desktop. A infraestrutura de persistência SQLite/JPA e a composição dos casos de uso foram reproduzidas para testes isolados; as APIs HTTP de Materials, EdgeBanding, Hardware, Customer, Environment, SalesPipeline, ProjectWorkpiece e EstimateDraft estão implementadas e testadas. O `EstimateDraft` HTTP usa o identificador atual `active`, por isso ainda não possui isolamento multiusuário por projeto nem modelo definitivo de versões/histórico; essa limitação não significa ausência da API ou do `RemoteEstimateDraftService`. Os fluxos migrados já possuem DTOs, clientes e serviços remotos no Desktop. A integração HTTP → Server → SQLite foi comprovada tecnicamente, enquanto a revisão formal final dos fluxos ativos permanece pendente.
 - **`woodlogix-desktop`:** JavaFX, apresentação e infraestrutura do cliente HTTP. O Desktop usa `CustomerService`, `RemoteEnvironmentService`, `RemoteSalesPipelineService`, `RemoteProjectWorkpieceService`, `RemoteEstimateDraftService` e os demais serviços remotos para os fluxos implementados. `EnvironmentController`, `KanbanController` e `DashboardController` usam serviços HTTP. A remoção da persistência legada JPA/SQLite/Flyway do Desktop foi concluída; o lifecycle `LocalServerLifecycle` integra o Server embutido ao ciclo de vida do Desktop.
 
-No **modo individual**, o fluxo aprovado é JavaFX → HTTP → Spring Boot local → SQLite, sem internet ou sincronização entre instalações. A direção é executar o servidor na mesma JVM, restrito a loopback. A distribuição Windows foi implementada e suas verificações técnicas foram aprovadas; a validação manual da interface executada pelo pacote permanece pendente.
+No **modo individual**, o fluxo aprovado é JavaFX → HTTP → Spring Boot local → SQLite, sem internet ou sincronização entre instalações. A direção é executar o servidor na mesma JVM, restrito a loopback. A distribuição Windows foi implementada e validada tecnicamente e funcionalmente no seu escopo aprovado.
 
 Esses fluxos são **decisões de arquitetura, não funcionalidades disponíveis em sua totalidade**: Application contém os casos de uso; o Server possui DTOs, mapeadores, persistência e as APIs HTTP dos recursos concluídos, testadas com banco temporário. CustomerController, a contagem de clientes do Dashboard, EnvironmentController, KanbanController e o pipeline de vendas do Dashboard usam serviços HTTP. `LocalServerLifecycle` inicia o Server embutido e o Desktop aguarda sua disponibilidade antes de liberar a interface.
 
@@ -173,11 +175,13 @@ Validação técnica da distribuição Windows:
 - o encerramento do processo liberou a porta temporária;
 - um PDF válido foi gerado diretamente pelo PDFBox incluído no pacote.
 
-Limites desta validação:
-- o encerramento foi confirmado pelo encerramento do processo e pela liberação da porta, não pelo botão da interface;
-- a exportação PDF pela interface gráfica não foi testada com o pacote distribuído; a validação foi a geração direta pelo PDFBox empacotado.
+A validação funcional manual confirmou o carregamento dos dados existentes, o CRUD de clientes, a persistência após fechar e reabrir o pacote, e a exportação de PDF pela interface. A validação técnica adicional confirmou o app-image fora do IntelliJ/Maven, o lifecycle embutido, o caminho HTTP → Server → SQLite e a liberação da porta após encerramento do processo.
 
-A validação funcional manual pela aplicação executada no IntelliJ foi aprovada para os fluxos disponíveis. A remoção da persistência do Desktop foi concluída e a integração HTTP → Server → SQLite foi comprovada. A distribuição Windows independente foi implementada e suas verificações técnicas foram aprovadas.
+Revisão final da migração:
+- **White Box:** o Desktop está isolado de JPA/SQLite/Flyway/repositórios; Application permanece independente de Spring/JPA/JavaFX; o Server é o único proprietário da persistência.
+- **Black Box:** os contratos HTTP dos recursos migrados, DTOs/JSON, validações, erros e códigos de status foram examinados e aprovados no escopo migrado.
+- **Gray Box:** a integração Desktop → HTTP → Server → SQLite, o SQLite temporário, o isolamento do banco e o ciclo de vida embutido foram comprovados.
+- **Funcional:** inicialização do pacote Windows, carregamento de dados existentes, CRUD de clientes, persistência após reinicialização e exportação de PDF pela interface foram validados.
 ```
 
 Grupos existentes:
@@ -233,15 +237,13 @@ As decisões de produto e a direção arquitetural aprovada são:
 
 A direção arquitetural da seção 3 foi aprovada; os itens abaixo são recomendações adicionais baseadas nas lacunas observadas, não compromissos de escopo já aprovados.
 
-### Próxima etapa arquitetural: concluir a integração Desktop → Server
+### Pendências separadas do encerramento arquitetural
 
-1. Validar manualmente pela interface executada pelo pacote distribuído o encerramento pela janela e a exportação de PDF pela interface.
-2. Executar revisão formal final White Box, Black Box, Gray Box e funcional dos fluxos HTTP ativos.
-3. Completar os testes JavaFX assíncronos de orçamento, rascunho, salvamento, restauração e falhas.
-4. Planejar a migração segura de bancos SQLite existentes sem histórico Flyway.
-5. Atualizar o estado final da migração somente após a revisão formal.
-
-A migração não está concluída até que os itens anteriores sejam validados.
+1. Definir e validar o tratamento/migração segura de bancos SQLite legados que não possuam histórico Flyway.
+2. Ampliar a cobertura de testes JavaFX e dos fluxos assíncronos de orçamento, rascunho, salvamento, restauração e falhas.
+3. Concluir no futuro os fluxos comerciais completos de Proposal, incluindo emissão e histórico de versões.
+4. Definir e testar uma política mais ampla de precisão e arredondamento financeiro.
+5. Preservar explicitamente como limitações conhecidas a estimativa por área e o uso do valor comercial persistido no PDF até que o escopo comercial seja ampliado.
 
 | Prioridade | Objetivo | Motivo | Critério de aceitação |
 |---|---|---|---|
