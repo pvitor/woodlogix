@@ -34,7 +34,10 @@ description: Implementa e revisa Core, Application e Server do WoodLogix sem con
 - Use injeção por construtor em vez de `@Autowired` em atributos.
 - Use relacionamentos JPA explícitos e mantenha chaves estrangeiras e integridade referencial.
 - Propague erros de persistência explicitamente e preserve contexto técnico sem dados pessoais.
-- Para atualização/exclusão, valide a existência do ID antes da operação e use `EntityNotFoundException` quando o recurso não existir.
+- Para atualização/exclusão, preserve as exceções tipadas já existentes nos casos de uso, como `CustomerNotFoundException`, `MaterialNotFoundException` e as demais exceções específicas do módulo.
+- Não imponha `EntityNotFoundException` ou exceções JPA aos casos de uso de `woodlogix-application`.
+- Mapeie as exceções tipadas do Application para os contratos HTTP estruturados existentes no Server, preservando códigos de status e respostas já implementados.
+- Siga os padrões concretos dos controllers e testes já presentes no projeto; não introduza um novo padrão de exceções ou tratamento HTTP.
 - Preserve integridade referencial em exclusões relacionadas e trate conflito por exceção ou resposta estruturada já prevista.
 
 ## Desktop
@@ -47,7 +50,8 @@ description: Implementa e revisa Core, Application e Server do WoodLogix sem con
 - Testes de Application devem isolar regras e portas sem Spring ou JPA.
 - Testes de persistência JPA devem usar SQLite temporário, nunca o banco local do usuário.
 - Testes HTTP do Server devem verificar status, JSON, validações e integridade referencial com os padrões existentes.
-- Testes de integração podem usar `LocalServerLifecycle`, porta temporária e banco temporário.
+- `LocalServerLifecycle` pertence aos testes de integração do módulo Desktop e pode combinar o lifecycle, porta temporária e banco temporário.
+- Testes do módulo Server devem usar a infraestrutura de testes própria do Server, como contexto Spring, propriedades temporárias e banco SQLite temporário, sem dependência do módulo Desktop.
 - Use Lombok com parcimônia (`@Getter`, construtores e outras anotações explícitas); não use `@Data` em modelos imutáveis.
 - Execute o menor teste Maven que cobre a mudança e prefira modo offline quando as dependências estiverem disponíveis.
 - Não registre dados pessoais ou credenciais em logs.

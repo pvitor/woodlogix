@@ -5,7 +5,7 @@
 - `woodlogix-core` contém modelos e regras de domínio puras, sem dependência de Spring, JPA, JavaFX ou persistência.
 - `woodlogix-application` contém casos de uso e portas e depende somente de `woodlogix-core`.
 - `woodlogix-server` é o proprietário exclusivo da persistência JPA, SQLite e Flyway, além de DTOs, mapeadores, adapters e controllers HTTP.
-- `woodlogix-desktop` é a aplicação JavaFX. Ela não possui JPA, repositórios, entidades persistentes, SQLite ou Flyway próprios e consume o Server por HTTP.
+- `woodlogix-desktop` é a aplicação JavaFX. Ela não possui JPA, repositórios, entidades persistentes, SQLite ou Flyway próprios e consome o Server por HTTP.
 - `WoodLogixDesktopLauncher` é o ponto de entrada Java com `main`; `AppLauncher` controla o ciclo de vida JavaFX.
 - `LocalServerLifecycle` inicia o Server Spring embutido em loopback na mesma JVM do Desktop e encerra o Server junto com o Desktop.
 - Use Spring Boot 3.5.16, JavaFX 17, Lombok e as versões já configuradas nos POMs.
