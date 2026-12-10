@@ -808,12 +808,10 @@ public class PricingController implements Initializable {
             private final Button deleteButton = actionButton("tooltip.action-delete",
                     DELETE_ICON_PATH);
             private final HBox buttons = new HBox(5, editButton, deleteButton);
-            private final HBox persistedButtons = new HBox(5, editButton);
 
             {
                 setAlignment(Pos.CENTER);
                 buttons.setAlignment(Pos.CENTER);
-                persistedButtons.setAlignment(Pos.CENTER);
                 editButton.getStyleClass().add("btn-edit");
                 deleteButton.getStyleClass().add("btn-delete");
                 editButton.setOnAction(event -> {
@@ -835,17 +833,26 @@ public class PricingController implements Initializable {
                 super.updateItem(item, empty);
                 if (empty) {
                     setGraphic(null);
+                    buttons.getChildren().clear();
                     return;
                 }
                 PricingWorkpiece row = getTableRow().getItem();
-                setGraphic(row != null && isRemovableWorkpiece(row)
-                        ? buttons : persistedButtons);
+                configureActionButtons(buttons, editButton, deleteButton, row);
+                setGraphic(buttons);
             }
         };
     }
 
-    static boolean isRemovableWorkpiece(PricingWorkpiece workpiece) {
-        return workpiece != null && workpiece.getProjectWorkpieceId() == null;
+    static void configureActionButtons(
+            HBox buttons,
+            Button editButton,
+            Button deleteButton,
+            PricingWorkpiece workpiece
+    ) {
+        buttons.getChildren().setAll(workpiece != null
+                        && workpiece.getProjectWorkpieceId() == null
+                        ? List.of(editButton, deleteButton)
+                        : List.of(editButton));
     }
 
     private Button actionButton(String accessibleTextKey, String iconPath) {

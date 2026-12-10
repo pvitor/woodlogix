@@ -16,6 +16,8 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Button;
+import javafx.scene.layout.HBox;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -314,7 +316,7 @@ class PricingControllerMaterialTest {
     }
 
     @Test
-    void actionColumnShowsOnlyEditForPersistedAndRemoveForStandalonePieces() throws Exception {
+    void actionButtonsComposeForPersistedAndStandaloneReuse() throws Exception {
         fx(() -> {
             PricingWorkpiece persisted = new PricingWorkpiece(
                     "piece-1", "Persisted panel", bd("100"), bd("200"), 1,
@@ -322,8 +324,21 @@ class PricingControllerMaterialTest {
             PricingWorkpiece standalone = new PricingWorkpiece(
                     null, "Standalone panel", bd("100"), bd("200"), 1,
                     original, null, false, false, false, false);
-            assertFalse(PricingController.isRemovableWorkpiece(persisted));
-            assertTrue(PricingController.isRemovableWorkpiece(standalone));
+            HBox buttons = new HBox(5);
+            Button editButton = new Button("Edit");
+            Button deleteButton = new Button("Delete");
+
+            PricingController.configureActionButtons(
+                    buttons, editButton, deleteButton, persisted);
+            assertEquals(List.of(editButton), buttons.getChildren());
+
+            PricingController.configureActionButtons(
+                    buttons, editButton, deleteButton, standalone);
+            assertEquals(List.of(editButton, deleteButton), buttons.getChildren());
+
+            PricingController.configureActionButtons(
+                    buttons, editButton, deleteButton, persisted);
+            assertEquals(List.of(editButton), buttons.getChildren());
             return null;
         });
     }
