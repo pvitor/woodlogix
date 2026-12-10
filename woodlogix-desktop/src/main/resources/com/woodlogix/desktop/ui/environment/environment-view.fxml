@@ -52,6 +52,12 @@
                 <TextField fx:id="customRoomField" promptText="%environment.custom-room"
                            maxWidth="Infinity"/>
             </VBox>
+            <VBox spacing="5.0" styleClass="environment-explanation"
+                  prefWidth="230.0" minWidth="210.0" maxWidth="260.0">
+                <Label text="%environment.why-title" styleClass="environment-explanation-title"/>
+                <Label text="%environment.why-copy" styleClass="environment-explanation-copy"
+                       wrapText="true"/>
+            </VBox>
         </FlowPane>
         <Label fx:id="validationLabel" styleClass="validation-error"
                wrapText="true" visible="false" managed="false"/>

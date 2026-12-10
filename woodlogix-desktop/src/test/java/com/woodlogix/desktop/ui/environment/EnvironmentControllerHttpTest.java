@@ -62,6 +62,47 @@ class EnvironmentControllerHttpTest {
     }
 
     @Test
+    void loadsMockupCopyAndEmptyStateInAllLanguages() throws Exception {
+        ResourceBundle portuguese = ResourceBundle.getBundle(
+                "com.woodlogix.desktop.i18n.messages", Locale.forLanguageTag("pt-BR"));
+        ResourceBundle english = ResourceBundle.getBundle(
+                "com.woodlogix.desktop.i18n.messages", Locale.US);
+        ResourceBundle spanish = ResourceBundle.getBundle(
+                "com.woodlogix.desktop.i18n.messages", Locale.forLanguageTag("es-ES"));
+
+        assertEquals("Ambientes dos clientes",
+                portuguese.getString("environment.section"));
+        assertEquals("Cadastrar ambientes",
+                portuguese.getString("environment.form-title"));
+        assertEquals("Por que cadastrar ambientes?",
+                portuguese.getString("environment.why-title"));
+        assertEquals("Ambientes cadastrados",
+                portuguese.getString("environment.list-title"));
+
+        assertEquals("Customer environments",
+                english.getString("environment.section"));
+        assertEquals("Register environments",
+                english.getString("environment.form-title"));
+        assertEquals("Why register environments?",
+                english.getString("environment.why-title"));
+
+        assertEquals("Ambientes de los clientes",
+                spanish.getString("environment.section"));
+        assertEquals("Registrar ambientes",
+                spanish.getString("environment.form-title"));
+        assertEquals("¿Por qué registrar ambientes?",
+                spanish.getString("environment.why-title"));
+
+        EnvironmentController controller = loadController(
+                mock(CustomerService.class),
+                mock(RemoteEnvironmentService.class));
+        TableView<EnvironmentCustomerRow> environmentTable = table(controller);
+        assertTrue(environmentTable.getPlaceholder() instanceof Label);
+        assertEquals("No environments registered. Select a customer and add rooms.",
+                ((Label) environmentTable.getPlaceholder()).getText());
+    }
+
+    @Test
     void createsAndReplacesUsingRemoteCustomerAndEnvironmentIds() throws Exception {
         CustomerService customers = mock(CustomerService.class);
         RemoteEnvironmentService environments = mock(RemoteEnvironmentService.class);

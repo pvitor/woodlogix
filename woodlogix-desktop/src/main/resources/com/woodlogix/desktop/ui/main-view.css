@@ -596,6 +596,25 @@
     -fx-alignment: TOP_LEFT;
 }
 
+.environment-page .environment-explanation {
+    -fx-padding: 10px;
+    -fx-background-color: #F7F9F7;
+    -fx-background-radius: 6px;
+    -fx-border-color: #E5EAE6;
+    -fx-border-radius: 6px;
+}
+
+.environment-page .environment-explanation-title {
+    -fx-text-fill: #21664F;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.environment-page .environment-explanation-copy {
+    -fx-text-fill: #526159;
+    -fx-font-size: 11px;
+}
+
 .environment-page .environment-form-panel .validation-error {
     -fx-padding: 6px 9px;
 }
