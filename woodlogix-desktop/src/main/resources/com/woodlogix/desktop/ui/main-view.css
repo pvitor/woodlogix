@@ -2,12 +2,14 @@
  * WoodLogix visual system
  *
  * Palette: deep green #172D27, primary green #26745B, caramel #C28A54,
- * graphite #26332F, canvas #F4F5F2, surface #FFFFFF.
+ * primary text #26332F, secondary text #68766F, canvas #F4F5F2,
+ * surface #FFFFFF, light green #E8F1EC, border #E1E7E2,
+ * error #A62C25.
  * JavaFX 17 CSS has no custom properties; keep these shared values consistent
  * across component rules below.
  *
- * Spacing scale: 4, 8, 12, 16, 24, 32 px.
- * Type scale: 10, 11, 12, 13, 14, 16, 18, 28 px.
+ * Spacing scale: 4, 8, 12, 16, 24, 28, 32 px.
+ * Type scale: 10, 12, 14, 16, 18, 28 px.
  */
 
 /* Application shell */
@@ -37,7 +39,7 @@
 }
 
 .brand-title {
-    -fx-text-fill: #FFFFFF;
+    -fx-text-fill: #26332F;
     -fx-font-size: 20px;
     -fx-font-weight: bold;
 }
@@ -53,7 +55,9 @@
 
 /* Sidebar and navigation */
 .sidebar {
-    -fx-background-color: #172D27;
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent #E1E7E2 transparent transparent;
+    -fx-border-width: 0 1px 0 0;
 }
 
 .brand-block {
@@ -65,8 +69,8 @@
 }
 
 .sidebar-subtitle {
-    -fx-text-fill: #B5C4BC;
-    -fx-font-size: 11px;
+    -fx-text-fill: #68766F;
+    -fx-font-size: 12px;
 }
 
 .navigation-list {
@@ -74,7 +78,7 @@
 }
 
 .navigation-heading {
-    -fx-text-fill: #A0B1A8;
+    -fx-text-fill: #68766F;
     -fx-font-size: 10px;
     -fx-font-weight: bold;
     -fx-padding: 0 10px 6px 10px;
@@ -94,21 +98,21 @@
     -fx-alignment: CENTER_LEFT;
     -fx-background-color: transparent;
     -fx-background-radius: 6px;
-    -fx-text-fill: #D0D9D4;
-    -fx-font-size: 13px;
+    -fx-text-fill: #526159;
+    -fx-font-size: 12px;
     -fx-padding: 10px 12px;
     -fx-max-width: Infinity;
     -fx-cursor: hand;
 }
 
 .button.navigation-button:hover {
-    -fx-background-color: #294239;
-    -fx-text-fill: #FFFFFF;
+    -fx-background-color: #E8F1EC;
+    -fx-text-fill: #21664F;
 }
 
 .button.navigation-button:focused {
     -fx-background-insets: 0;
-    -fx-border-color: #78998A;
+    -fx-border-color: #26745B;
     -fx-border-radius: 6px;
 }
 
@@ -121,7 +125,7 @@
 
 .navigation-icon {
     -fx-fill: transparent;
-    -fx-stroke: #C4D0C9;
+    -fx-stroke: #68766F;
     -fx-stroke-width: 1.4px;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
@@ -142,7 +146,7 @@
 }
 
 .status-label {
-    -fx-text-fill: #5B6A62;
+    -fx-text-fill: #68766F;
     -fx-font-size: 12px;
 }
 
@@ -159,7 +163,7 @@
 }
 
 .field-label {
-    -fx-font-size: 11px;
+    -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-text-fill: #526159;
 }
@@ -188,8 +192,8 @@
 /* Buttons */
 .button {
     -fx-background-color: #E9EDEA;
-    -fx-background-radius: 5px;
-    -fx-text-fill: #34443B;
+    -fx-background-radius: 6px;
+    -fx-text-fill: #26332F;
     -fx-font-size: 12px;
     -fx-padding: 8px 12px;
     -fx-cursor: hand;
@@ -202,11 +206,13 @@
 .button:focused {
     -fx-background-insets: 0;
     -fx-border-color: #26745B;
-    -fx-border-radius: 5px;
+    -fx-border-radius: 6px;
 }
 
 .button:disabled {
-    -fx-opacity: 0.55;
+    -fx-opacity: 0.68;
+    -fx-background-color: #F0F2EF;
+    -fx-text-fill: #68766F;
     -fx-cursor: default;
 }
 
@@ -221,7 +227,7 @@
 }
 
 .primary-button:focused {
-    -fx-border-color: #172D27;
+    -fx-border-color: #26332F;
 }
 
 .secondary-button {
@@ -231,13 +237,13 @@
 }
 
 .secondary-button:hover {
-    -fx-background-color: #D8E9DF;
+    -fx-background-color: #DDEAE2;
 }
 
 .destructive-button {
     -fx-background-color: #FFF1F0;
-    -fx-border-color: #F0C4C0;
-    -fx-border-radius: 5px;
+    -fx-border-color: #E1E7E2;
+    -fx-border-radius: 6px;
     -fx-text-fill: #A62C25;
 }
 
@@ -316,11 +322,11 @@
 .date-picker,
 .spinner {
     -fx-background-color: #FFFFFF;
-    -fx-background-radius: 5px;
-    -fx-border-color: #C9D3CC;
-    -fx-border-radius: 5px;
+    -fx-background-radius: 6px;
+    -fx-border-color: #E1E7E2;
+    -fx-border-radius: 6px;
     -fx-text-fill: #26332F;
-    -fx-prompt-text-fill: #87948C;
+    -fx-prompt-text-fill: #68766F;
 }
 
 .text-field,
@@ -328,7 +334,7 @@
 .choice-box,
 .date-picker,
 .spinner {
-    -fx-min-height: 34px;
+    -fx-min-height: 36px;
 }
 
 .text-field,
@@ -354,7 +360,9 @@
 .date-picker:disabled,
 .spinner:disabled {
     -fx-background-color: #F0F2EF;
-    -fx-text-fill: #7A877F;
+    -fx-border-color: #E1E7E2;
+    -fx-text-fill: #68766F;
+    -fx-opacity: 0.68;
 }
 
 .text-area .content {
@@ -679,15 +687,15 @@
 .table-view {
     -fx-background-color: #FFFFFF;
     -fx-border-color: #E1E7E2;
-    -fx-border-radius: 5px;
-    -fx-background-radius: 5px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
     -fx-focus-color: #26745B;
     -fx-faint-focus-color: rgba(38, 116, 91, 0.14);
 }
 
 .table-view .column-header-background {
-    -fx-background-color: #F1F4F1;
-    -fx-background-radius: 5px 5px 0 0;
+    -fx-background-color: #F4F5F2;
+    -fx-background-radius: 8px 8px 0 0;
 }
 
 .table-view .column-header,
@@ -698,8 +706,8 @@
 }
 
 .table-view .column-header .label {
-    -fx-text-fill: #526159;
-    -fx-font-size: 11px;
+    -fx-text-fill: #68766F;
+    -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-alignment: CENTER_LEFT;
 }
@@ -715,12 +723,12 @@
 }
 
 .table-view .table-row-cell:filled:hover {
-    -fx-background-color: #F2F6F3;
+    -fx-background-color: #F4F8F5;
 }
 
 .table-view .table-row-cell:filled:selected,
 .table-view .table-row-cell:filled:selected:focused {
-    -fx-background-color: #E1EEE6;
+    -fx-background-color: #E8F1EC;
     -fx-text-fill: #26332F;
 }
 
@@ -734,14 +742,14 @@
 }
 
 .table-view .placeholder .label {
-    -fx-text-fill: #7A877F;
+    -fx-text-fill: #68766F;
     -fx-font-size: 12px;
 }
 
 /* Feedback and small badges */
 .validation-error {
     -fx-background-color: #FFF1F0;
-    -fx-background-radius: 5px;
+    -fx-background-radius: 6px;
     -fx-padding: 8px 10px;
     -fx-text-fill: #A62C25;
     -fx-font-size: 12px;
