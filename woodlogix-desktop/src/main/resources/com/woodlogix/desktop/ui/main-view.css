@@ -210,9 +210,9 @@
 }
 
 .button:disabled {
-    -fx-opacity: 0.68;
     -fx-background-color: #F0F2EF;
     -fx-text-fill: #68766F;
+    -fx-border-color: #E1E7E2;
     -fx-cursor: default;
 }
 
@@ -362,7 +362,6 @@
     -fx-background-color: #F0F2EF;
     -fx-border-color: #E1E7E2;
     -fx-text-fill: #68766F;
-    -fx-opacity: 0.68;
 }
 
 .text-area .content {
@@ -594,7 +593,13 @@
 }
 
 .environment-page .environment-step-disabled {
-    -fx-opacity: 0.58;
+    -fx-background-color: #F0F2EF;
+    -fx-border-color: #E1E7E2;
+}
+
+.environment-page .environment-step-disabled .environment-step-title,
+.environment-page .environment-step-disabled .environment-step-hint {
+    -fx-text-fill: #68766F;
 }
 
 .environment-page .environment-customer-group .combo-box {
