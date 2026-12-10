@@ -14,6 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ConfigLoaderTest {
     private static final String CONFIG_FILE_PROPERTY = "woodlogix.config.file";
     private final String originalConfigFile = System.getProperty(CONFIG_FILE_PROPERTY);
+    private final String originalApiBaseUrl =
+            System.getProperty("woodlogix.api.base-url");
 
     @TempDir
     Path temporaryDirectory;
@@ -25,17 +27,25 @@ class ConfigLoaderTest {
         } else {
             System.setProperty(CONFIG_FILE_PROPERTY, originalConfigFile);
         }
+        if (originalApiBaseUrl == null) {
+            System.clearProperty("woodlogix.api.base-url");
+        } else {
+            System.setProperty("woodlogix.api.base-url", originalApiBaseUrl);
+        }
     }
 
     @Test
     void loadsExternalOverridesAndKeepsApplicationDefaults() throws IOException {
         Path externalConfig = temporaryDirectory.resolve("woodlogix.properties");
-        Files.writeString(externalConfig, "woodlogix.database.path=custom/woodlogix.db\n");
+        Files.writeString(externalConfig,
+                "woodlogix.api.base-url=http://127.0.0.1:9090/api/v1/\n");
         System.setProperty(CONFIG_FILE_PROPERTY, externalConfig.toString());
+        System.clearProperty("woodlogix.api.base-url");
 
         Properties properties = ConfigLoader.load();
 
-        assertEquals("custom/woodlogix.db", properties.getProperty("woodlogix.database.path"));
-        assertEquals("true", properties.getProperty("woodlogix.database.foreign-keys"));
+        assertEquals("http://127.0.0.1:9090/api/v1/",
+                properties.getProperty("woodlogix.api.base-url"));
+        assertEquals("pt-BR", properties.getProperty("woodlogix.ui.locale"));
     }
 }

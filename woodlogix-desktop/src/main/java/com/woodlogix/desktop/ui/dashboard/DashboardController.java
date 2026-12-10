@@ -1,10 +1,10 @@
 package com.woodlogix.desktop.ui.dashboard;
 
 import com.woodlogix.core.enums.SalesStage;
+import com.woodlogix.application.sales.SalesProjectRow;
 import com.woodlogix.desktop.service.CustomerService;
-import com.woodlogix.desktop.service.EstimateDraftService;
-import com.woodlogix.desktop.service.SalesPipelineService;
-import com.woodlogix.desktop.service.SalesProjectRow;
+import com.woodlogix.desktop.service.RemoteEstimateDraftService;
+import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import com.woodlogix.desktop.ui.UiTaskRunner;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -25,8 +25,8 @@ import java.util.function.Consumer;
 @Component
 public class DashboardController implements Initializable {
     private final CustomerService customerService;
-    private final SalesPipelineService salesPipelineService;
-    private final EstimateDraftService estimateDraftService;
+    private final RemoteSalesPipelineService salesPipelineService;
+    private final RemoteEstimateDraftService estimateDraftService;
     private final UiTaskRunner taskRunner;
 
     private Consumer<String> navigationHandler = view -> { };
@@ -40,8 +40,8 @@ public class DashboardController implements Initializable {
 
     public DashboardController(
             CustomerService customerService,
-            SalesPipelineService salesPipelineService,
-            EstimateDraftService estimateDraftService,
+            RemoteSalesPipelineService salesPipelineService,
+            RemoteEstimateDraftService estimateDraftService,
             UiTaskRunner taskRunner
     ) {
         this.customerService = Objects.requireNonNull(customerService);
@@ -104,7 +104,7 @@ public class DashboardController implements Initializable {
                 .sum();
         opportunityCountLabel.setText(Long.toString(opportunityCount));
         draftStatusLabel.setText(messages.getString(snapshot.hasDraft()
-                ? "dashboard.draft-present" : "dashboard.draft-absent"));
+                ? "dashboard.local-draft-present" : "dashboard.local-draft-absent"));
         renderPipeline(snapshot.pipeline());
         dashboardStatusLabel.setText(messages.getString("dashboard.updated"));
     }

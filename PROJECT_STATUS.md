@@ -1,15 +1,34 @@
 # WoodLogix — estado do projeto
 
-**Referência:** branch `main`, commit `d639fcd` (PR #1 integrada).  
-**Verificação de testes registrada em:** 6 nov. 2026.
+**Referência:** registro atualizado em 9 de dezembro de 2026 para a branch `feature/arquitetura-nova`. O estado registra a etapa de APIs HTTP dos recursos Application existentes concluída e o empacotamento Windows implementado.
+
+**Verificação registrada em:** 9 dez. 2026.
+
+**Encerramento técnico da migração:** a migração arquitetural Desktop → HTTP → Server está concluída no escopo aprovado. O Desktop não possui persistência própria, os casos de uso de Application permanecem independentes de infraestrutura, o Server é o único proprietário da persistência e a distribuição Windows incorpora o lifecycle embutido no mesmo processo. Esta declaração não representa que o produto esteja funcionalmente completo.
 
 Este documento descreve o que foi encontrado no código, na persistência e nos testes. A existência de uma tela, entidade ou repositório, por si só, não significa que um fluxo de produto esteja completo. As instruções de contribuição e arquitetura permanecem em `.github/`; este arquivo registra o estado funcional, lacunas e evidências.
+
+## Registro da etapa — tipos fundamentais do domínio comercial
+
+Foram adicionados ao `woodlogix-core` os tipos fundamentais independentes para a futura modelagem de propostas: `CurrencyCode`, `Money`, `ProposalId`, `ProposalVersionNumber`, `ProposalLineId`, `UnitOfMeasure`, `ValidityPeriod`, `CustomerSnapshot` e `ProposalItemSnapshot`. Eles validam identificadores, moedas, precisão `BigDecimal`, unidades, validade e dados mínimos de itens e cliente sem depender de Spring, JPA, SQLite, HTTP, JavaFX, catálogos ou `EstimateDraft`.
+
+Testes unitários cobrem construções válidas e inválidas, igualdade numérica de `Money` com preservação de escala, operações monetárias entre moedas compatíveis, formatos canônicos de versões, períodos de validade, snapshots e imutabilidade. Os tipos de entrada e snapshot para descontos percentuais/fixos (percentuais de 0 a 100), tratamento tributário, referências opcionais de catálogo, `ProposalDraft` e `ProposalSnapshot` foram adicionados ao Core; eles apenas validam e preservam dados, sem calcular. O agregado `Proposal` e `ProposalVersion` agora coordenam drafts, revisões identificadas, emissão, substituição, estados do ciclo de vida e vínculo opcional de `SaleId`; `ProposalCalculationResult` transporta resultados calculados identificados sem implementar o motor comercial.
+
+A implementação dos tipos e agregados fundamentais de Proposal está no Core. Os casos de uso de Proposal foram integrados à Application, e a persistência inicial foi implementada no Server pela migração V2. A API HTTP já permite criar propostas, consultá-las por ID e listá-las por projeto. A integração HTTP no Desktop já possui DTOs, cliente, mapper e serviço remoto. Permanecem fora do escopo atual a integração completa com a interface Desktop, o motor comercial de cálculo e o fluxo completo de emissão, histórico de versões e snapshots.
 
 ## 1. Visão geral
 
 WoodLogix é uma aplicação desktop local para apoiar a gestão de pequenas marcenarias. O público-alvo são profissionais que precisam organizar clientes, ambientes, projetos comerciais, insumos e estimativas de custo sem depender de um servidor remoto.
 
 O problema que pretende resolver é a dispersão de informações operacionais e comerciais e a dificuldade de obter uma estimativa de materiais e custos a partir das peças, ferragens e parâmetros informados. O escopo implementado é menor que um ERP: não há, por exemplo, módulos de estoque, compras ou faturamento.
+
+### Premissas de desenvolvimento e validação
+
+O projeto está em desenvolvimento em ambiente local e ainda não está em produção. Não existem usuários externos ou ambiente de produção a preservar. Bancos e dados locais podem ser recriados quando necessário, mediante orientação explícita.
+
+Testes e validações devem ser proporcionais à funcionalidade e ao estágio atual do projeto, priorizando cenários que comprovem o comportamento necessário para a etapa em andamento. Evitar auditorias gerais, testes redundantes, cenários artificiais e validações preventivas voltadas a funcionalidades futuras. Não antecipar complexidade de produção sem necessidade concreta.
+
+Antes de preparar prompts ou implementar uma tarefa, consultar a documentação relevante. Manter o escopo mínimo necessário para resolver cada tarefa e evitar alterações fora do objetivo solicitado.
 
 ## 2. Tecnologias
 
@@ -18,10 +37,13 @@ O problema que pretende resolver é a dispersão de informações operacionais e
 | Java 17 | Versão de compilação configurada no Maven e usada na execução JavaFX verificada. |
 | Maven | Build multi-módulo; artefatos versionados como `1.1.0-SNAPSHOT`. |
 | JavaFX / FXML / CSS | Aplicação desktop e suas telas; JavaFX `17.0.2`. |
-| Spring Boot | Contexto local embutido, versão `3.5.16`, sem aplicação web (`spring.main.web-application-type=none`). |
-| Spring Data JPA / Hibernate | Repositórios e persistência; dialeto SQLite via `hibernate-community-dialects`. |
-| SQLite | Banco de dados local, configurável. Driver `sqlite-jdbc` `3.42.0.0`. |
+| Spring Boot | Versão `3.5.16`; o Desktop mantém seu contexto local sem web, inicia o Server embutido em contexto Servlet independente e usa clientes HTTP. O Server possui controllers HTTP para Materials, EdgeBanding, Hardware, Customer, Environment, SalesPipeline e ProjectWorkpiece, testados com banco SQLite temporário. |
+| Spring Data JPA / Hibernate | Usados exclusivamente pelo Server para persistência. O Desktop não possui repositórios, entidades ou configuração JPA própria. |
+| SQLite | Banco exclusivo do Server, configurável e separado do banco legado do Desktop. |
+| Flyway | Migração do schema SQLite usada pelo Server. O Desktop não possui migrações nem configuração Flyway próprias. |
 | Apache PDFBox | Geração e leitura de propostas PDF; versão `3.0.5`. |
+| Jackson | Serialização dos DTOs de transporte; gerenciado pelo BOM Spring Boot no Server e também no Desktop. |
+| MapStruct | Geração em compilação dos mapeadores HTTP no Server e Desktop; versão `1.5.5.Final`, sem geração/reflexão de mapeamento em runtime. |
 | JUnit 5, Mockito e Spring Boot Test | Testes unitários e de integração existentes. |
 | Lombok | Redução pontual de código repetitivo. |
 
@@ -29,13 +51,33 @@ As versões estão declaradas no `pom.xml` raiz e nos POMs dos módulos.
 
 ## 3. Arquitetura
 
+### Implementação atual
+
 - **`woodlogix-core`** contém modelos de domínio, enums e cálculos (`PricingEngine`, `EdgeBandingCalculator`). Não depende de Spring, JavaFX ou JPA.
-- **`woodlogix-desktop`** contém a aplicação JavaFX, controladores e FXML, serviços de casos de uso, entidades JPA, repositórios Spring Data, configuração SQLite e integração PDF.
-- **Serviços** coordenam operações como CRUD, validações, relações e transações. **Repositórios** estendem interfaces Spring Data JPA; não há DAOs JDBC manuais no fluxo atual.
+- **`woodlogix-application`** contém os casos de uso dos catálogos de ferragens, materiais e fitas de borda, do cadastro de clientes, do catálogo de ambientes, do pipeline de vendas e do CRUD de peças de projeto, com portas de persistência e transação, sem dependências de Spring, JPA, Jakarta ou JavaFX em produção.
+- **`woodlogix-server`** é um módulo Spring Boot Web dependente de Application e Core, sem dependência de Desktop. Contém DTOs, mapeadores MapStruct, o grafo JPA completo usado pelo servidor, adapters, configuração SQLite/Flyway, `TransactionPort` e composição dos casos de uso. Possui controllers HTTP para Materials, EdgeBanding, Hardware, Customer, Environment, SalesPipeline e ProjectWorkpiece, testados com SQLite temporário. O caminho `woodlogix.database.path` é obrigatório e o banco pode iniciar standalone ou embutido pelo Desktop.
+- **`woodlogix-desktop`** é a aplicação JavaFX sem infraestrutura própria de persistência JPA/SQLite/Flyway. Os controladores usam `CustomerService`, serviços `Remote*` e `ProposalPdfService` por HTTP. `LocalServerLifecycle` inicia o contexto Spring do Server na mesma JVM, aguarda disponibilidade em `127.0.0.1` e encerra o Server junto com o Desktop. A URL base usa `woodlogix.api.base-url` (padrão `http://127.0.0.1:8080/api/v1/`). O banco legado `woodlogix_workshop.db` não é usado pelo Desktop.
+- **Distribuição Windows:** no commit `3de562ba`, o perfil Maven `windows-distribution` passou a gerar um app-image Windows pelo `jpackage`. O comando é `mvn -o -Pwindows-distribution -pl woodlogix-desktop -am package`. O artefato é `woodlogix-desktop/target/distribution/WoodLogix`, com o executável `WoodLogix.exe`, runtime Java 17 incorporado, dependências JavaFX Windows 64 bits e todas as classes/dependências Desktop/Server necessárias. FXML, CSS, internacionalização e migrações Flyway são incluídos. O Server continua embutido na mesma JVM por `LocalServerLifecycle`; nenhum MSI ou processo Server separado foi criado.
+- **Contratos de transporte:** os DTOs estão duplicados nos módulos Server e Desktop, sem módulo compartilhado. JSON de referência e testes de serialização/desserialização nos dois módulos verificam equivalência estrutural, enums por nome, campos opcionais nulos, listas vazias e `BigDecimal`. O teste do Desktop também verifica tolerância a campos adicionais. Os mapeadores MapStruct são gerados no build e não acessam serviços, fachadas ou repositórios. `ApiHttpClientTest` verifica requests/responses JSON, erros HTTP, timeout, indisponibilidade e interrupção; `ApiClientsTest` verifica os endpoints tipados, métodos HTTP, codificação de caminhos e query parameters, enquanto `ApiClientConfigurationTest` verifica a URI configurável, validação e criação dos clients sem beans duplicados. Os clients preservam as exceções da infraestrutura e não possuem retry, fallback ou sincronização com SQLite.
+- **Serviços** coordenam operações como CRUD, validações, relações e transações. No Server, repositórios Spring Data JPA fornecem a persistência; no Desktop não existem repositórios ou entidades JPA.
 - **Integração JavaFX/Spring:** `WoodLogixDesktopLauncher` inicia `AppLauncher`; o contexto Spring é aberto no ciclo de vida JavaFX e encerrado em `stop()`. O `FXMLLoader` obtém controladores pelo contexto.
 - **Trabalho assíncrono:** operações de interface que consultam ou alteram dados usam `UiTaskRunner`, com `Task` em executor próprio e atualização da interface nos callbacks JavaFX.
-- **Persistência local:** `DatabaseConfiguration` cria o diretório do banco e configura a conexão SQLite e a opção de chaves estrangeiras. O caminho padrão está em `config.properties` e pode ser substituído por configuração externa, propriedade de sistema ou `WOODLOGIX_DATABASE_PATH`.
+- **Persistência atual:** o Desktop não possui `DataSource`, `EntityManager`, JPA, Hibernate, SQLite ou Flyway. O Server mantém sua própria configuração de banco, executa Flyway e valida o schema com Hibernate `ddl-auto=validate`.
+- **Schema SQLite:** a `V1` e as migrações posteriores permanecem no Server. Chaves estrangeiras físicas são testadas pelo Server com bancos temporários. A migração de bancos existentes não vazios sem histórico Flyway permanece pendente.
 - **Interface e idioma:** as rotas atuais são Dashboard, Clientes, Ambientes, Catálogo de insumos, Orçamento e Funil de vendas. Os bundles `messages.properties`, `messages_en_US.properties` e `messages_es_ES.properties` fornecem os textos; o idioma é selecionado por `woodlogix.ui.locale`.
+
+### Direção arquitetural aprovada — parcialmente implementada
+
+A aplicação terá uma única base de código, com casos de uso e regras compartilhados:
+
+- **`woodlogix-core`:** domínio e regras puras, sem dependências de infraestrutura.
+- **`woodlogix-application`:** casos de uso, coordenação e portas; depende de Core e não de Spring ou JPA. Casos de uso compostos expressarão atomicidade por uma porta de transação implementada pela infraestrutura.
+- **`woodlogix-server`:** depende de Application e Core, não de Desktop. A infraestrutura de persistência SQLite/JPA e a composição dos casos de uso foram reproduzidas para testes isolados; as APIs HTTP de Materials, EdgeBanding, Hardware, Customer, Environment, SalesPipeline, ProjectWorkpiece e EstimateDraft estão implementadas e testadas. O `EstimateDraft` HTTP usa o identificador atual `active`, por isso ainda não possui isolamento multiusuário por projeto nem modelo definitivo de versões/histórico; essa limitação não significa ausência da API ou do `RemoteEstimateDraftService`. Os fluxos migrados já possuem DTOs, clientes e serviços remotos no Desktop. A integração HTTP → Server → SQLite foi comprovada tecnicamente pela revisão final dos fluxos ativos.
+- **`woodlogix-desktop`:** JavaFX, apresentação e infraestrutura do cliente HTTP. O Desktop usa `CustomerService`, `RemoteEnvironmentService`, `RemoteSalesPipelineService`, `RemoteProjectWorkpieceService`, `RemoteEstimateDraftService` e os demais serviços remotos para os fluxos implementados. `EnvironmentController`, `KanbanController` e `DashboardController` usam serviços HTTP. A remoção da persistência legada JPA/SQLite/Flyway do Desktop foi concluída; o lifecycle `LocalServerLifecycle` integra o Server embutido ao ciclo de vida do Desktop.
+
+No **modo individual**, o fluxo aprovado é JavaFX → HTTP → Spring Boot local → SQLite, sem internet ou sincronização entre instalações. A direção é executar o servidor na mesma JVM, restrito a loopback. A distribuição Windows foi implementada e validada tecnicamente e funcionalmente no seu escopo aprovado.
+
+Esses fluxos são **decisões de arquitetura, não funcionalidades disponíveis em sua totalidade**: Application contém os casos de uso; o Server possui DTOs, mapeadores, persistência e as APIs HTTP dos recursos concluídos, testadas com banco temporário. CustomerController, a contagem de clientes do Dashboard, EnvironmentController, KanbanController e o pipeline de vendas do Dashboard usam serviços HTTP. `LocalServerLifecycle` inicia o Server embutido e o Desktop aguarda sua disponibilidade antes de liberar a interface.
 
 ## 4. Funcionalidades
 
@@ -48,16 +90,18 @@ Legenda:
 
 | Área | Estado real e evidências |
 |---|---|
-| **Dashboard** | **Implementado, cobertura automatizada insuficiente.** `DashboardController` carrega de forma assíncrona a contagem de clientes, oportunidades fora da etapa `CLOSED`, contagem por etapa e existência do rascunho ativo. Os atalhos navegam para módulos existentes. Não há teste automatizado do controlador ou da interface; dados são consultados de serviços reais, não de fixtures de produção. |
-| **Clientes** | **Implementado e testado no serviço/persistência; interface sem cobertura automatizada.** `CustomerService` implementa cadastro, edição, exclusão e busca por nome parcial, e-mail ou telefone, sem distinguir maiúsculas/minúsculas. `PersistenceRepositoryTest` cobre busca, operações e dados inválidos. A tela `CustomerController` coordena formulário, pesquisa e tabela; seus cliques não são cobertos por teste de UI. |
-| **Ambientes** | **Implementado e testado no serviço/persistência; interface sem cobertura automatizada.** `EnvironmentService` associa ambientes a clientes, aceita tipos de catálogo e tipos personalizados, elimina duplicados e impede remover ambientes com registros vinculados. Testes cobrem esses casos e a integridade de relações. |
-| **Materiais / chapas** | **Implementado e testado no serviço/persistência; interface sem cobertura automatizada.** `MaterialService` implementa CRUD de chapas com nome, cor, espessura, dimensões e preço por chapa. Há validação e bloqueio de exclusão quando a chapa está referenciada por peça ou rascunho; `PersistenceRepositoryTest` cobre CRUD e referências. |
-| **Ferragens** | **Implementado e testado no serviço/persistência; interface sem cobertura automatizada.** `HardwareService` implementa CRUD de itens com unidade e preço unitário e protege itens usados pelo rascunho. CRUD e restrição de exclusão aparecem nos testes de persistência. |
-| **Orçamentos e cálculos** | **Cálculo implementado e testado em escopo limitado; fluxo de orçamento implementado com cobertura insuficiente de UI.** `PricingController` monta peças, seleciona projeto e insumos, mantém parâmetros e ferragens, atualiza o resumo e salva/restaura um rascunho ativo. As operações de peças de projetos e rascunho usam serviços separados. `PricingEngineTest` contém sete testes de domínio para áreas, consumo por área, desperdício, custo, margem e entradas inválidas. Não há testes automatizados que exercitem o fluxo JavaFX de edição, exclusão, resumo ou fechamento. O rascunho é único (`ACTIVE_DRAFT_ID = "active"`); não existe entidade de orçamento final/histórico de versões. |
-| **Fitas de borda** | **Implementado e testado em cálculo e persistência, com cobertura limitada.** A quantidade linear decorre das arestas selecionadas, dimensões e quantidade da peça; o custo usa metros lineares e preço cadastrado. Existem testes no `PricingEngineTest` para comprimento/custo e testes de CRUD/referência no `PersistenceRepositoryTest`. Isso não representa um plano de corte ou uma estimativa de sobras de fita. |
-| **Pipeline de vendas** | **Implementado e testado no serviço/persistência; interação visual sem cobertura automatizada.** `SalesPipelineService` cria projetos vinculados a clientes e ambientes, lista projetos por etapas (`CONTACT`, `MEASUREMENT_SCHEDULED`, `QUOTE_SENT`, `NEGOTIATION`, `CLOSED`) e movimenta projetos entre etapas. `KanbanController` apresenta cartões e implementa movimentação por arrastar e soltar. Testes cobrem criação/movimentação no serviço, não o gesto de arrastar na tela. |
-| **Propostas em PDF** | **Implementado e testado com cobertura limitada.** `ProposalPdfService` gera PDF de uma página com dados de cliente/projeto, etapa e valor informado no projeto. Há testes de exportação e conteúdo em inglês e espanhol, além de teste integrado de exportação. O PDF usa o valor comercial do projeto; não calcula nem incorpora o resultado de `PricingEngine` ou o detalhamento do rascunho. |
-| **Persistência** | **Implementada e testada em integração.** SQLite/JPA armazena clientes, ambientes, insumos, projetos, peças de projetos e o rascunho. Relacionamentos e bloqueios de exclusão são cobertos em testes. `FurnitureItemEntity`, `FurniturePartEntity` e seus repositórios representam dados de móveis/partes e há teste direto de persistência, mas não foi encontrado serviço ou tela de cadastro para completar esse fluxo: **parcialmente implementado como funcionalidade de produto**. |
+| **Dashboard** | **Parcialmente migrado para HTTP.** `DashboardController` obtém a contagem de clientes e o pipeline via `CustomerService` e `RemoteSalesPipelineService` HTTP de forma assíncrona; o rascunho ativo é consultado por `RemoteEstimateDraftService`. `DashboardControllerHttpTest` cobre consultas remotas, contagem de oportunidades por etapa, pipeline vazio, preservação dos dados visíveis em falhas e uso remoto do rascunho; a cobertura não valida a renderização visual completa nem a execução real em thread secundária. |
+| **Clientes** | **CustomerController migrado para HTTP.** `CustomerService` usa `CustomerApiClient` e `CustomerMapper` para cadastro, edição, exclusão e busca remotos. Não há serviço ou repositório local de clientes no Desktop. `CustomerServiceHttpTest` cobre delegação, mapeamento, preservação de IDs e propagação de falhas; `CustomerControllerHttpTest` e `DashboardControllerHttpTest` verificam callbacks e atualização dos controles com runner síncrono, sem cobrir integralmente a execução real em thread secundária. |
+| **Materiais / chapas** | **Implementado e testado no serviço/persistência; listagem, criação, atualização e exclusão HTTP implementadas sem integração com a interface.** `MaterialCatalog`, `MaterialCatalogPort`, `MaterialInput`, `MaterialRow`, `MaterialNotFoundException` e `MaterialInUseException` residem em Application; `MaterialCatalogAdapter` e o controller HTTP permanecem no Server; `MaterialService`, `MaterialController`, `PricingController` e `PricingWorkpiece` da aplicação desktop permanecem no Desktop. `GET /api/v1/materials` retorna materiais ordenados; `POST` cria e retorna status 201; `PUT` atualiza pelo caso de uso existente e retorna status 200; `DELETE /api/v1/materials/{id}` retorna 204, 404 para ID inexistente ou 409 quando o material possui referências. Testes MockMvc usam SQLite temporário e cobrem atualização, preservação de ID, persistência via GET, exclusão, validação, corpo JSON `null`, ID inexistente, referências em projeto e rascunho e integridade do banco. A exclusão mantém as verificações de referências e a transação do caso de uso. |
+| **Ferragens** | **Implementado e testado no serviço/persistência e na API HTTP; interface sem cobertura automatizada.** `HardwareCatalog`, `HardwareCatalogPort`, `HardwareInput`, `HardwareRow`, `HardwareNotFoundException`, `HardwareInUseException` e `DeleteHardware` residem em Application; `HardwareCatalogAdapter`, `HardwareDeletionAdapter`, `HardwareController` e `HardwareMapper` permanecem no Server; `HardwareService` permanece no Desktop. `GET /api/v1/hardwares`, `POST /api/v1/hardwares`, `PUT /api/v1/hardwares/{id}` e `DELETE /api/v1/hardwares/{id}` retornam, respectivamente, 200, 201, 200 e 204; IDs inexistentes retornam 404, dados inválidos 400 e referências em rascunhos 409. Testes MockMvc usam SQLite temporário e cobrem ordenação, persistência, atualização com preservação do ID, exclusão, validação, JSON `null`, IDs inexistentes, referência em rascunho e integridade do banco. Não há referência de ferragens em peças de projeto no modelo atual. |
+| **Ambientes** | **Controlador migrado para HTTP.** `EnvironmentController` usa `RemoteEnvironmentService` para clientes e ambientes, sempre com IDs do Server. Kanban e Dashboard usam os serviços remotos correspondentes. `RemoteEnvironmentService` e `EnvironmentControllerHttpTest` cobrem a fachada, carregamento remoto, criação, substituição e falhas. |
+| **Orçamentos e cálculos** | **Cálculo implementado e testado em escopo limitado; fluxo de orçamento implementado com cobertura parcial de UI.** `PricingController` monta peças, seleciona projeto e insumos, mantém parâmetros e ferragens, atualiza o resumo e salva/restaura um rascunho ativo. Os casos de uso `ProjectWorkpiece` e `EstimateDraft` residem em Application e são expostos ao Desktop por serviços HTTP remotos. A persistência desses dados é responsabilidade do Server; o Desktop não possui adapters JPA correspondentes. O rascunho persiste IDs de catálogo, não snapshots; ao restaurar, a interface usa os valores atuais dos catálogos. Testes JavaFX cobrem cenários específicos, não o fluxo completo. A API HTTP de `EstimateDraft` permanece deliberadamente fora do modelo atual porque o identificador global `active` não define isolamento adequado por projeto ou usuário. Não existe entidade de orçamento final/histórico de versões. |
+| **Fitas de borda** | **Implementado e testado em cálculo, persistência e API HTTP, com cobertura limitada de UI.** `EdgeBandingCatalog`, `EdgeBandingCatalogPort`, `EdgeBandingInput`, `EdgeBandingRow`, `EdgeBandingNotFoundException` e `EdgeBandingInUseException` residem em Application; `EdgeBandingCatalogAdapter`, `EdgeBandingController` e `EdgeBandingMapper` permanecem no Server; `EdgeBandingService`, `PricingController` e `PricingWorkpiece` permanecem no Desktop. `GET`, `POST`, `PUT` e `DELETE /api/v1/edge-bandings` retornam, respectivamente, 200, 201, 200 e 204; IDs inexistentes retornam 404, dados inválidos 400 e referências em projeto/rascunho 409. Testes MockMvc usam SQLite temporário e cobrem ordenação, persistência, atualização com preservação do ID, exclusão, validação, JSON `null`, IDs inexistentes, referências em projeto e rascunho e integridade do banco. A quantidade linear decorre das arestas selecionadas, dimensões e quantidade da peça; o custo usa metros lineares e preço cadastrado. Isso não representa um plano de corte ou uma estimativa de sobras de fita. |
+| **Pipeline de vendas** | **Implementado e testado no caso de uso/persistência e na API HTTP; Kanban e Dashboard usam HTTP.** `KanbanController` usa `CustomerService`, `RemoteEnvironmentService` e `RemoteSalesPipelineService` com IDs do Server; `DashboardController` usa `RemoteSalesPipelineService` para o pipeline. Não há fachada local de persistência de vendas no Desktop. A exportação do PDF recebe o projeto remoto já carregado e mantém a geração/arquivamento local. |
+| **Proposal** | **Persistência inicial e API HTTP implementadas no Server; integração HTTP no Desktop implementada sem interface JavaFX.** O agregado com draft inicial pode ser criado, consultado por ID e listado por projeto via `/api/v1/proposals` e `/api/v1/sales-projects/{projectId}/proposals`. O Desktop possui DTOs, `ProposalApiClient`, `ProposalMapper` e `RemoteProposalService` para esses contratos. `ProposalVersion`, emissão, snapshots, edição persistente do draft e exclusão permanecem fora do escopo. |
+| **Peças de projeto** | **Implementado e testado no caso de uso/persistência e na API HTTP; exclusão HTTP não exposta intencionalmente.** `ProjectWorkpiece`, `ProjectWorkpiecePort`, `ProjectWorkpieceInput`, `ProjectWorkpieceRow` e `ProjectWorkpieceNotFoundException` residem em Application; `ProjectWorkpieceAdapter`, `ProjectWorkpieceController` e `ProjectWorkpieceMapper` permanecem no Server. A API expõe `GET /api/v1/project-workpieces`, `GET /api/v1/sales-projects/{projectId}/workpieces`, `POST /api/v1/project-workpieces` e `PUT /api/v1/project-workpieces/{id}`, com 200, 201 e 404 conforme aplicável. GET por projeto inexistente retorna lista vazia conforme o Application; erros de projeto, material, fita e peça inexistentes usam contratos 404 estruturados, e dados inválidos usam 400 com `validation.workpiece-invalid`. DELETE permanece fora da API porque o ciclo de vida do ID armazenado nos snapshots de estimativa ainda não foi definido e a V1 não possui FK para essa referência. Testes MockMvc com SQLite temporário cobrem listagem, criação com/sem fita, atualização com preservação de ID e relacionamentos, referências inexistentes, validações, JSON nulo/malformado, persistência, isolamento de outros registros e `PRAGMA foreign_key_check`. |
+| **Propostas em PDF** | **Implementado e testado com cobertura limitada.** `ProposalPdfService` gera PDF de uma página com dados de cliente/projeto, etapa e valor informado no projeto; a geração recebe o projeto carregado por `RemoteSalesPipelineService`. Há testes de exportação e conteúdo em inglês e espanhol, além de teste integrado de exportação. O PDF usa o valor comercial do projeto; não calcula nem incorpora o resultado de `PricingEngine` ou o detalhamento do rascunho. |
+| **Persistência** | **Migrada do Desktop para o Server.** A remoção da infraestrutura JPA/SQLite/Flyway do Desktop foi concluída. O Server possui o grafo JPA, Flyway, adapters e composição, validada com bancos temporários. Relacionamentos, foreign keys, rollback e bloqueios de exclusão são cobertos pelos testes do Server. Não há CRUD HTTP novo para móveis ou partes. A transferência de bancos reais e o tratamento de bancos sem histórico Flyway continuam pendentes. |
 
 ### Cálculo de consumo atualmente implementado
 
@@ -70,54 +114,147 @@ O consumo de chapas é **estimativa por área**, não otimização de corte: o c
 Executado para este registro:
 
 ```text
-mvn -o -pl woodlogix-desktop -am test
+mvn -o -pl woodlogix-server -am '-Dtest=MaterialControllerIntegrationTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
 BUILD SUCCESS
-34 testes: 0 falhas, 0 erros, 0 ignorados
+10 testes de integração MockMvc: 0 falhas, 0 erros, 0 ignorados
+
+mvn -o test
+BUILD SUCCESS
+235 testes: 0 falhas, 0 erros, 0 ignorados
+
+git diff --check
+BUILD SUCCESS
+Sem erros de whitespace
+
+mvn -o -pl woodlogix-server,woodlogix-desktop -am -DskipTests compile
+BUILD SUCCESS
+MapStruct gerou e compilou os mapeadores dos dois módulos
+
+mvn -o -pl woodlogix-server,woodlogix-desktop -am '-Dtest=ApiMapperTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+BUILD SUCCESS
+10 testes de mapeadores (Server 5, Desktop 5): 0 falhas, 0 erros, 0 ignorados
+
+mvn -o test
+BUILD SUCCESS
+202 testes (core 7, application 59, server 10, desktop 126): 0 falhas, 0 erros, 0 ignorados
+
+mvn -o -pl woodlogix-server,woodlogix-desktop -am '-Dtest=TransportDtoJsonTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+BUILD SUCCESS
+9 testes de contratos JSON (Server 4, Desktop 5): 0 falhas, 0 erros, 0 ignorados
+
+mvn -o test
+BUILD SUCCESS
+192 testes (core 7, application 59, server 5, desktop 121): 0 falhas, 0 erros, 0 ignorados
+
+mvn -o -pl woodlogix-server -am '-Dtest=WoodLogixServerApplicationTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+BUILD SUCCESS
+1 teste: contexto Spring Boot iniciado com Tomcat em porta aleatória, sem banco de dados
+
+mvn -o test
+BUILD SUCCESS
+Suíte completa offline após a remoção da infraestrutura JPA/SQLite/Flyway do Desktop.
+
+mvn -o -pl woodlogix-desktop -am '-Dtest=LocalServerLifecycleTest,AppLauncherTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+BUILD SUCCESS
+Testes direcionados do lifecycle e encerramento, sem falhas ou erros.
+
+mvn -o -Pwindows-distribution -pl woodlogix-desktop -am package
+BUILD SUCCESS
+Empacotamento offline aprovado no perfil `windows-distribution`; o app-image foi gerado em `woodlogix-desktop/target/distribution/WoodLogix`.
+
+git diff --check
+BUILD SUCCESS
+Sem erros de whitespace após a implementação da distribuição Windows.
+
+Validação técnica da distribuição Windows:
+- o executável foi iniciado fora do IntelliJ e sem Maven;
+- o Server iniciou em loopback;
+- um Customer foi criado e consultado por HTTP;
+- o registro foi confirmado no SQLite temporário;
+- o mesmo banco temporário manteve o registro após reinicialização;
+- o encerramento do processo liberou a porta temporária;
+- um PDF válido foi gerado diretamente pelo PDFBox incluído no pacote.
+
+A validação funcional manual confirmou o carregamento dos dados existentes, o CRUD de clientes, a persistência após fechar e reabrir o pacote, e a exportação de PDF pela interface. A validação técnica adicional confirmou o app-image fora do IntelliJ/Maven, o lifecycle embutido, o caminho HTTP → Server → SQLite e a liberação da porta após encerramento do processo.
+
+Revisão final da migração:
+- **White Box:** o Desktop está isolado de JPA/SQLite/Flyway/repositórios; Application permanece independente de Spring/JPA/JavaFX; o Server é o único proprietário da persistência.
+- **Black Box:** os contratos HTTP dos recursos migrados, DTOs/JSON, validações, erros e códigos de status foram examinados e aprovados no escopo migrado.
+- **Gray Box:** a integração Desktop → HTTP → Server → SQLite, o SQLite temporário, o isolamento do banco e o ciclo de vida embutido foram comprovados.
+- **Funcional:** inicialização do pacote Windows, carregamento de dados existentes, CRUD de clientes, persistência após reinicialização e exportação de PDF pela interface foram validados.
 ```
 
 Grupos existentes:
 
 - `woodlogix-core/.../PricingEngineTest.java` — 7 testes de área, comprimento/custo de fita, agrupamento e arredondamento de chapas, desperdício, custo base, preço/margem e entradas inválidas.
-- `woodlogix-desktop/.../PersistenceRepositoryTest.java` — 22 testes de integração com Spring e SQLite temporário (`@TempDir`), cobrindo persistência de relações, CRUD e restrições de clientes, ambientes, insumos, ferragens, peças de projeto e rascunho; também pesquisa, dados inválidos, movimento de projeto e exportação PDF.
+- `woodlogix-application/.../DeleteHardwareTest.java` — verifica a ordem da exclusão, referências, ID inexistente e propagação de falhas sem Spring ou JPA.
+- `woodlogix-application/.../HardwareCatalogTest.java` — verifica criação, validações, atualização, listagem e falhas do catálogo sem Spring ou JPA.
+- `woodlogix-application/.../MaterialCatalogTest.java` — verifica validações, catálogo, exclusão, referências e falhas sem Spring ou JPA.
+- `woodlogix-application/.../EdgeBandingCatalogTest.java` — verifica validações, CRUD, transações, ordem da exclusão, referências e propagação de falhas sem Spring ou JPA.
+- `woodlogix-application/.../CustomerCatalogTest.java` — 6 testes: validação restrita ao nome, CRUD, busca, ordem da exclusão e notificação, propagação de falhas sem Spring ou JPA.
+- `woodlogix-desktop/.../LocalServerLifecycleTest.java` — testa inicialização HTTP com SQLite temporário do Server, bind em loopback, operação real após o start, porta ocupada, encerramento, separação do banco legado e restauração da configuração HTTP.
+- `woodlogix-desktop/.../AppLauncherTest.java` — verifica que o fechamento do lifecycle do Server ocorre mesmo quando o contexto Desktop falha ao fechar.
+- `woodlogix-desktop/.../PricingControllerMaterialTest.java` — verifica cenários JavaFX de materiais e peças e restauração de valores atuais de materiais, fitas e ferragens, com serviços simulados; exige ambiente gráfico JavaFX.
 - `woodlogix-desktop/.../ProposalPdfServiceTest.java` — 4 testes de conteúdo/exportação PDF e mensagens/currency em inglês e espanhol.
-- `woodlogix-desktop/.../ConfigLoaderTest.java` — 1 teste de configuração externa.
+- `woodlogix-desktop/.../ConfigLoaderTest.java` — testa carregamento de overrides externos e defaults HTTP.
+- `woodlogix-server/.../MaterialControllerIntegrationTest.java` — testa com MockMvc, Flyway e SQLite temporário a listagem, criação, atualização e exclusão: status/content-type, campos, ordenação, precisão decimal, persistência, preservação de ID, exclusão 204, relacionamentos de projeto e rascunho bloqueados com 409, preço zero, campos inválidos, corpo JSON `null` e ID inexistente com `ApiErrorResponse`; confirma o caminho do banco de teste e a integridade referencial após bloqueios.
+- `woodlogix-server/.../WoodLogixServerApplicationTest.java` — inicia o contexto com `RANDOM_PORT`, valida migração SQLite, rejeita caminho ausente e rejeita banco não vazio sem histórico Flyway.
+- `woodlogix-server/.../TransportDtoJsonTest.java` e `woodlogix-desktop/.../TransportDtoJsonTest.java` — validam serialização/desserialização dos contratos DTO contra fixtures JSON equivalentes, incluindo valores decimais, enums, nulos e coleções; o Desktop verifica também campos extras.
+- `woodlogix-server/.../ApiMapperTest.java` e `woodlogix-desktop/.../ApiMapperTest.java` — exercitam as implementações geradas pelo MapStruct sem inicializar Spring nem usar `Mappers.getMapper`; verificam conversões de tipos, `BigDecimal`, nulos, coleções, pipeline completo/ordenado e rascunho ausente.
 
-**Lacunas de teste:** não há testes automatizados JavaFX/FXML para navegação, interação de formulário, arrastar e soltar, atualização visual de resumo, salvamento automático, restauração ou fechamento com alterações pendentes. Os testes do motor não validam aproveitamento real de chapas, ampla precisão monetária, regras de marcenaria de um móvel completo ou arredondamentos em vários cenários de produção. A exportação PDF não tem cobertura de paginação ou de integração com os valores calculados do orçamento.
+**Lacunas de teste:** a cobertura JavaFX é limitada aos cenários de materiais e peças descritos acima; não cobre navegação completa, arrastar e soltar, atualização visual de resumo ou fechamento com alterações pendentes. Os testes do motor não validam aproveitamento real de chapas, ampla precisão monetária, regras de marcenaria de um móvel completo ou arredondamentos em vários cenários de produção. A exportação PDF não tem cobertura de paginação ou de integração com os valores calculados do orçamento.
 
 ## 6. Limitações e riscos técnicos
+
+### Encerramento da etapa de APIs HTTP dos recursos Application
+
+A etapa de APIs HTTP dos recursos Application existentes está encerrada. Foram concluídas e testadas as APIs de **Materials**, **EdgeBanding**, **Hardware**, **Customer**, **Environment**, **SalesPipeline** e **ProjectWorkpiece**. Não existem outros recursos com casos de uso em Application prontos aguardando apenas a criação de um controller HTTP.
+
+`EstimateDraft` foi deliberadamente adiado porque utiliza o identificador global `"active"`, não possui isolamento entre usuários ou projetos e ainda depende da definição de um modelo definitivo de drafts. `FurnitureItem` e `FurniturePart` permanecem como infraestrutura de persistência e não constituem recursos Application prontos para exposição REST.
+
+O agregado `Proposal` e o rascunho inicial estão definidos no Core e integrados à Application e ao Server. A persistência inicial usa a V2 do SQLite e a API HTTP expõe criação, consulta por ID e listagem por projeto. O Desktop possui a integração HTTP de transporte para esses contratos, sem tela JavaFX associada. `ProposalVersion`, emissão, snapshots e motor comercial permanecem fora do escopo implementado.
 
 - **Precisão financeira:** entidades e DTOs de persistência usam `BigDecimal`, mas modelos usados por `PricingEngine` usam `double`. `PricingController` converte dimensões e preços persistidos de `BigDecimal` para `double` antes do cálculo. Para valores monetários, essa representação binária pode introduzir diferenças de precisão; os sete testes atuais usam tolerância numérica em exemplos simples e não estabelecem uma política abrangente de precisão/arredondamento.
 - **Consumo de chapas:** o cálculo por área não considera geometria, rotação, orientação/veio, espessura do corte, margens ou reaproveitamento de retalhos. O valor não deve ser interpretado como plano de corte ou garantia de quantidade de compra.
 - **Escopo do orçamento:** o sistema persiste um rascunho ativo e peças vinculadas a projetos, mas não um histórico de orçamentos emitidos. A proposta PDF exporta o valor comercial salvo no projeto, não o preço sugerido atualizado pelo cálculo do rascunho.
+- **Materiais e fitas de borda em peças:** o schema armazena apenas o ID do material e da fita (`edge_banding_id`), não um snapshot histórico de seus valores. As peças exibidas mantêm os valores carregados em memória; após restaurar ou recarregar, são usados os valores atuais do catálogo.
 - **Validações:** há validações nos modelos, records, serviços, entidades e na interface, mas elas não são uniformes em todos os caminhos. Os testes cobrem casos concretos; não demonstram uma auditoria completa de todas as combinações/limites.
-- **Integridade e evolução do banco:** SQLite é local e a configuração ativa chaves estrangeiras. Hibernate está configurado com `ddl-auto=update`; não foram encontrados scripts/versionamento de migrações. Mudanças futuras de esquema devem ser avaliadas com cuidado para preservar bancos existentes.
+- **Integridade e evolução do banco:** a V1 do Flyway cria FKs físicas no banco do Server. O Server verifica referências de peças, móveis e projetos; exclusões de clientes e ambientes são tratadas pelos casos de uso e por testes de integração. Bancos anteriores sem histórico Flyway não são migrados automaticamente e exigem um plano específico de backup, diagnóstico e migração. Hibernate `validate` não substitui a verificação de FKs físicas.
 - **Tratamento de erros:** `UiTaskRunner` registra falhas de operações assíncronas e apresenta mensagem localizada com detalhes técnicos expansíveis. A experiência de erro não tem testes de interface, e operações/exportação não foram verificadas em todas as falhas de sistema de arquivos ou banco.
-- **Experiência do usuário:** as telas atuais carregam e a navegação foi verificada, inclusive em janela reduzida, mas a automação não valida acessibilidade, escala de tela, todos os tamanhos, estados de falha nem fluxos completos. A UI e o Kanban não têm testes de interação automatizados.
-- **Dados legados de móveis:** entidades e repositórios de móveis/partes permanecem, mas não há fluxo de usuário correspondente identificado; não assumir que cadastro ou projeto completo de móveis esteja disponível.
+- **Experiência do usuário:** as telas atuais carregam e a navegação foi verificada, inclusive em janela reduzida, mas a automação não valida acessibilidade, escala de tela, todos os tamanhos, estados de falha nem fluxos completos. `KanbanControllerHttpTest` cobre carregamento remoto, criação, movimentação, exportação do PDF e falha de carregamento usando runner síncrono; não cobre a execução real em thread secundária nem o gesto completo de drag-and-drop.
+- **Dados legados de móveis:** o Server mantém a persistência JPA necessária às referências de ambientes e integridade; não há fluxo HTTP ou tela Desktop correspondente para CRUD de móveis/partes.
 
 ## 7. Decisões de produto
 
-As decisões registradas nas instruções do projeto e refletidas na arquitetura são:
+As decisões de produto e a direção arquitetural aprovada são:
 
-- Manter o produto como **aplicação desktop**, com serviços locais e persistência SQLite; não assumir backend ou serviço web.
+- Manter a experiência **desktop** e a operação individual offline com o Server embutido.
 - Priorizar necessidades de **pequenas marcenarias**.
 - Favorecer simplicidade e facilidade de uso, evitando complexidade arquitetural ou funcionalidades sem necessidade confirmada.
 - Priorizar melhorias que reduzam custo, desperdício e tempo administrativo, preservando transparência sobre estimativas e limites dos cálculos.
 
 ## 8. Próximas etapas propostas
 
-Não foi encontrado roadmap oficial no repositório e a consulta de issues não retornou itens. A lista abaixo é uma recomendação baseada nas lacunas observadas, não uma afirmação de que esses itens já foram aprovados.
+A direção arquitetural da seção 3 foi aprovada; os itens abaixo são recomendações adicionais baseadas nas lacunas observadas, não compromissos de escopo já aprovados.
+
+### Pendências separadas do encerramento arquitetural
+
+1. Definir e validar o tratamento/migração segura de bancos SQLite legados que não possuam histórico Flyway.
+2. Ampliar a cobertura de testes JavaFX e dos fluxos assíncronos de orçamento, rascunho, salvamento, restauração e falhas.
+3. Concluir no futuro os fluxos comerciais completos de Proposal, incluindo emissão e histórico de versões.
+4. Definir e testar uma política mais ampla de precisão e arredondamento financeiro.
+5. Preservar explicitamente como limitações conhecidas a estimativa por área e o uso do valor comercial persistido no PDF até que o escopo comercial seja ampliado.
 
 | Prioridade | Objetivo | Motivo | Critério de aceitação |
 |---|---|---|---|
 | **P1** | Definir e testar precisão e arredondamento dos valores calculados. | O motor calcula com `double` enquanto valores persistidos são `BigDecimal`; os testes atuais não cobrem escalas e limites financeiros de forma ampla. | Registrar a política de precisão com exemplos aprovados pelo produto; adicionar testes para conversão, acumulação, margem e apresentação sem alterar silenciosamente valores já persistidos. |
-| **P1** | Automatizar os principais fluxos de orçamento e rascunho na UI. | Não há testes JavaFX para edição/exclusão de peças, ferragens, resumo, autosave, restauração e fechamento. | Testes reproduzíveis verificam esses fluxos e o comportamento em falha de salvamento, usando banco temporário, sem depender do banco local. |
+| **P1** | Automatizar os principais fluxos de orçamento e rascunho na UI. | Não há testes JavaFX para edição/exclusão de peças, ferragens, resumo, autosave, restauração e fechamento. | Testes reproduzíveis verificam esses fluxos e o comportamento em falha de salvamento, usando o banco temporário do Server. |
 | **P1** | Tornar explícita a relação entre orçamento calculado e proposta comercial. | Hoje o rascunho e o valor comercial do projeto são dados distintos; o PDF não exporta o resultado calculado. | Definir com o produto o fluxo esperado; testes confirmam que o documento usa os valores e o estado persistidos esperados, ou documentar explicitamente que são independentes. |
 | **P2** | Especificar requisitos para uma eventual otimização de corte antes de implementá-la. | A contagem atual é por área e não modela encaixe; não há regra de produção suficiente no código para inferir um algoritmo correto. | Aprovar premissas operacionais da oficina e casos de referência mensuráveis antes de implementar; sem premissas confirmadas, manter a funcionalidade identificada como estimativa por área. |
 | **P2** | Decidir o destino do domínio legado de móveis e partes. | Persistência existe e é testada, mas não há serviço/tela de cadastro correspondente encontrado. | Registrar decisão de produto: manter explicitamente como legado/futuro ou definir escopo e critérios de aceitação para um fluxo completo, sem tratar a entidade como funcionalidade disponível. |
 
 ## 9. Histórico
 
-- **PR #1 — “feat: enhance UI components and improve layout for better user experience”** foi integrada à `main`. O commit atual é `d639fcd` (`feat: enhance UI components and improve layout for better user experience (#1)`).
+- **PR #1 — “feat: enhance UI components and improve layout for better user experience”** foi integrada à `main` no commit `d639fcd`. A referência atual deste documento está na branch indicada no início.
 - A integração alterou a navegação, o Dashboard, Clientes, Ambientes, Catálogo, Kanban e Orçamentação, incluindo FXML, CSS, controladores e mensagens localizadas.
 - A existência da PR integrada e os testes de build não significam que todos os fluxos de UI foram validados. A suíte automatizada tem cobertura concentrada em domínio, serviços/persistência e PDF; continuam pendentes os testes de interação descritos acima.

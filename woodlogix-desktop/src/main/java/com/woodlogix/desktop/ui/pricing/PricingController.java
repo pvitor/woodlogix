@@ -6,20 +6,18 @@ import com.woodlogix.core.model.HardwareUsage;
 import com.woodlogix.core.model.Material;
 import com.woodlogix.core.model.Workpiece;
 import com.woodlogix.core.service.PricingEngine;
-import com.woodlogix.desktop.persistence.entity.EdgeBandingEntity;
-import com.woodlogix.desktop.persistence.entity.EstimateDraftWorkpieceEntity;
-import com.woodlogix.desktop.persistence.entity.HardwareEntity;
-import com.woodlogix.desktop.persistence.entity.MaterialEntity;
-import com.woodlogix.desktop.persistence.entity.ProjectWorkpieceEntity;
-import com.woodlogix.desktop.service.EdgeBandingService;
+import com.woodlogix.application.edgebanding.EdgeBandingRow;
+import com.woodlogix.application.hardware.HardwareRow;
+import com.woodlogix.application.material.MaterialRow;
+import com.woodlogix.application.sales.SalesProjectRow;
+import com.woodlogix.desktop.service.RemoteEdgeBandingService;
 import com.woodlogix.desktop.service.EstimateDraftData;
-import com.woodlogix.desktop.service.EstimateDraftService;
-import com.woodlogix.desktop.service.HardwareService;
-import com.woodlogix.desktop.service.MaterialService;
+import com.woodlogix.desktop.service.RemoteEstimateDraftService;
+import com.woodlogix.desktop.service.RemoteHardwareService;
+import com.woodlogix.desktop.service.RemoteMaterialService;
 import com.woodlogix.desktop.service.ProjectWorkpieceData;
-import com.woodlogix.desktop.service.ProjectWorkpieceService;
-import com.woodlogix.desktop.service.SalesPipelineService;
-import com.woodlogix.desktop.service.SalesProjectRow;
+import com.woodlogix.desktop.service.RemoteProjectWorkpieceService;
+import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import com.woodlogix.desktop.ui.UiTaskRunner;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.animation.PauseTransition;
@@ -69,12 +67,12 @@ public class PricingController implements Initializable {
             "M2 4 H14 M6 4 V2 H10 V4 M4 4 L4.8 14 H11.2 L12 4 "
                     + "M6.5 6 V12 M9.5 6 V12";
 
-    private final SalesPipelineService salesPipelineService;
-    private final ProjectWorkpieceService workpieceService;
-    private final MaterialService materialService;
-    private final EdgeBandingService edgeBandingService;
-    private final HardwareService hardwareService;
-    private final EstimateDraftService estimateDraftService;
+    private final RemoteSalesPipelineService salesPipelineService;
+    private final RemoteProjectWorkpieceService workpieceService;
+    private final RemoteMaterialService materialService;
+    private final RemoteEdgeBandingService edgeBandingService;
+    private final RemoteHardwareService hardwareService;
+    private final RemoteEstimateDraftService estimateDraftService;
     private final UiTaskRunner taskRunner;
     private final PricingEngine pricingEngine = new PricingEngine();
     private final List<HardwareUsage> hardwareUsages = new ArrayList<>();
@@ -88,14 +86,14 @@ public class PricingController implements Initializable {
     private boolean closeRequested;
     private boolean projectWorkpiecesLoading;
     private Stage hostWindow;
-    private List<MaterialEntity> materials = List.of();
-    private List<EdgeBandingEntity> edgeBandings = List.of();
-    private List<HardwareEntity> hardwares = List.of();
+    private List<MaterialRow> materials = List.of();
+    private List<EdgeBandingRow> edgeBandings = List.of();
+    private List<HardwareRow> hardwares = List.of();
 
     @FXML private ComboBox<SalesProjectRow> projectComboBox;
-    @FXML private ComboBox<MaterialEntity> materialComboBox;
-    @FXML private ComboBox<EdgeBandingEntity> edgeBandingComboBox;
-    @FXML private ComboBox<HardwareEntity> hardwareComboBox;
+    @FXML private ComboBox<MaterialRow> materialComboBox;
+    @FXML private ComboBox<EdgeBandingRow> edgeBandingComboBox;
+    @FXML private ComboBox<HardwareRow> hardwareComboBox;
     @FXML private TextField nameField;
     @FXML private TextField lengthField;
     @FXML private TextField widthField;
@@ -114,12 +112,12 @@ public class PricingController implements Initializable {
     @FXML private Button addWorkpieceButton;
     @FXML private VBox workpieceForm;
     @FXML private Label editingIndicator;
-    @FXML private TableView<EstimateDraftWorkpieceEntity> workpieceTable;
-    @FXML private TableColumn<EstimateDraftWorkpieceEntity, String> workpieceNameColumn;
-    @FXML private TableColumn<EstimateDraftWorkpieceEntity, String> dimensionsColumn;
-    @FXML private TableColumn<EstimateDraftWorkpieceEntity, String> quantityColumn;
-    @FXML private TableColumn<EstimateDraftWorkpieceEntity, String> materialColumn;
-    @FXML private TableColumn<EstimateDraftWorkpieceEntity, Void> actionsColumn;
+    @FXML private TableView<PricingWorkpiece> workpieceTable;
+    @FXML private TableColumn<PricingWorkpiece, String> workpieceNameColumn;
+    @FXML private TableColumn<PricingWorkpiece, String> dimensionsColumn;
+    @FXML private TableColumn<PricingWorkpiece, String> quantityColumn;
+    @FXML private TableColumn<PricingWorkpiece, String> materialColumn;
+    @FXML private TableColumn<PricingWorkpiece, Void> actionsColumn;
     @FXML private VBox hardwareSummary;
     @FXML private Label sheetCountLabel;
     @FXML private Label edgeMetersLabel;
@@ -133,12 +131,12 @@ public class PricingController implements Initializable {
     @FXML private Label statusLabel;
 
     public PricingController(
-            SalesPipelineService salesPipelineService,
-            ProjectWorkpieceService workpieceService,
-            MaterialService materialService,
-            EdgeBandingService edgeBandingService,
-            HardwareService hardwareService,
-            EstimateDraftService estimateDraftService,
+            RemoteSalesPipelineService salesPipelineService,
+            RemoteProjectWorkpieceService workpieceService,
+            RemoteMaterialService materialService,
+            RemoteEdgeBandingService edgeBandingService,
+            RemoteHardwareService hardwareService,
+            RemoteEstimateDraftService estimateDraftService,
             UiTaskRunner taskRunner
     ) {
         this.salesPipelineService = Objects.requireNonNull(salesPipelineService);
@@ -164,7 +162,7 @@ public class PricingController implements Initializable {
                     projectWorkpiecesLoading = false;
                     workpieceTable.setItems(FXCollections.observableArrayList(
                             workpieceTable.getItems().stream()
-                                    .map(item -> new EstimateDraftWorkpieceEntity(null,
+                                    .map(item -> new PricingWorkpiece(null,
                                             item.getName(), item.getLengthMm(),
                                             item.getWidthMm(), item.getQuantity(),
                                             item.getMaterial(), item.getEdgeBanding(),
@@ -217,9 +215,9 @@ public class PricingController implements Initializable {
     @FXML
     private void clearProjectLink() {
         clearForm();
-        List<EstimateDraftWorkpieceEntity> standaloneWorkpieces =
+        List<PricingWorkpiece> standaloneWorkpieces =
                 workpieceTable.getItems().stream()
-                        .map(item -> new EstimateDraftWorkpieceEntity(null, item.getName(),
+                        .map(item -> new PricingWorkpiece(null, item.getName(),
                                 item.getLengthMm(), item.getWidthMm(), item.getQuantity(),
                                 item.getMaterial(), item.getEdgeBanding(), item.isEdgeTop(),
                                 item.isEdgeBottom(), item.isEdgeLeft(), item.isEdgeRight()))
@@ -255,42 +253,42 @@ public class PricingController implements Initializable {
         projectComboBox.setButtonCell(cell(projectComboBox.getConverter()));
         materialComboBox.setCellFactory(list -> new ListCell<>() {
             @Override
-            protected void updateItem(MaterialEntity item, boolean empty) {
+            protected void updateItem(MaterialRow item, boolean empty) {
                 super.updateItem(item, empty);
                 setText(empty || item == null ? null : materialName(item));
             }
         });
         materialComboBox.setButtonCell(new ListCell<>() {
             @Override
-            protected void updateItem(MaterialEntity item, boolean empty) {
+            protected void updateItem(MaterialRow item, boolean empty) {
                 super.updateItem(item, empty);
                 setText(empty || item == null ? null : materialName(item));
             }
         });
         edgeBandingComboBox.setCellFactory(list -> new ListCell<>() {
             @Override
-            protected void updateItem(EdgeBandingEntity item, boolean empty) {
+            protected void updateItem(EdgeBandingRow item, boolean empty) {
                 super.updateItem(item, empty);
                 setText(empty || item == null ? null : edgeBandingName(item));
             }
         });
         edgeBandingComboBox.setButtonCell(new ListCell<>() {
             @Override
-            protected void updateItem(EdgeBandingEntity item, boolean empty) {
+            protected void updateItem(EdgeBandingRow item, boolean empty) {
                 super.updateItem(item, empty);
                 setText(empty || item == null ? null : edgeBandingName(item));
             }
         });
         hardwareComboBox.setCellFactory(list -> new ListCell<>() {
             @Override
-            protected void updateItem(HardwareEntity item, boolean empty) {
+            protected void updateItem(HardwareRow item, boolean empty) {
                 super.updateItem(item, empty);
                 setText(empty || item == null ? null : hardwareName(item));
             }
         });
         hardwareComboBox.setButtonCell(new ListCell<>() {
             @Override
-            protected void updateItem(HardwareEntity item, boolean empty) {
+            protected void updateItem(HardwareRow item, boolean empty) {
                 super.updateItem(item, empty);
                 setText(empty || item == null ? null : hardwareName(item));
             }
@@ -317,10 +315,10 @@ public class PricingController implements Initializable {
         BigDecimal length = decimal(lengthField);
         BigDecimal width = decimal(widthField);
         Integer quantity = integer(quantityField);
-        MaterialEntity material = materialComboBox.getValue();
+        MaterialRow material = materialComboBox.getValue();
         boolean hasEdges = topEdgeCheckBox.isSelected() || bottomEdgeCheckBox.isSelected()
                 || leftEdgeCheckBox.isSelected() || rightEdgeCheckBox.isSelected();
-        EdgeBandingEntity edgeBanding = edgeBandingComboBox.getValue();
+        EdgeBandingRow edgeBanding = edgeBandingComboBox.getValue();
         if (isBlank(nameField.getText()) || length == null || width == null
                 || length.signum() <= 0 || width.signum() <= 0
                 || quantity == null || quantity <= 0 || material == null
@@ -328,11 +326,11 @@ public class PricingController implements Initializable {
             showValidation("validation.workpiece-required");
             return;
         }
-        EstimateDraftWorkpieceEntity editing = workpieceTable.getItems().stream()
+        PricingWorkpiece editing = workpieceTable.getItems().stream()
                 .filter(item -> item.getId().equals(editingWorkpieceId))
                 .findFirst().orElse(null);
         if (project == null || editing != null && editing.getProjectWorkpieceId() == null) {
-            EstimateDraftWorkpieceEntity saved = new EstimateDraftWorkpieceEntity(null,
+            PricingWorkpiece saved = new PricingWorkpiece(null,
                     nameField.getText().trim(), length, width, quantity, material,
                     edgeBanding, topEdgeCheckBox.isSelected(), bottomEdgeCheckBox.isSelected(),
                     leftEdgeCheckBox.isSelected(), rightEdgeCheckBox.isSelected());
@@ -354,19 +352,18 @@ public class PricingController implements Initializable {
                 ? null : editing.getProjectWorkpieceId();
         ProjectWorkpieceData data = new ProjectWorkpieceData(
                 project.id(), nameField.getText().trim(), length, width, quantity,
-                material.getId(), edgeBanding == null ? null : edgeBanding.getId(),
+                material.id(), edgeBanding == null ? null : edgeBanding.id(),
                 topEdgeCheckBox.isSelected(), bottomEdgeCheckBox.isSelected(),
                 leftEdgeCheckBox.isSelected(), rightEdgeCheckBox.isSelected());
-        taskRunner.execute(() -> projectWorkpieceId == null
+        taskRunner.execute(() -> PricingWorkpiece.fromProject(projectWorkpieceId == null
                         ? workpieceService.create(data)
-                        : workpieceService.update(projectWorkpieceId, data),
+                        : workpieceService.update(projectWorkpieceId, data)),
                 messages, saved -> {
-                    EstimateDraftWorkpieceEntity draftWorkpiece = toDraftWorkpiece(saved);
                     if (editing == null) {
-                        workpieceTable.getItems().add(draftWorkpiece);
+                        workpieceTable.getItems().add(saved);
                     } else {
                         int index = workpieceTable.getItems().indexOf(editing);
-                        workpieceTable.getItems().set(index, draftWorkpiece);
+                        workpieceTable.getItems().set(index, saved);
                     }
                     clearForm();
                     saveDraft();
@@ -383,7 +380,7 @@ public class PricingController implements Initializable {
 
     @FXML
     private void addHardware() {
-        HardwareEntity selectedHardware = hardwareComboBox.getValue();
+        HardwareRow selectedHardware = hardwareComboBox.getValue();
         Integer selectedQuantity = integer(hardwareQuantityField);
         if (selectedHardware == null || selectedQuantity == null || selectedQuantity <= 0) {
             showValidation("validation.hardware-usage-required");
@@ -411,11 +408,11 @@ public class PricingController implements Initializable {
             boolean restoreSavedDraft
     ) {
         String selectedMaterialId = materialComboBox.getValue() == null
-                ? null : materialComboBox.getValue().getId();
+                ? null : materialComboBox.getValue().id();
         String selectedEdgeBandingId = edgeBandingComboBox.getValue() == null
-                ? null : edgeBandingComboBox.getValue().getId();
+                ? null : edgeBandingComboBox.getValue().id();
         String selectedHardwareId = hardwareComboBox.getValue() == null
-                ? null : hardwareComboBox.getValue().getId();
+                ? null : hardwareComboBox.getValue().id();
         restoringDraft = true;
         try {
             projectComboBox.setItems(FXCollections.observableArrayList(data.projects()));
@@ -424,15 +421,15 @@ public class PricingController implements Initializable {
                     .findFirst().ifPresent(projectComboBox.getSelectionModel()::select);
             materials = List.copyOf(data.materials());
             materialComboBox.setItems(FXCollections.observableArrayList(materials));
-            selectById(materials, selectedMaterialId, MaterialEntity::getId,
+            selectById(materials, selectedMaterialId, MaterialRow::id,
                     materialComboBox);
             edgeBandings = List.copyOf(data.edgeBandings());
             edgeBandingComboBox.setItems(FXCollections.observableArrayList(edgeBandings));
-            selectById(edgeBandings, selectedEdgeBandingId, EdgeBandingEntity::getId,
+            selectById(edgeBandings, selectedEdgeBandingId, EdgeBandingRow::id,
                     edgeBandingComboBox);
             hardwares = List.copyOf(data.hardwares());
             hardwareComboBox.setItems(FXCollections.observableArrayList(hardwares));
-            selectById(hardwares, selectedHardwareId, HardwareEntity::getId,
+            selectById(hardwares, selectedHardwareId, HardwareRow::id,
                     hardwareComboBox);
         } finally {
             restoringDraft = false;
@@ -481,8 +478,8 @@ public class PricingController implements Initializable {
             machineRateField.setText(draft.machineRate().toPlainString());
             marginField.setText(draft.profitMargin().toPlainString());
 
-            List<EstimateDraftWorkpieceEntity> workpieces = draft.workpieces().stream()
-                    .map(item -> new EstimateDraftWorkpieceEntity(
+            List<PricingWorkpiece> workpieces = draft.workpieces().stream()
+                    .map(item -> new PricingWorkpiece(
                             item.projectWorkpieceId(), item.name(), item.lengthMm(),
                             item.widthMm(), item.quantity(), findMaterial(item.materialId()),
                             findEdgeBanding(item.edgeBandingId()), item.edgeTop(),
@@ -492,8 +489,8 @@ public class PricingController implements Initializable {
 
             hardwareUsages.clear();
             draft.hardwares().forEach(item -> {
-                HardwareEntity hardware = hardwares.stream()
-                        .filter(candidate -> candidate.getId().equals(item.hardwareId()))
+                HardwareRow hardware = hardwares.stream()
+                        .filter(candidate -> candidate.id().equals(item.hardwareId()))
                         .findFirst().orElseThrow(() ->
                                 new IllegalStateException("Draft hardware is no longer available"));
                 hardwareUsages.add(new HardwareUsage(toCore(hardware), item.quantity()));
@@ -570,9 +567,9 @@ public class PricingController implements Initializable {
                         new EstimateDraftData.EstimateDraftWorkpieceData(
                                 item.getProjectWorkpieceId(), item.getName(),
                                 item.getLengthMm(), item.getWidthMm(), item.getQuantity(),
-                                item.getMaterial().getId(),
+                                item.getMaterial().id(),
                                 item.getEdgeBanding() == null ? null
-                                        : item.getEdgeBanding().getId(),
+                                        : item.getEdgeBanding().id(),
                                 item.isEdgeTop(), item.isEdgeBottom(),
                                 item.isEdgeLeft(), item.isEdgeRight()))
                         .toList(),
@@ -616,17 +613,17 @@ public class PricingController implements Initializable {
         }, true);
     }
 
-    private MaterialEntity findMaterial(String id) {
-        return materials.stream().filter(material -> material.getId().equals(id))
+    private MaterialRow findMaterial(String id) {
+        return materials.stream().filter(material -> material.id().equals(id))
                 .findFirst().orElseThrow(() ->
                         new IllegalStateException("Draft material is no longer available"));
     }
 
-    private EdgeBandingEntity findEdgeBanding(String id) {
+    private EdgeBandingRow findEdgeBanding(String id) {
         if (id == null) {
             return null;
         }
-        return edgeBandings.stream().filter(edge -> edge.getId().equals(id))
+        return edgeBandings.stream().filter(edge -> edge.id().equals(id))
                 .findFirst().orElseThrow(() ->
                         new IllegalStateException("Draft edge banding is no longer available"));
     }
@@ -643,9 +640,9 @@ public class PricingController implements Initializable {
 
     private record PricingViewData(
             List<SalesProjectRow> projects,
-            List<MaterialEntity> materials,
-            List<EdgeBandingEntity> edgeBandings,
-            List<HardwareEntity> hardwares,
+            List<MaterialRow> materials,
+            List<EdgeBandingRow> edgeBandings,
+            List<HardwareRow> hardwares,
             java.util.Optional<EstimateDraftData> draft
     ) {
     }
@@ -658,13 +655,13 @@ public class PricingController implements Initializable {
             return;
         }
         projectWorkpiecesLoading = true;
-        taskRunner.execute(() -> workpieceService.findByProject(project.id()), messages,
+        taskRunner.execute(() -> workpieceService.findByProject(project.id()).stream()
+                        .map(PricingWorkpiece::fromProject).toList(), messages,
                 workpieces -> {
                     if (projectComboBox.getValue() != null
                             && project.id().equals(projectComboBox.getValue().id())) {
                         projectWorkpiecesLoading = false;
-                        workpieceTable.setItems(FXCollections.observableArrayList(workpieces
-                                .stream().map(this::toDraftWorkpiece).toList()));
+                        workpieceTable.setItems(FXCollections.observableArrayList(workpieces));
                         statusLabel.setText(text("status.synced"));
                         saveDraft();
                         updateSummary();
@@ -684,7 +681,7 @@ public class PricingController implements Initializable {
                 });
     }
 
-    private void editWorkpiece(EstimateDraftWorkpieceEntity workpiece) {
+    private void editWorkpiece(PricingWorkpiece workpiece) {
         editingWorkpieceId = workpiece.getId();
         if (!workpieceForm.getStyleClass().contains("editing")) {
             workpieceForm.getStyleClass().add("editing");
@@ -696,13 +693,13 @@ public class PricingController implements Initializable {
         widthField.setText(formatDimension(workpiece.getWidthMm()));
         quantityField.setText(Integer.toString(workpiece.getQuantity()));
         materials.stream()
-                .filter(material -> material.getId().equals(workpiece.getMaterial().getId()))
+                .filter(material -> material.id().equals(workpiece.getMaterial().id()))
                 .findFirst().ifPresent(materialComboBox.getSelectionModel()::select);
         if (workpiece.getEdgeBanding() == null) {
             edgeBandingComboBox.getSelectionModel().clearSelection();
         } else {
             edgeBandings.stream()
-                    .filter(edge -> edge.getId().equals(workpiece.getEdgeBanding().getId()))
+                    .filter(edge -> edge.id().equals(workpiece.getEdgeBanding().id()))
                     .findFirst().ifPresent(edgeBandingComboBox.getSelectionModel()::select);
         }
         topEdgeCheckBox.setSelected(workpiece.isEdgeTop());
@@ -714,11 +711,15 @@ public class PricingController implements Initializable {
         cancelEditButton.setManaged(true);
     }
 
-    private void confirmDeleteWorkpiece(EstimateDraftWorkpieceEntity workpiece) {
+    private void confirmDeleteWorkpiece(PricingWorkpiece workpiece) {
         if (!UiTaskRunner.confirm(format("dialog.confirm-delete-workpiece", workpiece.getName()),
                 messages)) {
             return;
         }
+        removeWorkpiece(workpiece);
+    }
+
+    private void removeWorkpiece(PricingWorkpiece workpiece) {
         if (workpiece.getProjectWorkpieceId() == null) {
             workpieceTable.getItems().remove(workpiece);
             saveDraft();
@@ -726,15 +727,7 @@ public class PricingController implements Initializable {
             statusLabel.setText(text("status.workpiece-deleted"));
             return;
         }
-        taskRunner.execute(() -> {
-            workpieceService.delete(workpiece.getProjectWorkpieceId());
-            return null;
-        }, messages, ignored -> {
-            workpieceTable.getItems().remove(workpiece);
-            saveDraft();
-            updateSummary();
-            statusLabel.setText(text("status.workpiece-deleted"));
-        }, message -> statusLabel.setText(message));
+        statusLabel.setText(text("error.workpiece-delete-unavailable"));
     }
 
     private void updateSummary() {
@@ -805,9 +798,9 @@ public class PricingController implements Initializable {
         }
     }
 
-    private TableCell<EstimateDraftWorkpieceEntity, Void> createActionsCell(
-            Consumer<EstimateDraftWorkpieceEntity> editAction,
-            Consumer<EstimateDraftWorkpieceEntity> deleteAction
+    private TableCell<PricingWorkpiece, Void> createActionsCell(
+            Consumer<PricingWorkpiece> editAction,
+            Consumer<PricingWorkpiece> deleteAction
     ) {
         return new TableCell<>() {
             private final Button editButton = actionButton("tooltip.action-edit",
@@ -822,13 +815,13 @@ public class PricingController implements Initializable {
                 editButton.getStyleClass().add("btn-edit");
                 deleteButton.getStyleClass().add("btn-delete");
                 editButton.setOnAction(event -> {
-                    EstimateDraftWorkpieceEntity row = getTableRow().getItem();
+                    PricingWorkpiece row = getTableRow().getItem();
                     if (row != null) {
                         editAction.accept(row);
                     }
                 });
                 deleteButton.setOnAction(event -> {
-                    EstimateDraftWorkpieceEntity row = getTableRow().getItem();
+                    PricingWorkpiece row = getTableRow().getItem();
                     if (row != null) {
                         deleteAction.accept(row);
                     }
@@ -854,7 +847,7 @@ public class PricingController implements Initializable {
         return button;
     }
 
-    private Workpiece toCore(EstimateDraftWorkpieceEntity entity) {
+    private Workpiece toCore(PricingWorkpiece entity) {
         Material material = toCore(entity.getMaterial());
         EdgeBanding edgeBanding = entity.getEdgeBanding() == null
                 ? null : toCore(entity.getEdgeBanding());
@@ -865,27 +858,20 @@ public class PricingController implements Initializable {
                 entity.isEdgeBottom(), entity.isEdgeLeft(), entity.isEdgeRight());
     }
 
-    private EstimateDraftWorkpieceEntity toDraftWorkpiece(ProjectWorkpieceEntity entity) {
-        return new EstimateDraftWorkpieceEntity(entity.getId(), entity.getName(),
-                entity.getLengthMm(), entity.getWidthMm(), entity.getQuantity(),
-                entity.getMaterial(), entity.getEdgeBanding(), entity.isEdgeTop(),
-                entity.isEdgeBottom(), entity.isEdgeLeft(), entity.isEdgeRight());
+    private Material toCore(MaterialRow material) {
+        return new Material(material.id(), material.name(), material.color(),
+                material.thicknessMm().doubleValue(), material.lengthMm().doubleValue(),
+                material.widthMm().doubleValue(), material.pricePerSheet().doubleValue());
     }
 
-    private Material toCore(MaterialEntity entity) {
-        return new Material(entity.getId(), entity.getName(), entity.getColor(),
-                entity.getThicknessMm().doubleValue(), entity.getLengthMm().doubleValue(),
-                entity.getWidthMm().doubleValue(), entity.getPricePerSheet().doubleValue());
+    private EdgeBanding toCore(EdgeBandingRow edgeBanding) {
+        return new EdgeBanding(edgeBanding.id(), edgeBanding.name(),
+                edgeBanding.widthMm().doubleValue(), edgeBanding.pricePerMeter().doubleValue());
     }
 
-    private EdgeBanding toCore(EdgeBandingEntity entity) {
-        return new EdgeBanding(entity.getId(), entity.getName(),
-                entity.getWidthMm().doubleValue(), entity.getPricePerMeter().doubleValue());
-    }
-
-    private Hardware toCore(HardwareEntity entity) {
-        return new Hardware(entity.getId(), entity.getName(), entity.getUnit(),
-                entity.getUnitPrice().doubleValue());
+    private Hardware toCore(HardwareRow hardware) {
+        return new Hardware(hardware.id(), hardware.name(), hardware.unit(),
+                hardware.unitPrice().doubleValue());
     }
 
     private void clearForm() {
@@ -924,19 +910,19 @@ public class PricingController implements Initializable {
         UiTaskRunner.showInformation(text("dialog.error-header"), text(key), messages);
     }
 
-    private String materialName(MaterialEntity material) {
-        return material.getName() + " · " + material.getColor() + " · "
-                + formatDimension(material.getThicknessMm()) + " mm";
+    private String materialName(MaterialRow material) {
+        return material.name() + " · " + material.color() + " · "
+                + formatDimension(material.thicknessMm()) + " mm";
     }
 
-    private String edgeBandingName(EdgeBandingEntity edgeBanding) {
-        return edgeBanding.getName() + " · " + formatDimension(edgeBanding.getWidthMm())
+    private String edgeBandingName(EdgeBandingRow edgeBanding) {
+        return edgeBanding.name() + " · " + formatDimension(edgeBanding.widthMm())
                 + " mm";
     }
 
-    private String hardwareName(HardwareEntity hardware) {
-        return hardware.getName() + " · " + currency(hardware.getUnitPrice())
-                + " / " + hardware.getUnit();
+    private String hardwareName(HardwareRow hardware) {
+        return hardware.name() + " · " + currency(hardware.unitPrice())
+                + " / " + hardware.unit();
     }
 
     private String currency(BigDecimal amount) {

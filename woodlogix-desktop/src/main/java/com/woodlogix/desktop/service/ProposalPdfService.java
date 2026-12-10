@@ -1,5 +1,6 @@
 package com.woodlogix.desktop.service;
 
+import com.woodlogix.application.sales.SalesProjectRow;
 import com.woodlogix.core.enums.RoomType;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -30,17 +31,17 @@ public class ProposalPdfService {
     private static final float TOP_POSITION = 750;
     private static final float LINE_SPACING = 24;
 
-    private final SalesPipelineService salesPipelineService;
+    private final RemoteSalesPipelineService salesPipelineService;
     private final Locale locale;
     private final ResourceBundle messages;
 
     @Autowired
-    public ProposalPdfService(SalesPipelineService salesPipelineService) {
+    public ProposalPdfService(RemoteSalesPipelineService salesPipelineService) {
         this(salesPipelineService, Locale.forLanguageTag(ConfigLoader.load()
                 .getProperty("woodlogix.ui.locale", "pt-BR")));
     }
 
-    ProposalPdfService(SalesPipelineService salesPipelineService, Locale locale) {
+    ProposalPdfService(RemoteSalesPipelineService salesPipelineService, Locale locale) {
         this.salesPipelineService = Objects.requireNonNull(
                 salesPipelineService, "salesPipelineService must not be null"
         );
@@ -59,6 +60,12 @@ public class ProposalPdfService {
     public void export(String projectId, java.nio.file.Path destination) throws IOException {
         Objects.requireNonNull(destination, "destination must not be null");
         SalesProjectRow project = salesPipelineService.findById(projectId);
+        export(project, destination);
+    }
+
+    public void export(SalesProjectRow project, java.nio.file.Path destination) throws IOException {
+        Objects.requireNonNull(project, "project must not be null");
+        Objects.requireNonNull(destination, "destination must not be null");
         java.nio.file.Path absolutePath = destination.toAbsolutePath().normalize();
         java.nio.file.Path parent = absolutePath.getParent();
         if (parent != null) {
