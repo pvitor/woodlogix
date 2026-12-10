@@ -45,6 +45,11 @@ public final class ConfigLoader {
         if (apiBaseUrl != null && !apiBaseUrl.isBlank()) {
             properties.setProperty("woodlogix.api.base-url", apiBaseUrl);
         }
+        String proposalsDirectory =
+                System.getProperty("woodlogix.proposals.directory");
+        if (proposalsDirectory != null && !proposalsDirectory.isBlank()) {
+            properties.setProperty("woodlogix.proposals.directory", proposalsDirectory);
+        }
 
         return properties;
     }
