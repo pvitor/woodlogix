@@ -35,3 +35,21 @@ description: Desenvolve e revisa a interface desktop JavaFX do WoodLogix, inclui
 - Não armazene dados persistentes diretamente no Desktop.
 - Não introduza clientes HTTP diferentes dos padrões existentes sem necessidade demonstrada.
 - Siga as versões Java, JavaFX e Spring Boot configuradas no Maven.
+
+## UI/UX e design de interfaces JavaFX
+- Priorize hierarquia visual pelas tarefas reais da tela: identifique claramente título, dados principais, ações principais e ações secundárias.
+- Organize formulários, tabelas e painéis para reduzir esforço cognitivo e destacar as informações necessárias à operação.
+- Reutilize componentes, classes CSS e padrões já existentes em vez de criar estilos ou soluções visuais isoladas.
+- Respeite a paleta, tipografia e escala de espaçamento definidas em `main-view.css`; evite cores, fontes e espaçamentos arbitrários sem justificativa.
+- Não duplique estilos em FXML ou controladores quando uma classe CSS reutilizável puder expressar o estado visual.
+- Priorize fluxos de trabalho de uma pequena marcenaria: reduza cliques, etapas e preenchimentos desnecessários sem ocultar informações ou decisões importantes.
+- Organize formulários e tabelas pela importância das informações; mantenha ações previsíveis e a criação ou edição principal facilmente localizável.
+- Preserve clareza funcional acima de estética. Não introduza redesign, animações ou efeitos decorativos sem necessidade comprovada.
+- Garanta contraste e legibilidade, preservando foco visual e navegação por teclado em controles, tabelas e navegação.
+- Use rótulos e mensagens compreensíveis, localizados pelos recursos existentes, sem depender apenas de cor, ícones ou posicionamento.
+- Considere estados de carregamento, sucesso, erro, validação, ausência de dados e operações desabilitadas.
+- Use o padrão visual já existente para cada estado e forneça feedback claro sem bloquear ou confundir o usuário além do necessário.
+- Considere diferentes dimensões de janela e resoluções usando layouts JavaFX fluidos, expansíveis e redimensionáveis.
+- Evite larguras, alturas ou posições rígidas sem necessidade; permita redimensionamento, alinhamento coerente e rolagem apenas quando ela for útil.
+- Evite cortes, sobreposições e rolagens horizontais desnecessárias em tabelas e formulários.
+- Não aplique layout mobile-first, breakpoints web ou tecnologias de interface web. Trabalhe apenas com contêineres, layouts, FXML e JavaFX CSS 17.
