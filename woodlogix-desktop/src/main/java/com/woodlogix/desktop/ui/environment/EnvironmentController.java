@@ -362,9 +362,16 @@ public class EnvironmentController implements Initializable {
     }
 
     private void validate() {
-        validationLabel.setText("");
-        validationLabel.setVisible(false);
-        validationLabel.setManaged(false);
+        String message = "";
+        if (customerComboBox.getValue() == null) {
+            message = text("validation.environment-customer");
+        } else if (editingCustomerId == null
+                && selectedEnvironmentTypes().isEmpty()) {
+            message = text("validation.environment-type");
+        }
+        validationLabel.setText(message);
+        validationLabel.setVisible(!message.isEmpty());
+        validationLabel.setManaged(!message.isEmpty());
         saveButton.setDisable(customerComboBox.getValue() == null
                 || (editingCustomerId == null && selectedEnvironmentTypes().isEmpty()));
     }

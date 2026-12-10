@@ -9,6 +9,7 @@ import com.woodlogix.desktop.ui.JavaFxTestSupport;
 import com.woodlogix.desktop.ui.UiTaskRunner;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -91,6 +92,55 @@ class EnvironmentControllerHttpTest {
     }
 
     @Test
+    void explainsDisabledSaveStateAsCustomerAndRoomsChange() throws Exception {
+        CustomerService customers = mock(CustomerService.class);
+        RemoteEnvironmentService environments = mock(RemoteEnvironmentService.class);
+        when(customers.findByName("")).thenReturn(List.of(CUSTOMER));
+        when(environments.findAll()).thenReturn(List.of(ENVIRONMENT));
+        EnvironmentController controller = loadController(customers, environments);
+
+        fx(() -> {
+            assertEquals("Select a customer.", validation(controller).getText());
+            assertTrue(validation(controller).isVisible());
+            assertTrue(saveButton(controller).isDisabled());
+
+            combo(controller).getSelectionModel().select(CUSTOMER);
+            assertEquals("Select at least one room.",
+                    validation(controller).getText());
+            assertTrue(validation(controller).isVisible());
+            assertTrue(saveButton(controller).isDisabled());
+
+            checkboxes(controller).get(RoomType.KITCHEN).setSelected(true);
+            assertEquals("", validation(controller).getText());
+            assertTrue(!validation(controller).isVisible());
+            assertTrue(!saveButton(controller).isDisabled());
+            return null;
+        });
+    }
+
+    @Test
+    void clearsRoomRequirementWhileEditingExistingEnvironment() throws Exception {
+        CustomerService customers = mock(CustomerService.class);
+        RemoteEnvironmentService environments = mock(RemoteEnvironmentService.class);
+        when(customers.findByName("")).thenReturn(List.of(CUSTOMER));
+        when(environments.findAll()).thenReturn(List.of(ENVIRONMENT));
+        EnvironmentController controller = loadController(customers, environments);
+
+        fx(() -> {
+            combo(controller).getSelectionModel().select(CUSTOMER);
+            ReflectionTestUtils.setField(controller, "editingCustomerId", "server-customer");
+            checkboxes(controller).values().forEach(checkBox ->
+                    checkBox.setSelected(false));
+            ReflectionTestUtils.invokeMethod(controller, "validate");
+
+            assertEquals("", validation(controller).getText());
+            assertTrue(!validation(controller).isVisible());
+            assertTrue(!saveButton(controller).isDisabled());
+            return null;
+        });
+    }
+
+    @Test
     void preservesVisibleRowsWhenRemoteCreationFails() throws Exception {
         CustomerService customers = mock(CustomerService.class);
         RemoteEnvironmentService environments = mock(RemoteEnvironmentService.class);
@@ -153,6 +203,14 @@ class EnvironmentControllerHttpTest {
 
     private static Label status(EnvironmentController controller) {
         return (Label) ReflectionTestUtils.getField(controller, "statusLabel");
+    }
+
+    private static Label validation(EnvironmentController controller) {
+        return (Label) ReflectionTestUtils.getField(controller, "validationLabel");
+    }
+
+    private static Button saveButton(EnvironmentController controller) {
+        return (Button) ReflectionTestUtils.getField(controller, "saveButton");
     }
 
     private static <T> T fx(Callable<T> action) throws Exception {
