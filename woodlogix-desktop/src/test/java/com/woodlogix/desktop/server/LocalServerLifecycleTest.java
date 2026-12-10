@@ -156,11 +156,24 @@ class LocalServerLifecycleTest {
     void createsAndReadsCustomerThroughDesktopHttpAndTemporarySqlite() throws Exception {
         int port = availablePort();
         Path serverDatabase = temporaryDirectory.resolve("customer-integration.db");
+        String previousServerPort = System.getProperty(
+                LocalServerLifecycle.SERVER_PORT_PROPERTY);
+        String previousServerDatabase = System.getProperty(
+                LocalServerLifecycle.SERVER_DATABASE_PROPERTY);
         LocalServerLifecycle lifecycle = new LocalServerLifecycle(
                 properties(port, serverDatabase));
 
         try {
+            System.setProperty(LocalServerLifecycle.SERVER_PORT_PROPERTY,
+                    Integer.toString(port));
+            System.setProperty(LocalServerLifecycle.SERVER_DATABASE_PROPERTY,
+                    serverDatabase.toString());
+
             lifecycle.start();
+
+            assertEquals(port, lifecycle.getPort());
+            assertEquals(serverDatabase.toAbsolutePath().normalize(),
+                    lifecycle.getDatabasePath());
 
             ApiHttpClient httpClient = new ApiHttpClient(
                     lifecycle.getBaseUri(),
@@ -187,7 +200,7 @@ class LocalServerLifecycleTest {
             assertEquals(created, persistedByHttp);
 
             String databaseUrl = "jdbc:sqlite:"
-                    + serverDatabase.toAbsolutePath().normalize();
+                    + lifecycle.getDatabasePath();
             try (Connection connection = DriverManager.getConnection(databaseUrl);
                  PreparedStatement statement = connection.prepareStatement(
                          "SELECT id, full_name, phone, email, address "
@@ -216,6 +229,18 @@ class LocalServerLifecycleTest {
             }
         } finally {
             lifecycle.close();
+            if (previousServerPort == null) {
+                System.clearProperty(LocalServerLifecycle.SERVER_PORT_PROPERTY);
+            } else {
+                System.setProperty(LocalServerLifecycle.SERVER_PORT_PROPERTY,
+                        previousServerPort);
+            }
+            if (previousServerDatabase == null) {
+                System.clearProperty(LocalServerLifecycle.SERVER_DATABASE_PROPERTY);
+            } else {
+                System.setProperty(LocalServerLifecycle.SERVER_DATABASE_PROPERTY,
+                        previousServerDatabase);
+            }
         }
     }
 
