@@ -1,8 +1,8 @@
 # WoodLogix — estado do projeto
 
-**Referência:** branch `feature/arquitetura-nova`, estado após o commit `801a0191`. A etapa de APIs HTTP dos recursos Application existentes foi concluída.
+**Referência:** branch `feature/arquitetura-nova`, estado após os commits `801a0191` e `3de562ba`. A etapa de APIs HTTP dos recursos Application existentes foi concluída e o empacotamento Windows foi implementado.
 
-**Verificação de testes registrada em:** 10 nov. 2026.
+**Verificação registrada em:** 9 dez. 2026.
 
 Este documento descreve o que foi encontrado no código, na persistência e nos testes. A existência de uma tela, entidade ou repositório, por si só, não significa que um fluxo de produto esteja completo. As instruções de contribuição e arquitetura permanecem em `.github/`; este arquivo registra o estado funcional, lacunas e evidências.
 
@@ -55,6 +55,7 @@ As versões estão declaradas no `pom.xml` raiz e nos POMs dos módulos.
 - **`woodlogix-application`** contém os casos de uso dos catálogos de ferragens, materiais e fitas de borda, do cadastro de clientes, do catálogo de ambientes, do pipeline de vendas e do CRUD de peças de projeto, com portas de persistência e transação, sem dependências de Spring, JPA, Jakarta ou JavaFX em produção.
 - **`woodlogix-server`** é um módulo Spring Boot Web dependente de Application e Core, sem dependência de Desktop. Contém DTOs, mapeadores MapStruct, o grafo JPA completo usado pelo servidor, adapters, configuração SQLite/Flyway, `TransactionPort` e composição dos casos de uso. Possui controllers HTTP para Materials, EdgeBanding, Hardware, Customer, Environment, SalesPipeline e ProjectWorkpiece, testados com SQLite temporário. O caminho `woodlogix.database.path` é obrigatório e o banco pode iniciar standalone ou embutido pelo Desktop.
 - **`woodlogix-desktop`** é a aplicação JavaFX sem infraestrutura própria de persistência JPA/SQLite/Flyway. Os controladores usam `CustomerService`, serviços `Remote*` e `ProposalPdfService` por HTTP. `LocalServerLifecycle` inicia o contexto Spring do Server na mesma JVM, aguarda disponibilidade em `127.0.0.1` e encerra o Server junto com o Desktop. A URL base usa `woodlogix.api.base-url` (padrão `http://127.0.0.1:8080/api/v1/`). O banco legado `woodlogix_workshop.db` não é usado pelo Desktop.
+- **Distribuição Windows:** no commit `3de562ba`, o perfil Maven `windows-distribution` passou a gerar um app-image Windows pelo `jpackage`. O comando é `mvn -o -Pwindows-distribution -pl woodlogix-desktop -am package`. O artefato é `woodlogix-desktop/target/distribution/WoodLogix`, com o executável `WoodLogix.exe`, runtime Java 17 incorporado, dependências JavaFX Windows 64 bits e todas as classes/dependências Desktop/Server necessárias. FXML, CSS, internacionalização e migrações Flyway são incluídos. O Server continua embutido na mesma JVM por `LocalServerLifecycle`; nenhum MSI ou processo Server separado foi criado.
 - **Contratos de transporte:** os DTOs estão duplicados nos módulos Server e Desktop, sem módulo compartilhado. JSON de referência e testes de serialização/desserialização nos dois módulos verificam equivalência estrutural, enums por nome, campos opcionais nulos, listas vazias e `BigDecimal`. O teste do Desktop também verifica tolerância a campos adicionais. Os mapeadores MapStruct são gerados no build e não acessam serviços, fachadas ou repositórios. `ApiHttpClientTest` verifica requests/responses JSON, erros HTTP, timeout, indisponibilidade e interrupção; `ApiClientsTest` verifica os endpoints tipados, métodos HTTP, codificação de caminhos e query parameters, enquanto `ApiClientConfigurationTest` verifica a URI configurável, validação e criação dos clients sem beans duplicados. Os clients preservam as exceções da infraestrutura e não possuem retry, fallback ou sincronização com SQLite.
 - **Serviços** coordenam operações como CRUD, validações, relações e transações. No Server, repositórios Spring Data JPA fornecem a persistência; no Desktop não existem repositórios ou entidades JPA.
 - **Integração JavaFX/Spring:** `WoodLogixDesktopLauncher` inicia `AppLauncher`; o contexto Spring é aberto no ciclo de vida JavaFX e encerrado em `stop()`. O `FXMLLoader` obtém controladores pelo contexto.
@@ -69,10 +70,10 @@ A aplicação terá uma única base de código, com casos de uso e regras compar
 
 - **`woodlogix-core`:** domínio e regras puras, sem dependências de infraestrutura.
 - **`woodlogix-application`:** casos de uso, coordenação e portas; depende de Core e não de Spring ou JPA. Casos de uso compostos expressarão atomicidade por uma porta de transação implementada pela infraestrutura.
-- **`woodlogix-server`:** depende de Application e Core, não de Desktop. A infraestrutura de persistência SQLite/JPA e a composição dos casos de uso foram reproduzidas para testes isolados; as APIs HTTP de Materials, EdgeBanding, Hardware, Customer, Environment, SalesPipeline, ProjectWorkpiece e EstimateDraft estão implementadas e testadas. O `EstimateDraft` HTTP usa o identificador atual `active`, por isso ainda não possui isolamento multiusuário por projeto nem modelo definitivo de versões/histórico; essa limitação não significa ausência da API ou do `RemoteEstimateDraftService`. Os fluxos migrados já possuem DTOs, clientes e serviços remotos no Desktop; a integração ponta a ponta ainda não está concluída porque faltam empacotamento, validação operacional e revisão final dos fluxos ativos.
+- **`woodlogix-server`:** depende de Application e Core, não de Desktop. A infraestrutura de persistência SQLite/JPA e a composição dos casos de uso foram reproduzidas para testes isolados; as APIs HTTP de Materials, EdgeBanding, Hardware, Customer, Environment, SalesPipeline, ProjectWorkpiece e EstimateDraft estão implementadas e testadas. O `EstimateDraft` HTTP usa o identificador atual `active`, por isso ainda não possui isolamento multiusuário por projeto nem modelo definitivo de versões/histórico; essa limitação não significa ausência da API ou do `RemoteEstimateDraftService`. Os fluxos migrados já possuem DTOs, clientes e serviços remotos no Desktop. A integração HTTP → Server → SQLite foi comprovada tecnicamente, enquanto a revisão formal final dos fluxos ativos permanece pendente.
 - **`woodlogix-desktop`:** JavaFX, apresentação e infraestrutura do cliente HTTP. O Desktop usa `CustomerService`, `RemoteEnvironmentService`, `RemoteSalesPipelineService`, `RemoteProjectWorkpieceService`, `RemoteEstimateDraftService` e os demais serviços remotos para os fluxos implementados. `EnvironmentController`, `KanbanController` e `DashboardController` usam serviços HTTP. A remoção da persistência legada JPA/SQLite/Flyway do Desktop foi concluída; o lifecycle `LocalServerLifecycle` integra o Server embutido ao ciclo de vida do Desktop.
 
-No **modo individual**, o fluxo aprovado é JavaFX → HTTP → Spring Boot local → SQLite, sem internet ou sincronização entre instalações. A direção é executar o servidor na mesma JVM, restrito a loopback; sua viabilidade, empacotamento e consumo de recursos ainda precisam ser comprovados.
+No **modo individual**, o fluxo aprovado é JavaFX → HTTP → Spring Boot local → SQLite, sem internet ou sincronização entre instalações. A direção é executar o servidor na mesma JVM, restrito a loopback. A distribuição Windows foi implementada e suas verificações técnicas foram aprovadas; a validação manual da interface executada pelo pacote permanece pendente.
 
 Esses fluxos são **decisões de arquitetura, não funcionalidades disponíveis em sua totalidade**: Application contém os casos de uso; o Server possui DTOs, mapeadores, persistência e as APIs HTTP dos recursos concluídos, testadas com banco temporário. CustomerController, a contagem de clientes do Dashboard, EnvironmentController, KanbanController e o pipeline de vendas do Dashboard usam serviços HTTP. `LocalServerLifecycle` inicia o Server embutido e o Desktop aguarda sua disponibilidade antes de liberar a interface.
 
@@ -155,7 +156,28 @@ mvn -o -pl woodlogix-desktop -am '-Dtest=LocalServerLifecycleTest,AppLauncherTes
 BUILD SUCCESS
 Testes direcionados do lifecycle e encerramento, sem falhas ou erros.
 
-O empacotamento executável continua pendente de validação em ambiente com cache Maven disponível.
+mvn -o -Pwindows-distribution -pl woodlogix-desktop -am package
+BUILD SUCCESS
+Empacotamento offline aprovado no perfil `windows-distribution`; o app-image foi gerado em `woodlogix-desktop/target/distribution/WoodLogix`.
+
+git diff --check
+BUILD SUCCESS
+Sem erros de whitespace após a implementação da distribuição Windows.
+
+Validação técnica da distribuição Windows:
+- o executável foi iniciado fora do IntelliJ e sem Maven;
+- o Server iniciou em loopback;
+- um Customer foi criado e consultado por HTTP;
+- o registro foi confirmado no SQLite temporário;
+- o mesmo banco temporário manteve o registro após reinicialização;
+- o encerramento do processo liberou a porta temporária;
+- um PDF válido foi gerado diretamente pelo PDFBox incluído no pacote.
+
+Limites desta validação:
+- o encerramento foi confirmado pelo encerramento do processo e pela liberação da porta, não pelo botão da interface;
+- a exportação PDF pela interface gráfica não foi testada com o pacote distribuído; a validação foi a geração direta pelo PDFBox empacotado.
+
+A validação funcional manual pela aplicação executada no IntelliJ foi aprovada para os fluxos disponíveis. A remoção da persistência do Desktop foi concluída e a integração HTTP → Server → SQLite foi comprovada. A distribuição Windows independente foi implementada e suas verificações técnicas foram aprovadas.
 ```
 
 Grupos existentes:
@@ -213,12 +235,11 @@ A direção arquitetural da seção 3 foi aprovada; os itens abaixo são recomen
 
 ### Próxima etapa arquitetural: concluir a integração Desktop → Server
 
-1. Validar ponta a ponta a inicialização automática do Server pelo Desktop.
-2. Validar indisponibilidade, falha de inicialização, encerramento e liberação da porta.
-3. Validar o empacotamento/distribuição do Server no artefato Desktop e o caminho persistente do banco.
-4. Executar revisão funcional, White Box, Black Box e Gray Box dos fluxos HTTP ativos.
-5. Completar os testes JavaFX assíncronos de orçamento, rascunho, salvamento, restauração e falhas.
-6. Planejar a migração segura de bancos SQLite existentes sem histórico Flyway.
+1. Validar manualmente pela interface executada pelo pacote distribuído o encerramento pela janela e a exportação de PDF pela interface.
+2. Executar revisão formal final White Box, Black Box, Gray Box e funcional dos fluxos HTTP ativos.
+3. Completar os testes JavaFX assíncronos de orçamento, rascunho, salvamento, restauração e falhas.
+4. Planejar a migração segura de bancos SQLite existentes sem histórico Flyway.
+5. Atualizar o estado final da migração somente após a revisão formal.
 
 A migração não está concluída até que os itens anteriores sejam validados.
 
