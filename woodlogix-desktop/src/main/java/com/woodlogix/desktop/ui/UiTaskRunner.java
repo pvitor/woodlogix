@@ -22,6 +22,8 @@ import java.util.function.Consumer;
 @Component
 public class UiTaskRunner {
     private static final Logger LOGGER = LoggerFactory.getLogger(UiTaskRunner.class);
+    private static final String DIALOG_STYLESHEET = UiTaskRunner.class
+            .getResource("/com/woodlogix/desktop/ui/main-view.css").toExternalForm();
     private final ExecutorService executor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "woodlogix-ui-worker");
         thread.setDaemon(true);
@@ -56,6 +58,11 @@ public class UiTaskRunner {
                 ButtonType.YES, ButtonType.NO);
         alert.setTitle(messages.getString("dialog.title"));
         alert.setHeaderText(messages.getString("dialog.confirm-delete-header"));
+        styleDialog(alert, "dialog-confirmation");
+        alert.getDialogPane().lookupButton(ButtonType.YES).getStyleClass()
+                .add("dialog-destructive-button");
+        alert.getDialogPane().lookupButton(ButtonType.NO).getStyleClass()
+                .add("dialog-neutral-button");
         return alert.showAndWait().filter(ButtonType.YES::equals).isPresent();
     }
 
@@ -63,6 +70,7 @@ public class UiTaskRunner {
         Alert alert = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
         alert.setTitle(messages.getString("dialog.title"));
         alert.setHeaderText(header);
+        styleDialog(alert, "dialog-information");
         alert.show();
     }
 
@@ -86,23 +94,35 @@ public class UiTaskRunner {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle(messages.getString("dialog.title"));
         alert.setHeaderText(messages.getString("dialog.error-header"));
+        styleDialog(alert, "dialog-error");
         TextArea messageArea = new TextArea(message);
         messageArea.setEditable(false);
         messageArea.setWrapText(true);
         messageArea.setPrefRowCount(Math.max(2, Math.min(5, message.length() / 55 + 1)));
         messageArea.setPrefColumnCount(54);
-        alert.getDialogPane().setContent(new VBox(
-                8, new Label(messages.getString("dialog.message-label")), messageArea));
+        messageArea.getStyleClass().add("dialog-message-text-area");
+        VBox messageContent = new VBox(
+                8, new Label(messages.getString("dialog.message-label")), messageArea);
+        messageContent.getStyleClass().add("dialog-message-content");
+        alert.getDialogPane().setContent(messageContent);
         if (failure != null) {
             TextArea detailsArea = new TextArea(stackTrace(failure));
             detailsArea.setEditable(false);
             detailsArea.setWrapText(false);
             detailsArea.setPrefColumnCount(90);
             detailsArea.setPrefRowCount(16);
-            alert.getDialogPane().setExpandableContent(new VBox(
-                    6, new Label(messages.getString("dialog.details-label")), detailsArea));
+            detailsArea.getStyleClass().add("dialog-details-text-area");
+            VBox detailsContent = new VBox(
+                    6, new Label(messages.getString("dialog.details-label")), detailsArea);
+            detailsContent.getStyleClass().add("dialog-details-content");
+            alert.getDialogPane().setExpandableContent(detailsContent);
         }
         alert.show();
+    }
+
+    private static void styleDialog(Alert alert, String typeClass) {
+        alert.getDialogPane().getStylesheets().add(DIALOG_STYLESHEET);
+        alert.getDialogPane().getStyleClass().addAll("woodlogix-dialog", typeClass);
     }
 
     private static String stackTrace(Throwable failure) {

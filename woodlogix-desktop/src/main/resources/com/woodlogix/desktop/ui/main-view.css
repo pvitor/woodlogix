@@ -1281,6 +1281,103 @@
     -fx-border-color: #26745B;
 }
 
+/* Dialog panes */
+.dialog-pane.woodlogix-dialog {
+    -fx-background-color: #FFFFFF;
+    -fx-padding: 4px;
+    -fx-border-color: #E1E7E2;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-font-family: "System";
+    -fx-font-size: 13px;
+    -fx-text-fill: #26332F;
+}
+
+.dialog-pane.woodlogix-dialog > *.header-panel {
+    -fx-background-color: #F7F9F7;
+    -fx-border-color: transparent transparent #E1E7E2 transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.dialog-pane.woodlogix-dialog > *.header-panel *.label {
+    -fx-text-fill: #26332F;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane.woodlogix-dialog.dialog-information {
+    -fx-border-color: #26745B;
+}
+
+.dialog-pane.woodlogix-dialog.dialog-error {
+    -fx-border-color: #A62C25;
+}
+
+.dialog-pane.woodlogix-dialog.dialog-warning {
+    -fx-border-color: #C28A54;
+}
+
+.dialog-pane.woodlogix-dialog.dialog-confirmation {
+    -fx-border-color: #26745B;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-message-content,
+.dialog-pane.woodlogix-dialog .dialog-details-content {
+    -fx-padding: 4px 0 0 0;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-message-content > .label,
+.dialog-pane.woodlogix-dialog .dialog-details-content > .label {
+    -fx-text-fill: #526159;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-message-text-area,
+.dialog-pane.woodlogix-dialog .dialog-details-text-area {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 6px;
+    -fx-border-color: #E1E7E2;
+    -fx-border-radius: 6px;
+    -fx-text-fill: #26332F;
+    -fx-prompt-text-fill: #68766F;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-message-text-area .content,
+.dialog-pane.woodlogix-dialog .dialog-details-text-area .content {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 4px;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-details-text-area {
+    -fx-font-family: "Consolas", "Monospaced";
+    -fx-font-size: 11px;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-neutral-button {
+    -fx-background-color: #E9EDEA;
+    -fx-border-color: #E1E7E2;
+    -fx-border-radius: 6px;
+    -fx-text-fill: #26332F;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-neutral-button:hover {
+    -fx-background-color: #DDE5E0;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-destructive-button {
+    -fx-background-color: #A62C25;
+    -fx-border-color: #A62C25;
+    -fx-border-radius: 6px;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-destructive-button:hover {
+    -fx-background-color: #B93830;
+}
+
 /* Scrollbars and separators */
 .scroll-bar:vertical,
 .scroll-bar:horizontal {
