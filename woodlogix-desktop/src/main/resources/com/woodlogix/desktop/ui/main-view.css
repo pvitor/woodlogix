@@ -487,7 +487,12 @@
 .empty-state {
     -fx-max-width: 460px;
     -fx-text-alignment: CENTER;
-    -fx-text-fill: #748078;
+    -fx-background-color: #F7F8F6;
+    -fx-background-radius: 8px;
+    -fx-border-color: #E1E7E2;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-text-fill: #68766F;
     -fx-font-size: 12px;
     -fx-padding: 14px;
 }
@@ -896,8 +901,11 @@
 }
 
 .dashboard-empty {
-    -fx-background-color: #F4F6F4;
-    -fx-background-radius: 5px;
+    -fx-background-color: #F7F8F6;
+    -fx-background-radius: 8px;
+    -fx-border-color: #E1E7E2;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
     -fx-padding: 14px;
     -fx-text-fill: #68766F;
     -fx-font-size: 12px;
@@ -1214,11 +1222,14 @@
 }
 
 .kanban-empty-state {
-    -fx-background-color: rgba(255, 255, 255, 0.62);
-    -fx-background-radius: 6px;
+    -fx-background-color: #F7F8F6;
+    -fx-background-radius: 8px;
+    -fx-border-color: #E1E7E2;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
     -fx-padding: 12px;
-    -fx-text-fill: #748078;
-    -fx-font-size: 11px;
+    -fx-text-fill: #68766F;
+    -fx-font-size: 12px;
 }
 
 .project-card {
