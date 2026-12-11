@@ -23,6 +23,7 @@ import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -87,10 +88,10 @@ class CustomerControllerHttpTest {
         });
 
         verify(service, never()).delete("customer-id");
-        assertEquals(ResourceBundle.getBundle(
-                        "com.woodlogix.desktop.i18n.messages", Locale.US)
-                        .getString("error.customer-has-related-records"),
-                status(controller).getText());
+        javafx.scene.layout.HBox alert = (javafx.scene.layout.HBox)
+                ReflectionTestUtils.getField(controller, "deletionBlockedAlert");
+        assertTrue(alert.isVisible());
+        assertTrue(alert.isManaged());
     }
 
     @Test

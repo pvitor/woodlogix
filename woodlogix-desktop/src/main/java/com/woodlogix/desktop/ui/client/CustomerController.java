@@ -46,6 +46,7 @@ public class CustomerController implements Initializable {
     @FXML private Button saveButton;
     @FXML private Button cancelButton;
     @FXML private Label validationLabel;
+    @FXML private HBox deletionBlockedAlert;
     @FXML private TableView<CustomerRow> customerTable;
     @FXML private TableColumn<CustomerRow, String> nameColumn;
     @FXML private TableColumn<CustomerRow, String> phoneColumn;
@@ -61,6 +62,7 @@ public class CustomerController implements Initializable {
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         messages = resources;
+        hideDeletionBlockedAlert();
         searchField.textProperty().addListener((observable, oldValue, newValue) ->
                 searchDebounce.playFromStart());
         searchDebounce.setOnFinished(event -> searchCustomers());
@@ -87,6 +89,7 @@ public class CustomerController implements Initializable {
 
     @FXML
     private void saveCustomer() {
+        hideDeletionBlockedAlert();
         String customerId = editingCustomerId;
         CustomerData data = new CustomerData(nameField.getText().trim(),
                 blankToNull(phoneField.getText()), blankToNull(emailField.getText()),
@@ -103,10 +106,12 @@ public class CustomerController implements Initializable {
 
     @FXML
     private void cancelEdit() {
+        hideDeletionBlockedAlert();
         clearForm();
     }
 
     private void loadCustomers() {
+        hideDeletionBlockedAlert();
         String query = searchField.getText();
         taskRunner.execute(() -> customerService.search(query), messages, customers -> {
             if (Objects.equals(query, searchField.getText())) {
@@ -121,6 +126,7 @@ public class CustomerController implements Initializable {
     }
 
     private void edit(CustomerRow customer) {
+        hideDeletionBlockedAlert();
         editingCustomerId = customer.id();
         nameField.setText(customer.fullName());
         phoneField.setText(customer.phone());
@@ -133,12 +139,12 @@ public class CustomerController implements Initializable {
     }
 
     private void confirmDelete(CustomerRow customer) {
+        hideDeletionBlockedAlert();
         taskRunner.executeQuiet(() -> customerService.getDeletionStatus(customer.id()),
                 messages,
                 status -> {
                     if (status.hasEnvironments() || status.hasProjects()) {
-                        StatusLabelSupport.setWarning(statusLabel,
-                                text("error.customer-has-related-records"));
+                        showDeletionBlockedAlert();
                         return;
                     }
                     if (!UiTaskRunner.confirm(
@@ -224,6 +230,16 @@ public class CustomerController implements Initializable {
                 || (!isBlank(phone) && (!phone.matches("[0-9()\\-]{6,20}")
                 || phone.chars().filter(Character::isDigit).count() < 6))
                 || (!isBlank(email) && !email.trim().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")));
+    }
+
+    private void showDeletionBlockedAlert() {
+        deletionBlockedAlert.setVisible(true);
+        deletionBlockedAlert.setManaged(true);
+    }
+
+    private void hideDeletionBlockedAlert() {
+        deletionBlockedAlert.setVisible(false);
+        deletionBlockedAlert.setManaged(false);
     }
 
     private void clearForm() {

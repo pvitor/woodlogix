@@ -580,6 +580,37 @@
     -fx-background-color: #FFFFFF;
 }
 
+.customer-page .customer-deletion-alert {
+    -fx-background-color: #FFF4D6;
+    -fx-background-radius: 8px;
+    -fx-border-color: #E7C76F;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-padding: 10px 12px;
+}
+
+.customer-page .customer-deletion-alert-icon {
+    -fx-fill: transparent;
+    -fx-stroke: #8A641B;
+    -fx-stroke-width: 1.6px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+    -fx-min-width: 16px;
+    -fx-pref-width: 16px;
+    -fx-max-width: 16px;
+}
+
+.customer-page .customer-deletion-alert-title {
+    -fx-text-fill: #4A3A16;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.customer-page .customer-deletion-alert-message {
+    -fx-text-fill: #5C4D27;
+    -fx-font-size: 12px;
+}
+
 .customer-page .form-actions,
 .environment-page .form-actions {
     -fx-padding: 2px 0 0 0;
