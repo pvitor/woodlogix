@@ -288,6 +288,7 @@ public class CustomerController implements Initializable {
         deletionBlockedAlert.setManaged(true);
     }
 
+    @FXML
     private void hideDeletionBlockedAlert() {
         deletionBlockedAlert.setVisible(false);
         deletionBlockedAlert.setManaged(false);

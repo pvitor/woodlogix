@@ -117,6 +117,24 @@ class CustomerControllerHttpTest {
     }
 
     @Test
+    void closeButtonHidesDeletionBlockedAlert() throws Exception {
+        CustomerService service = mock(CustomerService.class);
+        CustomerController controller = loadController(
+                service, new SynchronousUiTaskRunner());
+
+        fx(() -> {
+            ReflectionTestUtils.invokeMethod(controller, "showDeletionBlockedAlert");
+            ReflectionTestUtils.invokeMethod(controller, "hideDeletionBlockedAlert");
+            return null;
+        });
+
+        javafx.scene.layout.HBox alert = (javafx.scene.layout.HBox)
+                ReflectionTestUtils.getField(controller, "deletionBlockedAlert");
+        assertFalse(alert.isVisible());
+        assertFalse(alert.isManaged());
+    }
+
+    @Test
     void refreshCustomersClearsEditingStateAlertAndValidationAndPreservesSearch() throws Exception {
         CustomerService service = mock(CustomerService.class);
         CustomerRow editing = new CustomerRow(

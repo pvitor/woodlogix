@@ -10,6 +10,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.shape.SVGPath?>
+<?import javafx.scene.control.Tooltip?>
 
 <VBox spacing="16.0" styleClass="tab-content customer-page"
       xmlns="http://javafx.com/javafx/17"
@@ -78,13 +79,20 @@
         <HBox fx:id="deletionBlockedAlert" spacing="10.0" alignment="CENTER_LEFT"
               styleClass="customer-deletion-alert" visible="false" managed="false">
             <SVGPath styleClass="customer-deletion-alert-icon"
-                     content="M8 1 L15 14 H1 Z M8 5 V9 M8 12 V12.2"/>
+                     content="M8 1 L15 14 H1 Z"/>
             <VBox spacing="2.0" HBox.hgrow="ALWAYS">
                 <Label text="%customer.delete-blocked-title"
                        styleClass="customer-deletion-alert-title"/>
                 <Label text="%customer.delete-blocked-message"
                        styleClass="customer-deletion-alert-message" wrapText="true"/>
             </VBox>
+            <Button text="×" onAction="#hideDeletionBlockedAlert"
+                    accessibleText="%customer.close-alert-tooltip"
+                    styleClass="customer-deletion-alert-close">
+                <tooltip>
+                    <Tooltip text="%customer.close-alert-tooltip"/>
+                </tooltip>
+            </Button>
         </HBox>
         <TableView fx:id="customerTable" VBox.vgrow="ALWAYS">
             <placeholder>

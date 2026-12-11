@@ -587,14 +587,13 @@
     -fx-border-radius: 8px;
     -fx-border-width: 1px;
     -fx-padding: 10px 12px;
+    -fx-effect: dropshadow(gaussian, rgba(122, 92, 27, 0.18), 7, 0, 0, 2);
 }
 
 .customer-page .customer-deletion-alert-icon {
-    -fx-fill: transparent;
+    -fx-fill: #C18A12;
     -fx-stroke: #C18A12;
-    -fx-stroke-width: 1.6px;
-    -fx-stroke-line-cap: round;
-    -fx-stroke-line-join: round;
+    -fx-stroke-width: 0.8px;
     -fx-min-width: 16px;
     -fx-pref-width: 16px;
     -fx-max-width: 16px;
@@ -609,6 +608,29 @@
 .customer-page .customer-deletion-alert-message {
     -fx-text-fill: #5C4A28;
     -fx-font-size: 12px;
+}
+
+.customer-page .customer-deletion-alert-close {
+    -fx-min-width: 24px;
+    -fx-pref-width: 24px;
+    -fx-max-width: 24px;
+    -fx-min-height: 24px;
+    -fx-pref-height: 24px;
+    -fx-max-height: 24px;
+    -fx-padding: 0;
+    -fx-alignment: CENTER;
+    -fx-background-color: transparent;
+    -fx-background-radius: 12px;
+    -fx-border-color: transparent;
+    -fx-text-fill: #6B4F1D;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.customer-page .customer-deletion-alert-close:hover {
+    -fx-background-color: #F0D99A;
+    -fx-border-color: #D7B85E;
 }
 
 .customer-page .form-actions,
