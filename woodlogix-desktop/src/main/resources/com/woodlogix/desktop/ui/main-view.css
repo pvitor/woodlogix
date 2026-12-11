@@ -580,7 +580,7 @@
     -fx-background-color: #FFFFFF;
 }
 
-.customer-page .customer-deletion-alert {
+.customer-deletion-alert {
     -fx-background-color: #FFF4D6;
     -fx-background-radius: 8px;
     -fx-border-color: #E7C76F;
@@ -590,7 +590,7 @@
     -fx-effect: dropshadow(gaussian, rgba(122, 92, 27, 0.18), 7, 0, 0, 2);
 }
 
-.customer-page .customer-deletion-alert-icon {
+.customer-deletion-alert-icon {
     -fx-min-width: 16px;
     -fx-pref-width: 16px;
     -fx-max-width: 16px;
@@ -599,13 +599,13 @@
     -fx-max-height: 16px;
 }
 
-.customer-page .customer-deletion-alert-icon-triangle {
+.customer-deletion-alert-icon-triangle {
     -fx-fill: #C18A12;
     -fx-stroke: #C18A12;
     -fx-stroke-width: 0.8px;
 }
 
-.customer-page .customer-deletion-alert-icon-mark {
+.customer-deletion-alert-icon-mark {
     -fx-text-fill: #FFFFFF;
     -fx-font-size: 9px;
     -fx-font-weight: bold;
@@ -613,18 +613,18 @@
     -fx-padding: 1px 0 0 0;
 }
 
-.customer-page .customer-deletion-alert-title {
+.customer-deletion-alert-title {
     -fx-text-fill: #6B4F1D;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
 
-.customer-page .customer-deletion-alert-message {
+.customer-deletion-alert-message {
     -fx-text-fill: #5C4A28;
     -fx-font-size: 12px;
 }
 
-.customer-page .customer-deletion-alert-close {
+.customer-deletion-alert-close {
     -fx-min-width: 24px;
     -fx-pref-width: 24px;
     -fx-max-width: 24px;
@@ -642,7 +642,7 @@
     -fx-cursor: hand;
 }
 
-.customer-page .customer-deletion-alert-close:hover {
+.customer-deletion-alert-close:hover {
     -fx-background-color: #F0D99A;
     -fx-border-color: #D7B85E;
 }
