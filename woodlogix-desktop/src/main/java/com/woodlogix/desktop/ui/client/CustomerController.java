@@ -146,8 +146,6 @@ public class CustomerController implements Initializable {
             }
             StatusLabelSupport.setSuccess(statusLabel, text("status.customer-deleted"));
             searchCustomers();
-            UiTaskRunner.showInformation(text("dialog.deleted-header"),
-                    text("status.customer-deleted"), messages);
         }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
