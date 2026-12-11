@@ -12,6 +12,7 @@ import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import com.woodlogix.desktop.service.SalesProjectData;
 import com.woodlogix.desktop.ui.RoomTypeLabels;
 import com.woodlogix.desktop.ui.UiTaskRunner;
+import com.woodlogix.desktop.ui.StatusLabelSupport;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -141,9 +142,9 @@ public class KanbanController implements Initializable {
         taskRunner.execute(() -> salesPipelineService.create(data), messages, project -> {
             projectNameField.clear();
             projectValueField.clear();
-            statusLabel.setText(text("status.project-created"));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.project-created"));
             loadPipeline();
-        }, message -> statusLabel.setText(message));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void loadCustomers() {
@@ -156,7 +157,7 @@ public class KanbanController implements Initializable {
                         .filter(customer -> customer.id().equals(selectedCustomerId))
                         .findFirst().orElse(null));
             }
-        }, message -> statusLabel.setText(message));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void loadEnvironments(CustomerRow customer) {
@@ -179,7 +180,7 @@ public class KanbanController implements Initializable {
                     if (requestGeneration == environmentLoadGeneration
                             && customerComboBox.getValue() != null
                             && customerId.equals(customerComboBox.getValue().id())) {
-                        statusLabel.setText(message);
+                        StatusLabelSupport.setError(statusLabel, message);
                     }
                 });
     }
@@ -187,8 +188,8 @@ public class KanbanController implements Initializable {
     private void loadPipeline() {
         taskRunner.execute(salesPipelineService::findPipeline, messages, pipeline -> {
             renderPipeline(pipeline);
-            statusLabel.setText(text("status.synced"));
-        }, message -> statusLabel.setText(message));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void renderPipeline(Map<SalesStage, List<SalesProjectRow>> pipeline) {
@@ -344,10 +345,10 @@ public class KanbanController implements Initializable {
             salesPipelineService.move(projectId, stage);
             return null;
         }, messages, ignored -> {
-            statusLabel.setText(text("status.stage-updated"));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.stage-updated"));
             loadPipeline();
         }, message -> {
-            statusLabel.setText(message);
+            StatusLabelSupport.setError(statusLabel, message);
             if (onFailure != null) {
                 onFailure.run();
             }
@@ -387,9 +388,9 @@ public class KanbanController implements Initializable {
         taskRunner.execute(() -> {
             proposalPdfService.export(project, destination);
             return destination;
-        }, messages, path -> statusLabel.setText(MessageFormat.format(
+        }, messages, path -> StatusLabelSupport.setSuccess(statusLabel, MessageFormat.format(
                 text("status.proposal-exported"), path)),
-                message -> statusLabel.setText(message));
+                message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void validate() {

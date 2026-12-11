@@ -7,6 +7,7 @@ import com.woodlogix.application.environment.EnvironmentRow;
 import com.woodlogix.desktop.service.RemoteEnvironmentService;
 import com.woodlogix.desktop.ui.RoomTypeLabels;
 import com.woodlogix.desktop.ui.UiTaskRunner;
+import com.woodlogix.desktop.ui.StatusLabelSupport;
 import javafx.animation.PauseTransition;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -162,10 +163,13 @@ public class EnvironmentController implements Initializable {
                             customerId, selectedTypes, customRoom),
                     messages, created -> {
                         clearForm();
-                        statusLabel.setText(text(created.isEmpty()
-                                ? "status.environment-no-new-rooms" : "status.environment-created"));
+                        StatusLabelSupport.setStatus(statusLabel,
+                                text(created.isEmpty()
+                                        ? "status.environment-no-new-rooms" : "status.environment-created"),
+                                created.isEmpty() ? StatusLabelSupport.WARNING_STYLE
+                                        : StatusLabelSupport.SUCCESS_STYLE);
                         loadEnvironments();
-                    }, message -> statusLabel.setText(message));
+                    }, message -> StatusLabelSupport.setError(statusLabel, message));
             return;
         }
         List<String> environmentTypes = selectedEnvironmentTypes();
@@ -173,9 +177,9 @@ public class EnvironmentController implements Initializable {
                         customerId, environmentTypes),
                 messages, updated -> {
                     clearForm();
-                    statusLabel.setText(text("status.environment-updated"));
+                    StatusLabelSupport.setSuccess(statusLabel, text("status.environment-updated"));
                     loadEnvironments();
-                }, message -> statusLabel.setText(message));
+                }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     @FXML
@@ -204,7 +208,7 @@ public class EnvironmentController implements Initializable {
                     customerComboBox.show();
                 }
             }
-        }, message -> statusLabel.setText(message));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void loadCustomers() {
@@ -221,7 +225,7 @@ public class EnvironmentController implements Initializable {
                             .ifPresent(customer -> selectCustomer(customer, customer.fullName()));
                 }
             }
-        }, message -> statusLabel.setText(message));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void loadEnvironments() {
@@ -237,8 +241,8 @@ public class EnvironmentController implements Initializable {
                     .toList();
             environmentTable.setItems(FXCollections.observableArrayList(rows));
             updateEnvironmentTableHeight();
-            statusLabel.setText(text("status.synced"));
-        }, message -> statusLabel.setText(message));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void updateEnvironmentTableHeight() {
@@ -271,7 +275,7 @@ public class EnvironmentController implements Initializable {
             cancelButton.setVisible(true);
             cancelButton.setManaged(true);
             validate();
-        }, message -> statusLabel.setText(message));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private TableCell<EnvironmentCustomerRow, List<String>> createEnvironmentTypesCell() {
@@ -320,9 +324,9 @@ public class EnvironmentController implements Initializable {
             if (customer.customerId().equals(editingCustomerId)) {
                 clearForm();
             }
-            statusLabel.setText(text("status.customer-environments-deleted"));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.customer-environments-deleted"));
             loadEnvironments();
-        }, message -> statusLabel.setText(message));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private TableCell<EnvironmentCustomerRow, Void> createActionsCell(

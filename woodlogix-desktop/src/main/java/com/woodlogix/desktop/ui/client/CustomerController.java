@@ -4,6 +4,7 @@ import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.application.customer.CustomerRow;
 import com.woodlogix.desktop.service.CustomerService;
 import com.woodlogix.desktop.ui.UiTaskRunner;
+import com.woodlogix.desktop.ui.StatusLabelSupport;
 import javafx.animation.PauseTransition;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
@@ -94,10 +95,10 @@ public class CustomerController implements Initializable {
                         ? customerService.create(data) : customerService.update(customerId, data),
                 messages, customer -> {
                     clearForm();
-                    statusLabel.setText(text(customerId == null
+                    StatusLabelSupport.setSuccess(statusLabel, text(customerId == null
                             ? "status.customer-created" : "status.customer-updated"));
                     searchCustomers();
-                }, message -> statusLabel.setText(message));
+                }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     @FXML
@@ -110,9 +111,9 @@ public class CustomerController implements Initializable {
         taskRunner.execute(() -> customerService.search(query), messages, customers -> {
             if (Objects.equals(query, searchField.getText())) {
                 customerTable.setItems(FXCollections.observableArrayList(customers));
-                statusLabel.setText(text("status.synced"));
+                StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
             }
-        }, message -> statusLabel.setText(message));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void searchCustomers() {
@@ -143,11 +144,11 @@ public class CustomerController implements Initializable {
             if (customer.id().equals(editingCustomerId)) {
                 clearForm();
             }
-            statusLabel.setText(text("status.customer-deleted"));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.customer-deleted"));
             searchCustomers();
             UiTaskRunner.showInformation(text("dialog.deleted-header"),
                     text("status.customer-deleted"), messages);
-        }, message -> statusLabel.setText(message));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private <T> TableCell<T, Void> createActionsCell(

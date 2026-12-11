@@ -10,6 +10,7 @@ import com.woodlogix.desktop.service.RemoteHardwareService;
 import com.woodlogix.desktop.service.MaterialData;
 import com.woodlogix.desktop.service.RemoteMaterialService;
 import com.woodlogix.desktop.ui.UiTaskRunner;
+import com.woodlogix.desktop.ui.StatusLabelSupport;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -298,10 +299,10 @@ public class MaterialController implements Initializable {
                         : materialService.update(id, data),
                 messages, saved -> {
                     clearMaterialForm();
-                    statusLabel.setText(text(id == null
+                    StatusLabelSupport.setSuccess(statusLabel, text(id == null
                             ? "status.material-created" : "status.material-updated"));
                     loadMaterials();
-                }, message -> statusLabel.setText(message));
+                }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void saveEdgeBanding() {
@@ -319,10 +320,10 @@ public class MaterialController implements Initializable {
                         : edgeBandingService.update(id, data),
                 messages, saved -> {
                     clearEdgeBandingForm();
-                    statusLabel.setText(text(id == null
+                    StatusLabelSupport.setSuccess(statusLabel, text(id == null
                             ? "status.edgebanding-created" : "status.edgebanding-updated"));
                     loadEdgeBandings();
-                }, message -> statusLabel.setText(message));
+                }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void saveHardware() {
@@ -339,10 +340,10 @@ public class MaterialController implements Initializable {
                         : hardwareService.update(id, data),
                 messages, saved -> {
                     clearHardwareForm();
-                    statusLabel.setText(text(id == null
+                    StatusLabelSupport.setSuccess(statusLabel, text(id == null
                             ? "status.hardware-created" : "status.hardware-updated"));
                     loadHardware();
-                }, message -> statusLabel.setText(message));
+                }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void editMaterial(MaterialRow material) {
@@ -387,9 +388,9 @@ public class MaterialController implements Initializable {
             materialService.delete(material.id());
             return null;
         }, messages, ignored -> {
-            statusLabel.setText(text("status.material-deleted"));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.material-deleted"));
             loadMaterials();
-        }, message -> statusLabel.setText(message));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void deleteEdgeBanding(EdgeBandingRow edgeBanding) {
@@ -401,9 +402,9 @@ public class MaterialController implements Initializable {
             edgeBandingService.delete(edgeBanding.id());
             return null;
         }, messages, ignored -> {
-            statusLabel.setText(text("status.edgebanding-deleted"));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.edgebanding-deleted"));
             loadEdgeBandings();
-        }, message -> statusLabel.setText(message));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void deleteHardware(HardwareRow hardware) {
@@ -415,9 +416,9 @@ public class MaterialController implements Initializable {
             hardwareService.delete(hardware.id());
             return null;
         }, messages, ignored -> {
-            statusLabel.setText(text("status.hardware-deleted"));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.hardware-deleted"));
             loadHardware();
-        }, message -> statusLabel.setText(message));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void loadCatalogs() {
@@ -430,27 +431,27 @@ public class MaterialController implements Initializable {
         taskRunner.execute(materialService::findAll, messages,
                 items -> {
                     materialTable.setItems(FXCollections.observableArrayList(items));
-                    statusLabel.setText(text("status.synced"));
+                    StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
                 },
-                message -> statusLabel.setText(message));
+                message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void loadEdgeBandings() {
         taskRunner.execute(edgeBandingService::findAll, messages,
                 items -> {
                     edgeBandingTable.setItems(FXCollections.observableArrayList(items));
-                    statusLabel.setText(text("status.synced"));
+                    StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
                 },
-                message -> statusLabel.setText(message));
+                message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void loadHardware() {
         taskRunner.execute(hardwareService::findAll, messages,
                 items -> {
                     hardwareTable.setItems(FXCollections.observableArrayList(items));
-                    statusLabel.setText(text("status.synced"));
+                    StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
                 },
-                message -> statusLabel.setText(message));
+                message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void clearMaterialForm() {

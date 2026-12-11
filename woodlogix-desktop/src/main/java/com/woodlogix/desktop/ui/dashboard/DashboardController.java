@@ -6,6 +6,7 @@ import com.woodlogix.desktop.service.CustomerService;
 import com.woodlogix.desktop.service.RemoteEstimateDraftService;
 import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import com.woodlogix.desktop.ui.UiTaskRunner;
+import com.woodlogix.desktop.ui.StatusLabelSupport;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.control.Label;
@@ -60,7 +61,7 @@ public class DashboardController implements Initializable {
     }
 
     public void refreshData() {
-        dashboardStatusLabel.setText(messages.getString("status.loading"));
+        StatusLabelSupport.setNeutral(dashboardStatusLabel, messages.getString("status.loading"));
         taskRunner.execute(() -> {
             int customerCount = customerService.findAll().size();
             Map<SalesStage, List<SalesProjectRow>> pipeline =
@@ -68,7 +69,7 @@ public class DashboardController implements Initializable {
             boolean hasDraft = estimateDraftService.findActiveDraft().isPresent();
             return new DashboardSnapshot(customerCount, pipeline, hasDraft);
         }, messages, this::showDashboardData,
-                message -> dashboardStatusLabel.setText(message));
+                message -> StatusLabelSupport.setError(dashboardStatusLabel, message));
     }
 
     @FXML
@@ -106,7 +107,7 @@ public class DashboardController implements Initializable {
         draftStatusLabel.setText(messages.getString(snapshot.hasDraft()
                 ? "dashboard.local-draft-present" : "dashboard.local-draft-absent"));
         renderPipeline(snapshot.pipeline());
-        dashboardStatusLabel.setText(messages.getString("dashboard.updated"));
+        StatusLabelSupport.setSuccess(dashboardStatusLabel, messages.getString("dashboard.updated"));
     }
 
     private void renderPipeline(Map<SalesStage, List<SalesProjectRow>> pipeline) {

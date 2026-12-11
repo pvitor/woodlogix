@@ -19,6 +19,7 @@ import com.woodlogix.desktop.service.ProjectWorkpieceData;
 import com.woodlogix.desktop.service.RemoteProjectWorkpieceService;
 import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import com.woodlogix.desktop.ui.UiTaskRunner;
+import com.woodlogix.desktop.ui.StatusLabelSupport;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
@@ -209,7 +210,7 @@ public class PricingController implements Initializable {
                         hardwareService.findAll(),
                         estimateDraftService.findActiveDraft()),
                 messages, data -> applyViewData(data, selectedProjectId, restoreSavedDraft),
-                message -> statusLabel.setText(message));
+                message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     @FXML
@@ -343,7 +344,7 @@ public class PricingController implements Initializable {
             clearForm();
             saveDraft();
             updateSummary();
-            statusLabel.setText(text(editing == null
+            StatusLabelSupport.setSuccess(statusLabel, text(editing == null
                     ? "status.workpiece-created" : "status.workpiece-updated"));
             return;
         }
@@ -368,9 +369,9 @@ public class PricingController implements Initializable {
                     clearForm();
                     saveDraft();
                     updateSummary();
-                    statusLabel.setText(text(editing == null
+                    StatusLabelSupport.setSuccess(statusLabel, text(editing == null
                             ? "status.workpiece-created" : "status.workpiece-updated"));
-                }, message -> statusLabel.setText(message));
+                }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     @FXML
@@ -445,7 +446,7 @@ public class PricingController implements Initializable {
             workpieceTable.getItems().clear();
             updateSummary();
             if (data.projects().isEmpty()) {
-                statusLabel.setText(text("status.no-projects"));
+                StatusLabelSupport.setWarning(statusLabel, text("status.no-projects"));
             }
             draftLoaded = true;
         } else {
@@ -497,7 +498,7 @@ public class PricingController implements Initializable {
             });
             renderHardwareSummary();
             updateSummary();
-            statusLabel.setText(text("status.draft-restored"));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.draft-restored"));
         } finally {
             restoringDraft = false;
         }
@@ -526,7 +527,7 @@ public class PricingController implements Initializable {
         EstimateDraftData data = buildDraftData();
         if (data == null) {
             if (reportInvalidData) {
-                statusLabel.setText(text("error.pricing-input"));
+                StatusLabelSupport.setError(statusLabel, text("error.pricing-input"));
             }
             if (onFailure != null) {
                 onFailure.run();
@@ -537,12 +538,12 @@ public class PricingController implements Initializable {
             estimateDraftService.saveActiveDraft(data);
             return null;
         }, messages, ignored -> {
-            statusLabel.setText(text("status.draft-saved"));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.draft-saved"));
             if (onSuccess != null) {
                 onSuccess.run();
             }
         }, message -> {
-            statusLabel.setText(message);
+            StatusLabelSupport.setError(statusLabel, message);
             if (onFailure != null) {
                 onFailure.run();
             }
@@ -662,7 +663,7 @@ public class PricingController implements Initializable {
                             && project.id().equals(projectComboBox.getValue().id())) {
                         projectWorkpiecesLoading = false;
                         workpieceTable.setItems(FXCollections.observableArrayList(workpieces));
-                        statusLabel.setText(text("status.synced"));
+                        StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
                         saveDraft();
                         updateSummary();
                         if (closeRequested) {
@@ -670,7 +671,7 @@ public class PricingController implements Initializable {
                         }
                     }
                 }, message -> {
-                    statusLabel.setText(message);
+                    StatusLabelSupport.setError(statusLabel, message);
                     if (projectComboBox.getValue() != null
                             && project.id().equals(projectComboBox.getValue().id())) {
                         projectWorkpiecesLoading = false;
@@ -724,10 +725,10 @@ public class PricingController implements Initializable {
             workpieceTable.getItems().remove(workpiece);
             saveDraft();
             updateSummary();
-            statusLabel.setText(text("status.workpiece-deleted"));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.workpiece-deleted"));
             return;
         }
-        statusLabel.setText(text("error.workpiece-delete-unavailable"));
+        StatusLabelSupport.setWarning(statusLabel, text("error.workpiece-delete-unavailable"));
     }
 
     private void updateSummary() {
@@ -743,7 +744,7 @@ public class PricingController implements Initializable {
                 || machineRate == null || margin == null || margin >= 100) {
             clearTotals();
             if (margin != null && margin >= 100) {
-                statusLabel.setText(text("validation.margin-range"));
+                StatusLabelSupport.setWarning(statusLabel, text("validation.margin-range"));
             }
             return;
         }
@@ -773,7 +774,7 @@ public class PricingController implements Initializable {
             profitLabel.setText(currency(suggestedPrice - baseCost));
         } catch (IllegalArgumentException exception) {
             clearTotals();
-            statusLabel.setText(text("error.pricing-input"));
+            StatusLabelSupport.setError(statusLabel, text("error.pricing-input"));
         }
     }
 

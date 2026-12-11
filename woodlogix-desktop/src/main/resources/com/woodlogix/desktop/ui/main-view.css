@@ -150,6 +150,18 @@
     -fx-font-size: 12px;
 }
 
+.status-label.status-success {
+    -fx-text-fill: #287A55;
+}
+
+.status-label.status-error {
+    -fx-text-fill: #B33A3A;
+}
+
+.status-label.status-warning {
+    -fx-text-fill: #9A6700;
+}
+
 .section-title {
     -fx-font-size: 18px;
     -fx-font-weight: bold;
@@ -951,10 +963,9 @@
 
 .pricing-status {
     -fx-max-width: 260px;
-    -fx-background-color: #E8F1EC;
+    -fx-background-color: transparent;
     -fx-background-radius: 14px;
     -fx-padding: 6px 10px;
-    -fx-text-fill: #285D49;
 }
 
 .pricing-project-panel {
