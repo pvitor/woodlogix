@@ -151,7 +151,7 @@ public class EnvironmentController implements Initializable {
         String customRoom = blankToNull(customRoomField.getText());
         if (customer == null || (editingCustomerId == null
                 && selectedTypes.isEmpty() && customRoom == null)) {
-            UiTaskRunner.showInformation(text("dialog.error-header"),
+            UiTaskRunner.showError(text("dialog.error-header"),
                     text(customer == null ? "error.environment-required" : "error.environment-type"),
                     messages);
             return;

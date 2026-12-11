@@ -551,7 +551,7 @@ public class MaterialController implements Initializable {
     }
 
     private void showValidation(String key) {
-        UiTaskRunner.showInformation(text("dialog.error-header"), text(key), messages);
+        UiTaskRunner.showError(text("dialog.error-header"), text(key), messages);
     }
 
     private String currency(BigDecimal amount) {

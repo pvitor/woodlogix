@@ -123,7 +123,7 @@ public class KanbanController implements Initializable {
     private void saveProject() {
         CustomerRow customer = customerComboBox.getValue();
         if (customer == null || isBlank(projectNameField.getText())) {
-            UiTaskRunner.showInformation(text("dialog.error-header"),
+            UiTaskRunner.showError(text("dialog.error-header"),
                     text("error.project-required"), messages);
             return;
         }
@@ -131,7 +131,7 @@ public class KanbanController implements Initializable {
         try {
             value = parseCurrency(projectValueField.getText());
         } catch (NumberFormatException exception) {
-            UiTaskRunner.showInformation(text("dialog.error-header"),
+            UiTaskRunner.showError(text("dialog.error-header"),
                     text("error.invalid-value"), messages);
             return;
         }

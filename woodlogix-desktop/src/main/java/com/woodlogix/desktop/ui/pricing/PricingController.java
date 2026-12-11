@@ -927,7 +927,7 @@ public class PricingController implements Initializable {
     }
 
     private void showValidation(String key) {
-        UiTaskRunner.showInformation(text("dialog.error-header"), text(key), messages);
+        UiTaskRunner.showError(text("dialog.error-header"), text(key), messages);
     }
 
     private String materialName(MaterialRow material) {
