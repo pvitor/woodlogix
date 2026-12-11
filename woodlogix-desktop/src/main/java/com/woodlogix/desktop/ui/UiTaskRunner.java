@@ -53,6 +53,27 @@ public class UiTaskRunner {
         executor.execute(task);
     }
 
+    public <T> void executeQuiet(
+            Callable<T> operation,
+            ResourceBundle messages,
+            Consumer<T> onSuccess,
+            Consumer<String> onFailure
+    ) {
+        Task<T> task = new Task<>() {
+            @Override
+            protected T call() throws Exception {
+                return operation.call();
+            }
+        };
+        task.setOnSucceeded(event -> onSuccess.accept(task.getValue()));
+        task.setOnFailed(event -> {
+            Throwable failure = task.getException();
+            LOGGER.error("Background application operation failed", failure);
+            onFailure.accept(localizeFailure(failure, messages));
+        });
+        executor.execute(task);
+    }
+
     public static boolean confirm(String message, ResourceBundle messages) {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION, message,
                 ButtonType.YES, ButtonType.NO);

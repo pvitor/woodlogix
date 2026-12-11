@@ -1,6 +1,7 @@
 package com.woodlogix.desktop.service;
 
 import com.woodlogix.application.customer.CustomerRow;
+import com.woodlogix.application.customer.CustomerDeletionStatus;
 import com.woodlogix.desktop.api.client.CustomerApiClient;
 import com.woodlogix.desktop.api.mapper.CustomerMapper;
 import jakarta.validation.Valid;
@@ -53,5 +54,9 @@ public class CustomerService {
     public void delete(String customerId) {
         client.delete(customerId);
         LOGGER.info("Customer deleted");
+    }
+
+    public CustomerDeletionStatus getDeletionStatus(String customerId) {
+        return mapper.toDeletionStatus(client.getDeletionStatus(customerId));
     }
 }

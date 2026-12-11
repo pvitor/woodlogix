@@ -133,20 +133,32 @@ public class CustomerController implements Initializable {
     }
 
     private void confirmDelete(CustomerRow customer) {
-        if (!UiTaskRunner.confirm(format("dialog.confirm-delete-customer", customer.fullName()),
-                messages)) {
-            return;
-        }
-        taskRunner.execute(() -> {
-            customerService.delete(customer.id());
-            return null;
-        }, messages, ignored -> {
-            if (customer.id().equals(editingCustomerId)) {
-                clearForm();
-            }
-            StatusLabelSupport.setSuccess(statusLabel, text("status.customer-deleted"));
-            searchCustomers();
-        }, message -> StatusLabelSupport.setError(statusLabel, message));
+        taskRunner.executeQuiet(() -> customerService.getDeletionStatus(customer.id()),
+                messages,
+                status -> {
+                    if (status.hasEnvironments() || status.hasProjects()) {
+                        StatusLabelSupport.setWarning(statusLabel,
+                                text("error.customer-has-related-records"));
+                        return;
+                    }
+                    if (!UiTaskRunner.confirm(
+                            format("dialog.confirm-delete-customer", customer.fullName()),
+                            messages)) {
+                        return;
+                    }
+                    taskRunner.executeQuiet(() -> {
+                        customerService.delete(customer.id());
+                        return null;
+                    }, messages, ignored -> {
+                        if (customer.id().equals(editingCustomerId)) {
+                            clearForm();
+                        }
+                        StatusLabelSupport.setSuccess(statusLabel,
+                                text("status.customer-deleted"));
+                        searchCustomers();
+                    }, message -> StatusLabelSupport.setError(statusLabel, message));
+                },
+                message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private <T> TableCell<T, Void> createActionsCell(

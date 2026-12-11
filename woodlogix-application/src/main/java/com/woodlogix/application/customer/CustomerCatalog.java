@@ -46,6 +46,16 @@ public class CustomerCatalog {
         });
     }
 
+    public CustomerDeletionStatus getDeletionStatus(String id) {
+        Objects.requireNonNull(id);
+        return transactions.executeReadOnly(() -> {
+            if (!customers.exists(id)) {
+                throw new CustomerNotFoundException();
+            }
+            return customers.findDeletionStatus(id);
+        });
+    }
+
     public List<CustomerRow> findAll() {
         return transactions.executeReadOnly(customers::findAll);
     }

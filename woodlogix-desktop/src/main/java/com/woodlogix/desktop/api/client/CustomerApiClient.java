@@ -3,6 +3,7 @@ package com.woodlogix.desktop.api.client;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.woodlogix.desktop.api.dto.CustomerRequest;
 import com.woodlogix.desktop.api.dto.CustomerResponse;
+import com.woodlogix.desktop.api.dto.CustomerDeletionStatusResponse;
 
 import java.util.List;
 import java.util.Objects;
@@ -39,6 +40,12 @@ public final class CustomerApiClient {
 
     public CustomerResponse update(String id, CustomerRequest request) {
         return httpClient.put(ApiUri.path("customers/{segment}", id), request, CUSTOMER);
+    }
+
+    public CustomerDeletionStatusResponse getDeletionStatus(String id) {
+        return httpClient.get(
+                ApiUri.path("customers/{segment}/deletion-status", id),
+                new TypeReference<>() { });
     }
 
     public void delete(String id) {

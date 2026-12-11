@@ -4,6 +4,7 @@ import com.woodlogix.core.enums.RoomType;
 import com.woodlogix.core.enums.SalesStage;
 import com.woodlogix.desktop.api.dto.ChangeSalesStageRequest;
 import com.woodlogix.desktop.api.dto.CustomerRequest;
+import com.woodlogix.desktop.api.dto.CustomerDeletionStatusResponse;
 import com.woodlogix.desktop.api.dto.EdgeBandingRequest;
 import com.woodlogix.desktop.api.dto.EdgeBandingResponse;
 import com.woodlogix.desktop.api.dto.EnvironmentAddRequest;
@@ -66,6 +67,8 @@ class ApiClientsTest {
             }
             String body = path.equals("/api/v1/sales-pipeline")
                     ? "{\"stages\":[]}"
+                    : path.endsWith("/deletion-status")
+                    ? "{\"hasEnvironments\":true,\"hasProjects\":false}"
                     : path.matches("/api/v1/sales-projects/[^/]+/proposals")
                     ? "[{\"id\":\"PROP-2026-0001\",\"salesProjectId\":\"project-id\"}]"
                     : path.equals("/api/v1/proposals")
@@ -240,7 +243,11 @@ class ApiClientsTest {
         customerClient.findByName("Customer Name");
         customerClient.create(new CustomerRequest("Customer", "", "", ""));
         customerClient.update("updated-id", new CustomerRequest("Customer", "", "", ""));
+        CustomerDeletionStatusResponse status =
+                customerClient.getDeletionStatus("customer/id");
         customerClient.delete("customer/id");
+
+        assertEquals(new CustomerDeletionStatusResponse(true, false), status);
 
         assertEquals(List.of(
                 "GET /api/v1/customers",
@@ -248,6 +255,7 @@ class ApiClientsTest {
                 "GET /api/v1/customers?name=Customer%20Name",
                 "POST /api/v1/customers",
                 "PUT /api/v1/customers/updated-id",
+                "GET /api/v1/customers/customer%2Fid/deletion-status",
                 "DELETE /api/v1/customers/customer%2Fid"
         ), requests);
     }

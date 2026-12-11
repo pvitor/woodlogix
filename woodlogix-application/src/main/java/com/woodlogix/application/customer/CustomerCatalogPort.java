@@ -16,5 +16,7 @@ public interface CustomerCatalogPort {
 
     boolean exists(String id);
 
+    CustomerDeletionStatus findDeletionStatus(String id);
+
     void deleteAndFlush(String id);
 }

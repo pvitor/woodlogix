@@ -1,6 +1,7 @@
 package com.woodlogix.desktop.ui.client;
 
 import com.woodlogix.application.customer.CustomerRow;
+import com.woodlogix.application.customer.CustomerDeletionStatus;
 import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.CustomerService;
 import com.woodlogix.desktop.ui.JavaFxTestSupport;
@@ -25,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
 
 class CustomerControllerHttpTest {
     @BeforeAll
@@ -67,6 +69,45 @@ class CustomerControllerHttpTest {
             return null;
         });
 
+        assertEquals("server unavailable", status(controller).getText());
+    }
+
+    @Test
+    void blocksDeleteBeforeConfirmationWhenDeletionStatusHasLinks() throws Exception {
+        CustomerService service = mock(CustomerService.class);
+        CustomerRow customer = new CustomerRow(
+                "customer-id", "Ada Lovelace", null, null, null);
+        when(service.getDeletionStatus("customer-id"))
+                .thenReturn(new CustomerDeletionStatus(true, false));
+        CustomerController controller = loadController(service, new SynchronousUiTaskRunner());
+
+        fx(() -> {
+            ReflectionTestUtils.invokeMethod(controller, "confirmDelete", customer);
+            return null;
+        });
+
+        verify(service, never()).delete("customer-id");
+        assertEquals(ResourceBundle.getBundle(
+                        "com.woodlogix.desktop.i18n.messages", Locale.US)
+                        .getString("error.customer-has-related-records"),
+                status(controller).getText());
+    }
+
+    @Test
+    void blocksDeleteBeforeConfirmationWhenDeletionStatusFails() throws Exception {
+        CustomerService service = mock(CustomerService.class);
+        CustomerRow customer = new CustomerRow(
+                "customer-id", "Ada Lovelace", null, null, null);
+        when(service.getDeletionStatus("customer-id"))
+                .thenThrow(new RuntimeException("server unavailable"));
+        CustomerController controller = loadController(service, new SynchronousUiTaskRunner());
+
+        fx(() -> {
+            ReflectionTestUtils.invokeMethod(controller, "confirmDelete", customer);
+            return null;
+        });
+
+        verify(service, never()).delete("customer-id");
         assertEquals("server unavailable", status(controller).getText());
     }
 
@@ -113,6 +154,20 @@ class CustomerControllerHttpTest {
     private static final class SynchronousUiTaskRunner extends UiTaskRunner {
         @Override
         public <T> void execute(
+                Callable<T> operation,
+                ResourceBundle messages,
+                Consumer<T> onSuccess,
+                Consumer<String> onFailure
+        ) {
+            try {
+                onSuccess.accept(operation.call());
+            } catch (Exception exception) {
+                onFailure.accept(exception.getMessage());
+            }
+        }
+
+        @Override
+        public <T> void executeQuiet(
                 Callable<T> operation,
                 ResourceBundle messages,
                 Consumer<T> onSuccess,

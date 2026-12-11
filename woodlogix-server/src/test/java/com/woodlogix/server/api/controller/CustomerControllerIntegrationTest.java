@@ -7,6 +7,7 @@ import com.woodlogix.application.customer.CustomerInput;
 import com.woodlogix.application.customer.CustomerRow;
 import com.woodlogix.server.WoodLogixServerApplication;
 import com.woodlogix.server.api.dto.ApiErrorResponse;
+import com.woodlogix.server.api.dto.CustomerDeletionStatusResponse;
 import com.woodlogix.server.api.dto.CustomerRequest;
 import com.woodlogix.server.api.dto.CustomerResponse;
 import com.woodlogix.server.persistence.entity.CustomerEntity;
@@ -292,6 +293,66 @@ class CustomerControllerIntegrationTest {
 
         assertEquals(List.of(existing.id()),
                 customerCatalog.findAll().stream().map(CustomerRow::id).toList());
+    }
+
+    @Test
+    void reportsDeletionStatusForCustomerWithoutRelatedRecords() throws Exception {
+        CustomerRow customer = createCustomer("Available customer", null, null, null);
+
+        assertEquals(new CustomerDeletionStatusResponse(false, false),
+                readDeletionStatus(customer.id()));
+    }
+
+    @Test
+    void reportsDeletionStatusWithEnvironmentsOnly() throws Exception {
+        CustomerEntity customer = customerEntity("Environment customer");
+        environmentRepository.saveAndFlush(
+                new ProjectEnvironmentEntity(customer, "Kitchen"));
+
+        assertEquals(new CustomerDeletionStatusResponse(true, false),
+                readDeletionStatus(customer.getId()));
+    }
+
+    @Test
+    void reportsDeletionStatusWithProjectsOnly() throws Exception {
+        CustomerEntity customer = customerEntity("Project customer");
+        salesProjectRepository.saveAndFlush(
+                new SalesProjectEntity(customer, null, "Project", new BigDecimal("100")));
+
+        assertEquals(new CustomerDeletionStatusResponse(false, true),
+                readDeletionStatus(customer.getId()));
+    }
+
+    @Test
+    void reportsDeletionStatusWithEnvironmentsAndProjects() throws Exception {
+        CustomerEntity customer = customerEntity("Linked customer");
+        ProjectEnvironmentEntity environment = environmentRepository.saveAndFlush(
+                new ProjectEnvironmentEntity(customer, "Kitchen"));
+        salesProjectRepository.saveAndFlush(
+                new SalesProjectEntity(customer, environment, "Project", new BigDecimal("100")));
+
+        assertEquals(new CustomerDeletionStatusResponse(true, true),
+                readDeletionStatus(customer.getId()));
+    }
+
+    @Test
+    void reportsDeletionStatusNotFoundForMissingCustomer() throws Exception {
+        assertNotFound(mockMvc.perform(
+                get("/api/v1/customers/{id}/deletion-status", "missing")
+                        .accept(APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON))
+                .andReturn());
+    }
+
+    private CustomerDeletionStatusResponse readDeletionStatus(String customerId) throws Exception {
+        return objectMapper.readValue(
+                mockMvc.perform(get("/api/v1/customers/{id}/deletion-status", customerId)
+                                .accept(APPLICATION_JSON))
+                        .andExpect(status().isOk())
+                        .andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON))
+                        .andReturn().getResponse().getContentAsString(),
+                CustomerDeletionStatusResponse.class);
     }
 
     @Test
