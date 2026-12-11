@@ -20,6 +20,8 @@ import java.util.ResourceBundle;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.Callable;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -149,6 +151,74 @@ class CustomerControllerHttpTest {
         verify(service).search("Ada");
     }
 
+    @Test
+    void ignoresLateListLoadAfterLeavingCustomers() throws Exception {
+        CustomerService service = mock(CustomerService.class);
+        ControlledUiTaskRunner runner = new ControlledUiTaskRunner();
+        CustomerController controller = loadController(service, runner);
+        CustomerRow late = new CustomerRow(
+                "late-id", "Late Customer", null, null, null);
+
+        fx(() -> {
+            controller.invalidateCustomerOperations();
+            runner.lastExecute().succeed(List.of(late));
+            return null;
+        });
+
+        assertTrue(table(controller).getItems().isEmpty());
+    }
+
+    @Test
+    void ignoresLateDeletionStatusAfterLeavingCustomers() throws Exception {
+        CustomerService service = mock(CustomerService.class);
+        CustomerRow customer = new CustomerRow(
+                "customer-id", "Ada Lovelace", null, null, null);
+        when(service.getDeletionStatus("customer-id"))
+                .thenReturn(new CustomerDeletionStatus(true, false));
+        ControlledUiTaskRunner runner = new ControlledUiTaskRunner();
+        CustomerController controller = loadController(service, runner);
+        runner.lastExecute().succeed(List.of());
+
+        fx(() -> {
+            ReflectionTestUtils.invokeMethod(controller, "confirmDelete", customer);
+            controller.invalidateCustomerOperations();
+            runner.lastExecuteQuiet().succeed(
+                    new CustomerDeletionStatus(true, false));
+            return null;
+        });
+
+        javafx.scene.layout.HBox alert = (javafx.scene.layout.HBox)
+                ReflectionTestUtils.getField(controller, "deletionBlockedAlert");
+        assertFalse(alert.isVisible());
+        assertFalse(alert.isManaged());
+        verify(service, never()).delete("customer-id");
+    }
+
+    @Test
+    void returnInvalidatesOldOperationsAndReloadsPreservedSearch() throws Exception {
+        CustomerService service = mock(CustomerService.class);
+        CustomerRow refreshed = new CustomerRow(
+                "new-id", "Ada Lovelace", "11999999999", null, null);
+        ControlledUiTaskRunner runner = new ControlledUiTaskRunner();
+        CustomerController controller = loadController(service, runner);
+        runner.lastExecute().succeed(List.of());
+
+        fx(() -> {
+            textField(controller, "searchField").setText("Ada");
+            controller.invalidateCustomerOperations();
+            PendingOperation<?> stale = runner.lastExecute();
+            controller.refreshCustomers();
+            PendingOperation<?> current = runner.lastExecute();
+            stale.succeed(List.of(new CustomerRow(
+                    "stale-id", "Stale", null, null, null)));
+            current.succeed(List.of(refreshed));
+            return null;
+        });
+
+        assertEquals("Ada", textField(controller, "searchField").getText());
+        assertEquals(List.of(refreshed), table(controller).getItems());
+    }
+
     private static CustomerController loadController(
             CustomerService service,
             UiTaskRunner runner
@@ -216,6 +286,62 @@ class CustomerControllerHttpTest {
             } catch (Exception exception) {
                 onFailure.accept(exception.getMessage());
             }
+        }
+    }
+
+    private static final class ControlledUiTaskRunner extends UiTaskRunner {
+        private final Deque<PendingOperation<?>> executeOperations = new ArrayDeque<>();
+        private final Deque<PendingOperation<?>> quietOperations = new ArrayDeque<>();
+
+        @Override
+        public <T> void execute(
+                Callable<T> operation,
+                ResourceBundle messages,
+                Consumer<T> onSuccess,
+                Consumer<String> onFailure
+        ) {
+            executeOperations.add(new PendingOperation<>(
+                    operation, onSuccess, onFailure));
+        }
+
+        @Override
+        public <T> void executeQuiet(
+                Callable<T> operation,
+                ResourceBundle messages,
+                Consumer<T> onSuccess,
+                Consumer<String> onFailure
+        ) {
+            quietOperations.add(new PendingOperation<>(
+                    operation, onSuccess, onFailure));
+        }
+
+        private PendingOperation<?> lastExecute() {
+            return executeOperations.peekLast();
+        }
+
+        private PendingOperation<?> lastExecuteQuiet() {
+            return quietOperations.peekLast();
+        }
+    }
+
+    private static final class PendingOperation<T> {
+        private final Callable<T> operation;
+        private final Consumer<T> onSuccess;
+        private final Consumer<String> onFailure;
+
+        private PendingOperation(
+                Callable<T> operation,
+                Consumer<T> onSuccess,
+                Consumer<String> onFailure
+        ) {
+            this.operation = operation;
+            this.onSuccess = onSuccess;
+            this.onFailure = onFailure;
+        }
+
+        @SuppressWarnings("unchecked")
+        private void succeed(Object value) {
+            onSuccess.accept((T) value);
         }
     }
 }

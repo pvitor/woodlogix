@@ -26,10 +26,13 @@ import java.util.ResourceBundle;
 @Component
 public class MainViewController implements Initializable {
     private static final Logger LOGGER = LoggerFactory.getLogger(MainViewController.class);
+    private static final String CUSTOMER_VIEW_PATH = "client/customer-view.fxml";
 
     private final ConfigurableApplicationContext applicationContext;
     private final Map<String, Node> viewCache = new HashMap<>();
     private final Map<String, Runnable> viewRefreshers = new HashMap<>();
+    private CustomerController customerController;
+    private String currentViewPath;
     private ResourceBundle messages;
 
     @FXML private StackPane contentHost;
@@ -83,9 +86,18 @@ public class MainViewController implements Initializable {
 
     private void navigate(String viewPath, String titleKey, Button selectedButton) {
         try {
+            if (CUSTOMER_VIEW_PATH.equals(currentViewPath)
+                    && !CUSTOMER_VIEW_PATH.equals(viewPath)
+                    && customerController != null) {
+                customerController.invalidateOperations();
+            }
             Node view = viewCache.computeIfAbsent(viewPath, this::loadView);
             contentHost.getChildren().setAll(view);
+            if (CUSTOMER_VIEW_PATH.equals(viewPath) && customerController != null) {
+                customerController.invalidateOperations();
+            }
             viewRefreshers.getOrDefault(viewPath, () -> { }).run();
+            currentViewPath = viewPath;
             sectionLabel.setText(messages.getString(titleKey));
             updateNavigationSelection(selectedButton);
         } catch (RuntimeException exception) {
@@ -111,6 +123,7 @@ public class MainViewController implements Initializable {
                 viewRefreshers.put(viewPath, dashboardController::refreshData);
             }
             if (loader.getController() instanceof CustomerController customerController) {
+                this.customerController = customerController;
                 viewRefreshers.put(viewPath, customerController::refreshCustomers);
             }
             if (loader.getController() instanceof PricingController pricingController) {

@@ -36,6 +36,7 @@ public class CustomerController implements Initializable {
     private final PauseTransition searchDebounce = new PauseTransition(Duration.millis(250));
     private ResourceBundle messages;
     private String editingCustomerId;
+    private long operationGeneration;
 
     @FXML private Label statusLabel;
     @FXML private TextField searchField;
@@ -94,14 +95,22 @@ public class CustomerController implements Initializable {
         CustomerData data = new CustomerData(nameField.getText().trim(),
                 blankToNull(phoneField.getText()), blankToNull(emailField.getText()),
                 blankToNull(addressField.getText()));
+        long generation = operationGeneration;
         taskRunner.execute(() -> customerId == null
                         ? customerService.create(data) : customerService.update(customerId, data),
                 messages, customer -> {
+                    if (generation != operationGeneration) {
+                        return;
+                    }
                     clearForm();
                     StatusLabelSupport.setSuccess(statusLabel, text(customerId == null
                             ? "status.customer-created" : "status.customer-updated"));
                     searchCustomers();
-                }, message -> StatusLabelSupport.setError(statusLabel, message));
+                }, message -> {
+                    if (generation == operationGeneration) {
+                        StatusLabelSupport.setError(statusLabel, message);
+                    }
+                });
     }
 
     @FXML
@@ -113,12 +122,20 @@ public class CustomerController implements Initializable {
     private void loadCustomers() {
         hideDeletionBlockedAlert();
         String query = searchField.getText();
+        long generation = operationGeneration;
         taskRunner.execute(() -> customerService.search(query), messages, customers -> {
+            if (generation != operationGeneration) {
+                return;
+            }
             if (Objects.equals(query, searchField.getText())) {
                 customerTable.setItems(FXCollections.observableArrayList(customers));
                 StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
             }
-        }, message -> StatusLabelSupport.setError(statusLabel, message));
+        }, message -> {
+            if (generation == operationGeneration) {
+                StatusLabelSupport.setError(statusLabel, message);
+            }
+        });
     }
 
     private void searchCustomers() {
@@ -129,7 +146,18 @@ public class CustomerController implements Initializable {
         searchDebounce.stop();
         hideDeletionBlockedAlert();
         clearForm();
+        invalidateOperations();
         loadCustomers();
+    }
+
+    public void invalidateCustomerOperations() {
+        invalidateOperations();
+    }
+
+    public void invalidateOperations() {
+        operationGeneration++;
+        searchDebounce.stop();
+        hideDeletionBlockedAlert();
     }
 
     private void edit(CustomerRow customer) {
@@ -147,9 +175,13 @@ public class CustomerController implements Initializable {
 
     private void confirmDelete(CustomerRow customer) {
         hideDeletionBlockedAlert();
+        long generation = operationGeneration;
         taskRunner.executeQuiet(() -> customerService.getDeletionStatus(customer.id()),
                 messages,
                 status -> {
+                    if (generation != operationGeneration) {
+                        return;
+                    }
                     if (status.hasEnvironments() || status.hasProjects()) {
                         showDeletionBlockedAlert();
                         return;
@@ -159,19 +191,31 @@ public class CustomerController implements Initializable {
                             messages)) {
                         return;
                     }
+                    long deleteGeneration = operationGeneration;
                     taskRunner.executeQuiet(() -> {
                         customerService.delete(customer.id());
                         return null;
                     }, messages, ignored -> {
+                        if (deleteGeneration != operationGeneration) {
+                            return;
+                        }
                         if (customer.id().equals(editingCustomerId)) {
                             clearForm();
                         }
                         StatusLabelSupport.setSuccess(statusLabel,
                                 text("status.customer-deleted"));
                         searchCustomers();
-                    }, message -> StatusLabelSupport.setError(statusLabel, message));
+                    }, message -> {
+                        if (deleteGeneration == operationGeneration) {
+                            StatusLabelSupport.setError(statusLabel, message);
+                        }
+                    });
                 },
-                message -> StatusLabelSupport.setError(statusLabel, message));
+                message -> {
+                    if (generation == operationGeneration) {
+                        StatusLabelSupport.setError(statusLabel, message);
+                    }
+                });
     }
 
     private <T> TableCell<T, Void> createActionsCell(
