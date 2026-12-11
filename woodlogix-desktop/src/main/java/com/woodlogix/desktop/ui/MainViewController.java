@@ -1,6 +1,7 @@
 package com.woodlogix.desktop.ui;
 
 import com.woodlogix.desktop.ui.dashboard.DashboardController;
+import com.woodlogix.desktop.ui.client.CustomerController;
 import com.woodlogix.desktop.ui.pricing.PricingController;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -108,6 +109,9 @@ public class MainViewController implements Initializable {
             if (loader.getController() instanceof DashboardController dashboardController) {
                 dashboardController.setNavigationHandler(this::navigateFromDashboard);
                 viewRefreshers.put(viewPath, dashboardController::refreshData);
+            }
+            if (loader.getController() instanceof CustomerController customerController) {
+                viewRefreshers.put(viewPath, customerController::refreshCustomers);
             }
             if (loader.getController() instanceof PricingController pricingController) {
                 viewRefreshers.put(viewPath, pricingController::refreshCatalogs);

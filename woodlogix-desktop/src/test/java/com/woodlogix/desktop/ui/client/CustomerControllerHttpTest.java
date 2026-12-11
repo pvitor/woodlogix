@@ -23,6 +23,8 @@ import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -110,6 +112,41 @@ class CustomerControllerHttpTest {
 
         verify(service, never()).delete("customer-id");
         assertEquals("server unavailable", status(controller).getText());
+    }
+
+    @Test
+    void refreshCustomersClearsEditingStateAlertAndValidationAndPreservesSearch() throws Exception {
+        CustomerService service = mock(CustomerService.class);
+        CustomerRow editing = new CustomerRow(
+                "customer-id", "Ada Lovelace", null, null, null);
+        CustomerRow refreshed = new CustomerRow(
+                "new-id", "Ada Lovelace", "11999999999", null, null);
+        when(service.search("Ada")).thenReturn(List.of(refreshed));
+        CustomerController controller = loadController(service, new SynchronousUiTaskRunner());
+
+        fx(() -> {
+            textField(controller, "searchField").setText("Ada");
+            ReflectionTestUtils.invokeMethod(controller, "edit", editing);
+            textField(controller, "emailField").setText("invalid");
+            ReflectionTestUtils.invokeMethod(controller, "showDeletionBlockedAlert");
+            controller.refreshCustomers();
+            return null;
+        });
+
+        assertEquals("", textField(controller, "nameField").getText());
+        assertEquals("", textField(controller, "phoneField").getText());
+        assertEquals("", textField(controller, "emailField").getText());
+        assertEquals("", textField(controller, "addressField").getText());
+        assertEquals("Ada", textField(controller, "searchField").getText());
+        assertEquals(List.of(refreshed), table(controller).getItems());
+        assertEquals("", ((Label) ReflectionTestUtils.getField(
+                controller, "validationLabel")).getText());
+        javafx.scene.layout.HBox alert = (javafx.scene.layout.HBox)
+                ReflectionTestUtils.getField(controller, "deletionBlockedAlert");
+        assertFalse(alert.isVisible());
+        assertFalse(alert.isManaged());
+        assertNull(ReflectionTestUtils.getField(controller, "editingCustomerId"));
+        verify(service).search("Ada");
     }
 
     private static CustomerController loadController(

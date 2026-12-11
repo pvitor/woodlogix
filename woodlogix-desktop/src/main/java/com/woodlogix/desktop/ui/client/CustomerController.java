@@ -125,6 +125,13 @@ public class CustomerController implements Initializable {
         loadCustomers();
     }
 
+    public void refreshCustomers() {
+        searchDebounce.stop();
+        hideDeletionBlockedAlert();
+        clearForm();
+        loadCustomers();
+    }
+
     private void edit(CustomerRow customer) {
         hideDeletionBlockedAlert();
         editingCustomerId = customer.id();
@@ -251,6 +258,7 @@ public class CustomerController implements Initializable {
         saveButton.setText(text("customer.register-button"));
         cancelButton.setVisible(false);
         cancelButton.setManaged(false);
+        validate();
     }
 
     private String text(String key) {
