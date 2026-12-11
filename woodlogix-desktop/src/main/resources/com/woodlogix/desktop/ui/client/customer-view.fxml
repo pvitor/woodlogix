@@ -10,6 +10,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.shape.SVGPath?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.control.Tooltip?>
 
 <VBox spacing="16.0" styleClass="tab-content customer-page"
@@ -78,8 +79,11 @@
         </HBox>
         <HBox fx:id="deletionBlockedAlert" spacing="10.0" alignment="CENTER_LEFT"
               styleClass="customer-deletion-alert" visible="false" managed="false">
-            <SVGPath styleClass="customer-deletion-alert-icon"
-                     content="M8 1 L15 14 H1 Z"/>
+            <StackPane styleClass="customer-deletion-alert-icon">
+                <SVGPath styleClass="customer-deletion-alert-icon-triangle"
+                         content="M8 1 L15 14 H1 Z"/>
+                <Label text="!" styleClass="customer-deletion-alert-icon-mark"/>
+            </StackPane>
             <VBox spacing="2.0" HBox.hgrow="ALWAYS">
                 <Label text="%customer.delete-blocked-title"
                        styleClass="customer-deletion-alert-title"/>

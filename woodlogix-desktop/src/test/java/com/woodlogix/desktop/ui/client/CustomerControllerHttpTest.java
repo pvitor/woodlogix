@@ -9,6 +9,7 @@ import com.woodlogix.desktop.ui.UiTaskRunner;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.Label;
+import javafx.scene.control.Button;
 import javafx.scene.control.TableView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,7 @@ import java.util.function.Consumer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -124,7 +126,15 @@ class CustomerControllerHttpTest {
 
         fx(() -> {
             ReflectionTestUtils.invokeMethod(controller, "showDeletionBlockedAlert");
-            ReflectionTestUtils.invokeMethod(controller, "hideDeletionBlockedAlert");
+            javafx.scene.layout.HBox alert = (javafx.scene.layout.HBox)
+                    ReflectionTestUtils.getField(controller, "deletionBlockedAlert");
+            Button closeButton = alert.getChildren().stream()
+                    .filter(Button.class::isInstance)
+                    .map(Button.class::cast)
+                    .findFirst()
+                    .orElseThrow();
+            assertNotNull(closeButton.getTooltip());
+            closeButton.fire();
             return null;
         });
 

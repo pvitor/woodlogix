@@ -591,12 +591,26 @@
 }
 
 .customer-page .customer-deletion-alert-icon {
-    -fx-fill: #C18A12;
-    -fx-stroke: #C18A12;
-    -fx-stroke-width: 0.8px;
     -fx-min-width: 16px;
     -fx-pref-width: 16px;
     -fx-max-width: 16px;
+    -fx-min-height: 16px;
+    -fx-pref-height: 16px;
+    -fx-max-height: 16px;
+}
+
+.customer-page .customer-deletion-alert-icon-triangle {
+    -fx-fill: #C18A12;
+    -fx-stroke: #C18A12;
+    -fx-stroke-width: 0.8px;
+}
+
+.customer-page .customer-deletion-alert-icon-mark {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 9px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER;
+    -fx-padding: 1px 0 0 0;
 }
 
 .customer-page .customer-deletion-alert-title {
