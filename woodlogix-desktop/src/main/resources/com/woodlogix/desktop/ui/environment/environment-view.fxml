@@ -27,7 +27,6 @@
         <Insets bottom="28.0" left="28.0" right="28.0" top="26.0"/>
     </padding>
     <VBox spacing="4.0">
-        <Label text="%environment.section" styleClass="section-title"/>
         <Label text="%environment.subtitle" styleClass="subtitle"/>
     </VBox>
     <VBox spacing="12.0" styleClass="form-card environment-form-panel">

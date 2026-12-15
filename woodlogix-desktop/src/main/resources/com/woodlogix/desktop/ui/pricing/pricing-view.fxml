@@ -25,7 +25,6 @@
             </padding>
             <HBox spacing="14.0" alignment="CENTER_LEFT" styleClass="pricing-header">
                 <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                    <Label text="%pricing.section" styleClass="section-title"/>
                     <Label text="%pricing.subtitle" styleClass="subtitle" wrapText="true"/>
                 </VBox>
                 <Label fx:id="statusLabel" text="%status.loading"

@@ -13,7 +13,6 @@
         <Insets bottom="28.0" left="28.0" right="28.0" top="26.0"/>
     </padding>
     <VBox spacing="4.0">
-        <Label text="%materials.section" styleClass="section-title"/>
         <Label text="%materials.subtitle" styleClass="subtitle"/>
     </VBox>
     <TabPane fx:id="catalogTabs" styleClass="catalog-tabs" VBox.vgrow="ALWAYS"

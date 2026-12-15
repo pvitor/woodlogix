@@ -69,7 +69,7 @@ public class MainViewController implements Initializable {
 
     @FXML
     private void showEnvironments() {
-        navigate("environment/environment-view.fxml", "tab.environments", environmentsButton);
+        navigate("environment/environment-view.fxml", "environment.section", environmentsButton);
     }
 
     @FXML
