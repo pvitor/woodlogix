@@ -23,12 +23,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -130,7 +134,7 @@ class EnvironmentControllerHttpTest {
                 List.of(RoomType.KITCHEN), null);
         verify(environments).replaceCustomerEnvironments("server-customer",
                 List.of("KITCHEN"));
-        assertTrue(!status(controller).getText().isBlank());
+        assertEquals("Environment updated.", status(controller).getText());
     }
 
     @Test
@@ -271,12 +275,186 @@ class EnvironmentControllerHttpTest {
         assertEquals("server unavailable", status(controller).getText());
     }
 
+    @Test
+    void fieldChangeWhileCreateIsPendingPreventsLateSaveFromClearingForm() throws Exception {
+        CustomerService customers = mock(CustomerService.class);
+        RemoteEnvironmentService environments = mock(RemoteEnvironmentService.class);
+        ControlledUiTaskRunner runner = new ControlledUiTaskRunner();
+        EnvironmentController controller = loadController(customers, environments, runner);
+
+        fx(() -> {
+            runner.succeedNext(List.of(CUSTOMER));
+            runner.succeedNext(List.of(ENVIRONMENT));
+            combo(controller).getItems().setAll(CUSTOMER);
+            combo(controller).getSelectionModel().select(CUSTOMER);
+            checkboxes(controller).get(RoomType.KITCHEN).setSelected(true);
+            ReflectionTestUtils.invokeMethod(controller, "saveEnvironment");
+
+            ReflectionTestUtils.invokeMethod(controller, "showCustomRoomEntry");
+            customRoomField(controller).setText("Garage");
+            PendingOperation<?> save = runner.pendingExecute();
+            save.succeed(List.of(ENVIRONMENT));
+            runner.pendingExecute().succeed(List.of(ENVIRONMENT));
+            return null;
+        });
+
+        assertEquals(CUSTOMER, combo(controller).getValue());
+        assertTrue(checkboxes(controller).get(RoomType.KITCHEN).isSelected());
+        assertEquals("Garage", customRoomField(controller).getText());
+        assertEquals("Environment registered.", status(controller).getText());
+    }
+
+    @Test
+    void fieldChangeWhileUpdateIsPendingPreventsLateSaveFromClearingForm() throws Exception {
+        CustomerService customers = mock(CustomerService.class);
+        RemoteEnvironmentService environments = mock(RemoteEnvironmentService.class);
+        ControlledUiTaskRunner runner = new ControlledUiTaskRunner();
+        EnvironmentController controller = loadController(customers, environments, runner);
+
+        fx(() -> {
+            runner.succeedNext(List.of(CUSTOMER));
+            runner.succeedNext(List.of(ENVIRONMENT));
+            combo(controller).getItems().setAll(CUSTOMER);
+            combo(controller).getSelectionModel().select(CUSTOMER);
+            ReflectionTestUtils.setField(controller, "editingCustomerId",
+                    "server-customer");
+            checkboxes(controller).get(RoomType.KITCHEN).setSelected(true);
+            ReflectionTestUtils.invokeMethod(controller, "saveEnvironment");
+
+            checkboxes(controller).get(RoomType.HOME_OFFICE).setSelected(true);
+            PendingOperation<?> update = runner.pendingExecute();
+            update.succeed(List.of(ENVIRONMENT));
+            runner.pendingExecute().succeed(List.of(ENVIRONMENT));
+            return null;
+        });
+
+        assertEquals(CUSTOMER, combo(controller).getValue());
+        assertTrue(checkboxes(controller).get(RoomType.KITCHEN).isSelected());
+        assertTrue(checkboxes(controller).get(RoomType.HOME_OFFICE).isSelected());
+        assertEquals("Environment updated.", status(controller).getText());
+    }
+
+    @Test
+    void cancellationWhileEditIsPendingPreventsLateEditCallback() throws Exception {
+        CustomerService customers = mock(CustomerService.class);
+        RemoteEnvironmentService environments = mock(RemoteEnvironmentService.class);
+        ControlledUiTaskRunner runner = new ControlledUiTaskRunner();
+        EnvironmentController controller = loadController(customers, environments, runner);
+
+        fx(() -> {
+            runner.succeedNext(List.of(CUSTOMER));
+            runner.succeedNext(List.of(ENVIRONMENT));
+            EnvironmentCustomerRow row = new EnvironmentCustomerRow(
+                    "server-customer", "Ada Lovelace", List.of("Kitchen"));
+            ReflectionTestUtils.invokeMethod(controller, "edit", row);
+            ReflectionTestUtils.invokeMethod(controller, "cancelEdit");
+            runner.pendingExecute().succeed(List.of(CUSTOMER));
+            return null;
+        });
+
+        assertNull(combo(controller).getValue());
+        assertFalse(cancelButton(controller).isVisible());
+        assertEquals("", status(controller).getText());
+        assertTrue(checkboxes(controller).values().stream()
+                .noneMatch(CheckBox::isSelected));
+    }
+
+    @Test
+    void newerEditCallbackWinsOverOlderEditQuery() throws Exception {
+        CustomerService customers = mock(CustomerService.class);
+        RemoteEnvironmentService environments = mock(RemoteEnvironmentService.class);
+        ControlledUiTaskRunner runner = new ControlledUiTaskRunner();
+        EnvironmentController controller = loadController(customers, environments, runner);
+
+        CustomerRow first = CUSTOMER;
+        CustomerRow second = new CustomerRow(
+                "server-customer-2", "Grace Hopper", null, null, null);
+
+        fx(() -> {
+            runner.succeedNext(List.of(first, second));
+            runner.succeedNext(List.of(ENVIRONMENT));
+            ReflectionTestUtils.invokeMethod(controller, "edit",
+                    new EnvironmentCustomerRow(
+                            "server-customer", "Ada Lovelace", List.of("Kitchen")));
+            PendingOperation<?> oldEdit = runner.pendingExecute();
+            ReflectionTestUtils.invokeMethod(controller, "edit",
+                    new EnvironmentCustomerRow(
+                            "server-customer-2", "Grace Hopper", List.of("Office")));
+            PendingOperation<?> newEdit = runner.pendingExecute();
+            oldEdit.succeed(List.of(first, second));
+            newEdit.succeed(List.of(first, second));
+            return null;
+        });
+
+        assertEquals("server-customer-2", combo(controller).getValue().id());
+        assertTrue(combo(controller).getEditor().getText().equals("Grace Hopper"));
+        assertFalse(checkboxes(controller).get(RoomType.KITCHEN).isSelected());
+    }
+
+    @Test
+    void ignoredStaleEnvironmentReloadDoesNotReplaceLatestRows() throws Exception {
+        CustomerService customers = mock(CustomerService.class);
+        RemoteEnvironmentService environments = mock(RemoteEnvironmentService.class);
+        ControlledUiTaskRunner runner = new ControlledUiTaskRunner();
+        EnvironmentController controller = loadController(customers, environments, runner);
+
+        EnvironmentCustomerRow stale = new EnvironmentCustomerRow(
+                "stale", "Stale", List.of("Kitchen"));
+        EnvironmentCustomerRow latest = new EnvironmentCustomerRow(
+                "latest", "Latest", List.of("Office"));
+
+        fx(() -> {
+            runner.succeedNext(List.of(CUSTOMER));
+            runner.succeedNext(List.of());
+            ReflectionTestUtils.invokeMethod(controller, "loadEnvironments");
+            PendingOperation<?> oldReload = runner.pendingExecute();
+            ReflectionTestUtils.invokeMethod(controller, "loadEnvironments");
+            PendingOperation<?> newReload = runner.pendingExecute();
+            oldReload.succeed(List.of(
+                    new EnvironmentRow("stale", "stale", "Stale", "Kitchen")));
+            newReload.succeed(List.of(
+                    new EnvironmentRow("latest", "latest", "Latest", "Office")));
+            return null;
+        });
+
+        assertEquals(List.of(latest), table(controller).getItems());
+        assertFalse(table(controller).getItems().contains(stale));
+    }
+
+    @Test
+    void refreshCustomersReloadsCustomerAndEnvironmentLists() throws Exception {
+        CustomerService customers = mock(CustomerService.class);
+        RemoteEnvironmentService environments = mock(RemoteEnvironmentService.class);
+        CustomerRow refreshed = new CustomerRow(
+                "server-customer", "Ada Byron", null, null, null);
+        when(customers.findByName("")).thenReturn(
+                List.of(CUSTOMER), List.of(refreshed));
+        when(environments.findAll()).thenReturn(List.of(ENVIRONMENT));
+        EnvironmentController controller = loadController(customers, environments);
+
+        fx(() -> {
+            controller.refreshCustomers();
+            return null;
+        });
+
+        assertEquals(List.of(refreshed), combo(controller).getItems());
+        verify(customers, org.mockito.Mockito.times(2)).findByName("");
+    }
+
     private static EnvironmentController loadController(
             CustomerService customers,
             RemoteEnvironmentService environments
     ) throws Exception {
+        return loadController(customers, environments, new SynchronousUiTaskRunner());
+    }
+
+    private static EnvironmentController loadController(
+            CustomerService customers,
+            RemoteEnvironmentService environments,
+            UiTaskRunner runner
+    ) throws Exception {
         EnvironmentController controller = new EnvironmentController(
-                customers, environments, new SynchronousUiTaskRunner());
+                customers, environments, runner);
         FXMLLoader loader = new FXMLLoader(
                 EnvironmentControllerHttpTest.class.getResource("environment-view.fxml"),
                 ResourceBundle.getBundle(
@@ -333,6 +511,17 @@ class EnvironmentControllerHttpTest {
         return (VBox) ReflectionTestUtils.getField(controller, "customRoomEntry");
     }
 
+    private static javafx.scene.control.TextField customRoomField(
+            EnvironmentController controller
+    ) {
+        return (javafx.scene.control.TextField)
+                ReflectionTestUtils.getField(controller, "customRoomField");
+    }
+
+    private static Button cancelButton(EnvironmentController controller) {
+        return (Button) ReflectionTestUtils.getField(controller, "cancelButton");
+    }
+
     private static <T> T fx(Callable<T> action) throws Exception {
         FutureTask<T> task = new FutureTask<>(action);
         Platform.runLater(task);
@@ -352,6 +541,53 @@ class EnvironmentControllerHttpTest {
             } catch (Exception exception) {
                 onFailure.accept(exception.getMessage());
             }
+        }
+    }
+
+    private static final class ControlledUiTaskRunner extends UiTaskRunner {
+        private final Deque<PendingOperation<?>> operations = new ArrayDeque<>();
+
+        @Override
+        public <T> void execute(
+                Callable<T> operation,
+                ResourceBundle messages,
+                Consumer<T> onSuccess,
+                Consumer<String> onFailure
+        ) {
+            operations.add(new PendingOperation<>(operation, onSuccess, onFailure));
+        }
+
+        private void succeedNext(Object value) {
+            pendingExecute().succeed(value);
+        }
+
+        private PendingOperation<?> pendingExecute() {
+            PendingOperation<?> operation = operations.pollFirst();
+            if (operation == null) {
+                throw new AssertionError("No pending UI operation");
+            }
+            return operation;
+        }
+    }
+
+    private static final class PendingOperation<T> {
+        private final Callable<T> operation;
+        private final Consumer<T> onSuccess;
+        private final Consumer<String> onFailure;
+
+        private PendingOperation(
+                Callable<T> operation,
+                Consumer<T> onSuccess,
+                Consumer<String> onFailure
+        ) {
+            this.operation = operation;
+            this.onSuccess = onSuccess;
+            this.onFailure = onFailure;
+        }
+
+        @SuppressWarnings("unchecked")
+        private void succeed(Object value) {
+            onSuccess.accept((T) value);
         }
     }
 }

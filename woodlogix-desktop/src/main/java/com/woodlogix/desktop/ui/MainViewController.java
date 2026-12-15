@@ -2,6 +2,7 @@ package com.woodlogix.desktop.ui;
 
 import com.woodlogix.desktop.ui.dashboard.DashboardController;
 import com.woodlogix.desktop.ui.client.CustomerController;
+import com.woodlogix.desktop.ui.environment.EnvironmentController;
 import com.woodlogix.desktop.ui.pricing.PricingController;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -27,11 +28,13 @@ import java.util.ResourceBundle;
 public class MainViewController implements Initializable {
     private static final Logger LOGGER = LoggerFactory.getLogger(MainViewController.class);
     private static final String CUSTOMER_VIEW_PATH = "client/customer-view.fxml";
+    private static final String ENVIRONMENT_VIEW_PATH = "environment/environment-view.fxml";
 
     private final ConfigurableApplicationContext applicationContext;
     private final Map<String, Node> viewCache = new HashMap<>();
     private final Map<String, Runnable> viewRefreshers = new HashMap<>();
     private CustomerController customerController;
+    private EnvironmentController environmentController;
     private String currentViewPath;
     private ResourceBundle messages;
 
@@ -91,6 +94,11 @@ public class MainViewController implements Initializable {
                     && customerController != null) {
                 customerController.invalidateOperations();
             }
+            if (ENVIRONMENT_VIEW_PATH.equals(currentViewPath)
+                    && !ENVIRONMENT_VIEW_PATH.equals(viewPath)
+                    && environmentController != null) {
+                environmentController.invalidateOperations();
+            }
             Node view = viewCache.computeIfAbsent(viewPath, this::loadView);
             contentHost.getChildren().setAll(view);
             if (CUSTOMER_VIEW_PATH.equals(viewPath) && customerController != null) {
@@ -125,6 +133,10 @@ public class MainViewController implements Initializable {
             if (loader.getController() instanceof CustomerController customerController) {
                 this.customerController = customerController;
                 viewRefreshers.put(viewPath, customerController::refreshCustomers);
+            }
+            if (loader.getController() instanceof EnvironmentController environmentController) {
+                this.environmentController = environmentController;
+                viewRefreshers.put(viewPath, environmentController::refreshCustomers);
             }
             if (loader.getController() instanceof PricingController pricingController) {
                 viewRefreshers.put(viewPath, pricingController::refreshCatalogs);
