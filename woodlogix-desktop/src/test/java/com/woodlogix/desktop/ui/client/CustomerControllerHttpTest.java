@@ -128,6 +128,39 @@ class CustomerControllerHttpTest {
     }
 
     @Test
+    void fieldChangeAfterSaveDoesNotGetClearedByLateSaveCallback() throws Exception {
+        CustomerService service = mock(CustomerService.class);
+        CustomerRow original = new CustomerRow(
+                "customer-id", "Ada Lovelace", null, null, null);
+        CustomerRow submitted = new CustomerRow(
+                "customer-id", "Ada Lovelace", null, null, null);
+        ControlledUiTaskRunner runner = new ControlledUiTaskRunner();
+        CustomerController controller = loadController(service, runner);
+
+        fx(() -> {
+            runner.lastExecute().succeed(List.of());
+            ReflectionTestUtils.invokeMethod(controller, "edit", original);
+            textField(controller, "phoneField").setText("11999999999");
+            ReflectionTestUtils.invokeMethod(controller, "saveCustomer");
+            PendingOperation<?> save = runner.lastExecute();
+
+            textField(controller, "addressField").setText("New Street");
+            save.succeed(submitted);
+            PendingOperation<?> reload = runner.lastExecute();
+            reload.succeed(List.of(submitted));
+            return null;
+        });
+
+        assertEquals("11999999999",
+                textField(controller, "phoneField").getText());
+        assertEquals("New Street",
+                textField(controller, "addressField").getText());
+        assertEquals("customer-id",
+                ReflectionTestUtils.getField(controller, "editingCustomerId"));
+        assertEquals("Customer updated.", status(controller).getText());
+    }
+
+    @Test
     void reportsHttpFailureWithoutShowingSuccess() throws Exception {
         CustomerService service = mock(CustomerService.class);
         when(service.search("")).thenReturn(List.of());

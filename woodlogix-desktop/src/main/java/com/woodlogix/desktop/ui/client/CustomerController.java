@@ -69,9 +69,20 @@ public class CustomerController implements Initializable {
                 searchDebounce.playFromStart());
         searchDebounce.setOnFinished(event -> searchCustomers());
         phoneField.setTextFormatter(new javafx.scene.control.TextFormatter<>(phoneFilter()));
-        nameField.textProperty().addListener((observable, oldValue, newValue) -> validate());
-        phoneField.textProperty().addListener((observable, oldValue, newValue) -> validate());
-        emailField.textProperty().addListener((observable, oldValue, newValue) -> validate());
+        nameField.textProperty().addListener((observable, oldValue, newValue) -> {
+            invalidateFormAfterUserEdit(oldValue, newValue);
+            validate();
+        });
+        phoneField.textProperty().addListener((observable, oldValue, newValue) -> {
+            invalidateFormAfterUserEdit(oldValue, newValue);
+            validate();
+        });
+        emailField.textProperty().addListener((observable, oldValue, newValue) -> {
+            invalidateFormAfterUserEdit(oldValue, newValue);
+            validate();
+        });
+        addressField.textProperty().addListener((observable, oldValue, newValue) ->
+                invalidateFormAfterUserEdit(oldValue, newValue));
         nameColumn.setCellValueFactory(cell ->
                 new ReadOnlyStringWrapper(cell.getValue().fullName()));
         phoneColumn.setCellValueFactory(cell ->
@@ -106,6 +117,8 @@ public class CustomerController implements Initializable {
                     }
                     searchCustomers(false);
                     if (saveFormGeneration != formGeneration) {
+                        StatusLabelSupport.setSuccess(statusLabel, text(customerId == null
+                                ? "status.customer-created" : "status.customer-updated"));
                         return;
                     }
                     clearForm();
@@ -312,6 +325,12 @@ public class CustomerController implements Initializable {
     private void hideDeletionBlockedAlert() {
         deletionBlockedAlert.setVisible(false);
         deletionBlockedAlert.setManaged(false);
+    }
+
+    private void invalidateFormAfterUserEdit(String oldValue, String newValue) {
+        if (!Objects.equals(oldValue, newValue)) {
+            formGeneration++;
+        }
     }
 
     private void clearForm() {
