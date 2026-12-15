@@ -20,13 +20,9 @@
     <padding>
         <Insets bottom="28.0" left="28.0" right="28.0" top="26.0"/>
     </padding>
-    <VBox spacing="4.0">
-        <Label text="%customer.subtitle" styleClass="subtitle"/>
-    </VBox>
     <VBox spacing="12.0" styleClass="form-card customer-form-panel">
         <VBox spacing="4.0">
             <Label text="%customer.form-title" styleClass="card-title"/>
-            <Label text="%customer.form-hint" styleClass="panel-hint" wrapText="true"/>
         </VBox>
         <GridPane hgap="14.0" vgap="11.0">
             <VBox spacing="5.0" styleClass="input-group"
@@ -68,7 +64,6 @@
         <HBox spacing="12.0" alignment="CENTER_LEFT" styleClass="list-heading">
             <VBox spacing="4.0" HBox.hgrow="ALWAYS">
                 <Label text="%customer.list-title" styleClass="card-title"/>
-                <Label text="%customer.list-hint" styleClass="panel-hint" wrapText="true"/>
             </VBox>
             <VBox spacing="5.0" styleClass="customer-search-group">
                 <Label text="%customer.search-label" styleClass="field-label"/>

@@ -26,18 +26,13 @@
     <padding>
         <Insets bottom="28.0" left="28.0" right="28.0" top="26.0"/>
     </padding>
-    <VBox spacing="4.0">
-        <Label text="%environment.subtitle" styleClass="subtitle"/>
-    </VBox>
     <VBox spacing="12.0" styleClass="form-card environment-form-panel">
         <VBox spacing="3.0">
             <Label text="%environment.form-title" styleClass="card-title"/>
-            <Label text="%environment.form-hint" styleClass="panel-hint" wrapText="true"/>
         </VBox>
 
         <VBox spacing="7.0" styleClass="environment-step environment-step-one">
             <Label text="%environment.step1-title" styleClass="environment-step-title"/>
-            <Label text="%environment.step1-hint" styleClass="environment-step-hint"/>
             <VBox spacing="5.0" styleClass="environment-customer-group">
                 <ComboBox fx:id="customerComboBox" editable="true"
                           promptText="%environment.customer-search" maxWidth="420.0">
@@ -45,14 +40,12 @@
                         <ListCell/>
                     </buttonCell>
                 </ComboBox>
-                <Label text="%environment.customer-hint" styleClass="field-hint" wrapText="true"/>
             </VBox>
         </VBox>
 
         <VBox fx:id="roomsStep" spacing="8.0"
               styleClass="environment-step environment-step-disabled">
             <Label text="%environment.step2-title" styleClass="environment-step-title"/>
-            <Label text="%environment.step2-hint" styleClass="environment-step-hint"/>
             <FlowPane fx:id="roomOptions" hgap="10.0" vgap="8.0"
                       styleClass="environment-room-options"/>
             <Button fx:id="addCustomRoomButton" text="%environment.add-other-room"
@@ -83,7 +76,6 @@
     <VBox spacing="8.0" styleClass="table-card environment-list-panel">
         <VBox spacing="4.0">
             <Label text="%environment.list-title" styleClass="card-title"/>
-            <Label text="%environment.list-hint" styleClass="panel-hint" wrapText="true"/>
         </VBox>
         <TableView fx:id="environmentTable">
             <placeholder>

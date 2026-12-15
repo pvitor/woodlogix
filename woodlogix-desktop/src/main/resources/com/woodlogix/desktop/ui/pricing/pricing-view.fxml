@@ -25,7 +25,6 @@
             </padding>
             <HBox spacing="14.0" alignment="CENTER_LEFT" styleClass="pricing-header">
                 <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                    <Label text="%pricing.subtitle" styleClass="subtitle" wrapText="true"/>
                 </VBox>
                 <Label fx:id="statusLabel" text="%status.loading"
                        styleClass="status-label pricing-status" wrapText="true"/>
@@ -159,8 +158,6 @@
                 <VBox spacing="10.0" prefWidth="320.0" minWidth="285.0"
                       styleClass="pricing-summary">
                     <Label text="%pricing.summary" styleClass="card-title"/>
-                    <Label text="%pricing.summary-hint" styleClass="panel-hint"
-                           wrapText="true"/>
                     <VBox spacing="7.0" styleClass="pricing-totals">
                         <HBox spacing="8.0" styleClass="pricing-summary-row">
                             <Label text="%pricing.sheets"/>
@@ -256,8 +253,6 @@
                       styleClass="form-card pricing-hardware-card">
                     <VBox spacing="4.0">
                         <Label text="%pricing.hardware-title" styleClass="card-title"/>
-                        <Label text="%pricing.hardware-hint" styleClass="panel-hint"
-                               wrapText="true"/>
                     </VBox>
                     <ComboBox fx:id="hardwareComboBox" promptText="%pricing.hardware-prompt"
                               maxWidth="Infinity"/>
