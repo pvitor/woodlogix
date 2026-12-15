@@ -335,6 +335,32 @@ class EnvironmentControllerHttpTest {
     }
 
     @Test
+    void fieldChangeWhileCreateIsPendingStillDisplaysFailure() throws Exception {
+        CustomerService customers = mock(CustomerService.class);
+        RemoteEnvironmentService environments = mock(RemoteEnvironmentService.class);
+        ControlledUiTaskRunner runner = new ControlledUiTaskRunner();
+        EnvironmentController controller = loadController(customers, environments, runner);
+
+        fx(() -> {
+            runner.succeedNext(List.of(CUSTOMER));
+            runner.succeedNext(List.of(ENVIRONMENT));
+            combo(controller).getItems().setAll(CUSTOMER);
+            combo(controller).getSelectionModel().select(CUSTOMER);
+            checkboxes(controller).get(RoomType.KITCHEN).setSelected(true);
+            ReflectionTestUtils.invokeMethod(controller, "saveEnvironment");
+
+            checkboxes(controller).get(RoomType.HOME_OFFICE).setSelected(true);
+            runner.pendingExecute().fail("server unavailable");
+            return null;
+        });
+
+        assertTrue(checkboxes(controller).get(RoomType.KITCHEN).isSelected());
+        assertTrue(checkboxes(controller).get(RoomType.HOME_OFFICE).isSelected());
+        assertEquals(CUSTOMER, combo(controller).getValue());
+        assertEquals("server unavailable", status(controller).getText());
+    }
+
+    @Test
     void cancellationWhileEditIsPendingPreventsLateEditCallback() throws Exception {
         CustomerService customers = mock(CustomerService.class);
         RemoteEnvironmentService environments = mock(RemoteEnvironmentService.class);
@@ -588,6 +614,10 @@ class EnvironmentControllerHttpTest {
         @SuppressWarnings("unchecked")
         private void succeed(Object value) {
             onSuccess.accept((T) value);
+        }
+
+        private void fail(String message) {
+            onFailure.accept(message);
         }
     }
 }

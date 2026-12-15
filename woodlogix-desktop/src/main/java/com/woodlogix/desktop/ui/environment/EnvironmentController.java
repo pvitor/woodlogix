@@ -188,8 +188,7 @@ public class EnvironmentController implements Initializable {
                             clearForm();
                         }
                     }, message -> {
-                        if (saveOperationGeneration == operationGeneration
-                                && saveFormGeneration == formGeneration) {
+                        if (saveOperationGeneration == operationGeneration) {
                             StatusLabelSupport.setError(statusLabel, message);
                         }
                     });
@@ -209,8 +208,7 @@ public class EnvironmentController implements Initializable {
                         clearForm();
                     }
                 }, message -> {
-                    if (saveOperationGeneration == operationGeneration
-                            && saveFormGeneration == formGeneration) {
+                    if (saveOperationGeneration == operationGeneration) {
                         StatusLabelSupport.setError(statusLabel, message);
                     }
                 });
@@ -415,8 +413,7 @@ public class EnvironmentController implements Initializable {
             StatusLabelSupport.setSuccess(statusLabel, text("status.customer-environments-deleted"));
             loadEnvironments(false);
         }, message -> {
-            if (deleteOperationGeneration == operationGeneration
-                    && deleteFormGeneration == formGeneration) {
+            if (deleteOperationGeneration == operationGeneration) {
                 StatusLabelSupport.setError(statusLabel, message);
             }
         });
