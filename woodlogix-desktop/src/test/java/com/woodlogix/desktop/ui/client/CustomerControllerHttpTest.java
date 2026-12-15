@@ -5,6 +5,7 @@ import com.woodlogix.application.customer.CustomerDeletionStatus;
 import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.desktop.service.CustomerService;
 import com.woodlogix.desktop.ui.JavaFxTestSupport;
+import com.woodlogix.desktop.ui.StatusLabelSupport;
 import com.woodlogix.desktop.ui.UiTaskRunner;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -46,20 +47,84 @@ class CustomerControllerHttpTest {
         CustomerService service = mock(CustomerService.class);
         CustomerRow created = new CustomerRow(
                 "server-id", "Ada Lovelace", null, null, null);
-        when(service.search("")).thenReturn(List.of(created));
+        when(service.search("Ada")).thenReturn(List.of(created));
         when(service.create(new CustomerData("Ada Lovelace", null, null, null)))
                 .thenReturn(created);
         SynchronousUiTaskRunner runner = new SynchronousUiTaskRunner();
         CustomerController controller = loadController(service, runner);
 
         fx(() -> {
+            textField(controller, "searchField").setText("Ada");
             textField(controller, "nameField").setText("Ada Lovelace");
             ReflectionTestUtils.invokeMethod(controller, "saveCustomer");
             return null;
         });
 
         verify(service).create(new CustomerData("Ada Lovelace", null, null, null));
+        verify(service).search("Ada");
         assertEquals(List.of(created), table(controller).getItems());
+        assertEquals("Customer registered.", status(controller).getText());
+        assertEquals("Ada", textField(controller, "searchField").getText());
+    }
+
+    @Test
+    void cancelEditClearsFormAndStatus() throws Exception {
+        CustomerService service = mock(CustomerService.class);
+        CustomerRow customer = new CustomerRow(
+                "customer-id", "Ada Lovelace", "11999999999",
+                "ada@example.test", "Street");
+        when(service.search("")).thenReturn(List.of(customer));
+        CustomerController controller = loadController(
+                service, new SynchronousUiTaskRunner());
+
+        fx(() -> {
+            StatusLabelSupport.setError(status(controller), "previous failure");
+            ReflectionTestUtils.invokeMethod(controller, "edit", customer);
+            textField(controller, "nameField").setText("Changed");
+            ReflectionTestUtils.invokeMethod(controller, "cancelEdit");
+            return null;
+        });
+
+        assertEquals("", textField(controller, "nameField").getText());
+        assertEquals("", textField(controller, "phoneField").getText());
+        assertEquals("", textField(controller, "emailField").getText());
+        assertEquals("", textField(controller, "addressField").getText());
+        assertEquals("", status(controller).getText());
+        assertNull(ReflectionTestUtils.getField(controller, "editingCustomerId"));
+        assertFalse(((Button) ReflectionTestUtils.getField(
+                controller, "cancelButton")).isVisible());
+    }
+
+    @Test
+    void startingAnotherEditClearsOldStatusAndProtectsFieldsFromLateSave() throws Exception {
+        CustomerService service = mock(CustomerService.class);
+        CustomerRow first = new CustomerRow(
+                "first-id", "Ada Lovelace", null, null, null);
+        CustomerRow second = new CustomerRow(
+                "second-id", "Grace Hopper", null, null, null);
+        ControlledUiTaskRunner runner = new ControlledUiTaskRunner();
+        CustomerController controller = loadController(service, runner);
+
+        fx(() -> {
+            runner.lastExecute().succeed(List.of());
+            ReflectionTestUtils.invokeMethod(controller, "edit", first);
+            StatusLabelSupport.setError(status(controller), "previous failure");
+            textField(controller, "nameField").setText("Ada Lovelace");
+            ReflectionTestUtils.invokeMethod(controller, "saveCustomer");
+            PendingOperation<?> save = runner.lastExecute();
+            ReflectionTestUtils.invokeMethod(controller, "edit", second);
+
+            assertEquals("", status(controller).getText());
+            assertEquals("Grace Hopper", textField(controller, "nameField").getText());
+            save.succeed(first);
+            PendingOperation<?> reload = runner.lastExecute();
+            reload.succeed(List.of(first, second));
+            return null;
+        });
+
+        assertEquals("Grace Hopper", textField(controller, "nameField").getText());
+        assertEquals("second-id",
+                ReflectionTestUtils.getField(controller, "editingCustomerId"));
     }
 
     @Test
@@ -77,6 +142,36 @@ class CustomerControllerHttpTest {
         });
 
         assertEquals("server unavailable", status(controller).getText());
+    }
+
+    @Test
+    void refreshesTableWithPreservedSearchAfterSuccessfulHttpUpdate() throws Exception {
+        CustomerService service = mock(CustomerService.class);
+        CustomerRow original = new CustomerRow(
+                "server-id", "Ada Lovelace", null, null, null);
+        CustomerRow updated = new CustomerRow(
+                "server-id", "Ada Byron", null, null, null);
+        when(service.search("Ada")).thenReturn(List.of(updated));
+        when(service.update("server-id",
+                new CustomerData("Ada Byron", null, null, null)))
+                .thenReturn(updated);
+        CustomerController controller = loadController(
+                service, new SynchronousUiTaskRunner());
+
+        fx(() -> {
+            textField(controller, "searchField").setText("Ada");
+            ReflectionTestUtils.invokeMethod(controller, "edit", original);
+            textField(controller, "nameField").setText("Ada Byron");
+            ReflectionTestUtils.invokeMethod(controller, "saveCustomer");
+            return null;
+        });
+
+        verify(service).update("server-id",
+                new CustomerData("Ada Byron", null, null, null));
+        verify(service).search("Ada");
+        assertEquals(List.of(updated), table(controller).getItems());
+        assertEquals("Ada", textField(controller, "searchField").getText());
+        assertEquals("Customer updated.", status(controller).getText());
     }
 
     @Test

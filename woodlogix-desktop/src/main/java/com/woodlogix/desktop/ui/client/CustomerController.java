@@ -37,6 +37,7 @@ public class CustomerController implements Initializable {
     private ResourceBundle messages;
     private String editingCustomerId;
     private long operationGeneration;
+    private long formGeneration;
 
     @FXML private Label statusLabel;
     @FXML private TextField searchField;
@@ -96,18 +97,23 @@ public class CustomerController implements Initializable {
                 blankToNull(phoneField.getText()), blankToNull(emailField.getText()),
                 blankToNull(addressField.getText()));
         long generation = operationGeneration;
+        long saveFormGeneration = formGeneration;
         taskRunner.execute(() -> customerId == null
                         ? customerService.create(data) : customerService.update(customerId, data),
                 messages, customer -> {
                     if (generation != operationGeneration) {
                         return;
                     }
+                    searchCustomers(false);
+                    if (saveFormGeneration != formGeneration) {
+                        return;
+                    }
                     clearForm();
                     StatusLabelSupport.setSuccess(statusLabel, text(customerId == null
                             ? "status.customer-created" : "status.customer-updated"));
-                    searchCustomers();
                 }, message -> {
-                    if (generation == operationGeneration) {
+                    if (generation == operationGeneration
+                            && saveFormGeneration == formGeneration) {
                         StatusLabelSupport.setError(statusLabel, message);
                     }
                 });
@@ -115,11 +121,17 @@ public class CustomerController implements Initializable {
 
     @FXML
     private void cancelEdit() {
+        formGeneration++;
+        clearStatus();
         hideDeletionBlockedAlert();
         clearForm();
     }
 
     private void loadCustomers() {
+        loadCustomers(true);
+    }
+
+    private void loadCustomers(boolean reportSyncStatus) {
         hideDeletionBlockedAlert();
         String query = searchField.getText();
         long generation = operationGeneration;
@@ -129,7 +141,9 @@ public class CustomerController implements Initializable {
             }
             if (Objects.equals(query, searchField.getText())) {
                 customerTable.setItems(FXCollections.observableArrayList(customers));
-                StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
+                if (reportSyncStatus) {
+                    StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
+                }
             }
         }, message -> {
             if (generation == operationGeneration) {
@@ -139,7 +153,11 @@ public class CustomerController implements Initializable {
     }
 
     private void searchCustomers() {
-        loadCustomers();
+        searchCustomers(true);
+    }
+
+    private void searchCustomers(boolean reportSyncStatus) {
+        loadCustomers(reportSyncStatus);
     }
 
     public void refreshCustomers() {
@@ -161,6 +179,8 @@ public class CustomerController implements Initializable {
     }
 
     private void edit(CustomerRow customer) {
+        formGeneration++;
+        clearStatus();
         hideDeletionBlockedAlert();
         editingCustomerId = customer.id();
         nameField.setText(customer.fullName());
@@ -204,7 +224,7 @@ public class CustomerController implements Initializable {
                         }
                         StatusLabelSupport.setSuccess(statusLabel,
                                 text("status.customer-deleted"));
-                        searchCustomers();
+                        searchCustomers(false);
                     }, message -> {
                         if (deleteGeneration == operationGeneration) {
                             StatusLabelSupport.setError(statusLabel, message);
@@ -304,6 +324,11 @@ public class CustomerController implements Initializable {
         cancelButton.setVisible(false);
         cancelButton.setManaged(false);
         validate();
+    }
+
+    private void clearStatus() {
+        StatusLabelSupport.clearStatus(statusLabel);
+        statusLabel.setText("");
     }
 
     private String text(String key) {
