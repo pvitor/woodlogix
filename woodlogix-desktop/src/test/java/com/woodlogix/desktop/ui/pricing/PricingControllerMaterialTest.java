@@ -97,6 +97,79 @@ class PricingControllerMaterialTest {
         });
     }
 
+    @Test
+    void hardwareChangesBecomeDirtyAndCanBeDiscardedOrPreserved() throws Exception {
+        fx(() -> {
+            HardwareRow hinge = new HardwareRow(
+                    "hinge", "Hinge", "PAIR", bd("25"));
+            ReflectionTestUtils.setField(controller, "hardwares", List.of(hinge));
+            hardwareCombo().getItems().setAll(hinge);
+            hardwareCombo().getSelectionModel().select(hinge);
+            hardwareQuantity().setText("2");
+            ReflectionTestUtils.invokeMethod(controller, "addHardware");
+
+            assertTrue((boolean) ReflectionTestUtils.getField(
+                    controller, "hardwareUsagesDirty"));
+            @SuppressWarnings("unchecked")
+            List<HardwareUsage> usages = (List<HardwareUsage>)
+                    ReflectionTestUtils.getField(controller, "hardwareUsages");
+            assertEquals(2, usages.get(0).getQuantity());
+
+            hardwareCombo().getSelectionModel().select(hinge);
+            hardwareQuantity().setText("3");
+            ReflectionTestUtils.invokeMethod(controller, "addHardware");
+            assertEquals(5, usages.get(0).getQuantity());
+
+            ReflectionTestUtils.invokeMethod(controller, "removeHardware",
+                    usages.get(0));
+            assertTrue(usages.isEmpty());
+            assertTrue((boolean) ReflectionTestUtils.getField(
+                    controller, "hardwareUsagesDirty"));
+            return null;
+        });
+    }
+
+    @Test
+    void restoredHardwareDraftClearsPendingState() throws Exception {
+        fx(() -> {
+            HardwareRow hinge = new HardwareRow(
+                    "hinge", "Hinge", "PAIR", bd("25"));
+            ReflectionTestUtils.setField(controller, "hardwares", List.of(hinge));
+            var saved = new EstimateDraftData(null, bd("1"), bd("2"), bd("3"),
+                    bd("4"), bd("5"), List.of(),
+                    List.of(new EstimateDraftData.EstimateDraftHardwareData(
+                            "hinge", 2)));
+            ReflectionTestUtils.invokeMethod(controller, "restoreDraft", saved);
+            assertFalse((boolean) ReflectionTestUtils.getField(
+                    controller, "hardwareUsagesDirty"));
+            return null;
+        });
+    }
+
+    @Test
+    void oldHardwareSaveCallbackDoesNotClearNewerHardwareChanges() throws Exception {
+        fx(() -> {
+            ReflectionTestUtils.setField(
+                    controller, "hardwareUsagesDirty", true);
+            ReflectionTestUtils.setField(
+                    controller, "hardwareSaveGeneration", 1L);
+            ReflectionTestUtils.invokeMethod(
+                    controller, "markHardwareDraftSaved", 1L);
+            assertFalse((boolean) ReflectionTestUtils.getField(
+                    controller, "hardwareUsagesDirty"));
+
+            ReflectionTestUtils.setField(
+                    controller, "hardwareUsagesDirty", true);
+            ReflectionTestUtils.setField(
+                    controller, "hardwareSaveGeneration", 2L);
+            ReflectionTestUtils.invokeMethod(
+                    controller, "markHardwareDraftSaved", 1L);
+            assertTrue((boolean) ReflectionTestUtils.getField(
+                    controller, "hardwareUsagesDirty"));
+            return null;
+        });
+    }
+
     @AfterEach
     void tearDown() {
         runner.shutdown();
@@ -481,11 +554,18 @@ class PricingControllerMaterialTest {
     }
 
     private TextField field(String name) { return (TextField) ReflectionTestUtils.getField(controller, name); }
+    private TextField hardwareQuantity() {
+        return (TextField) ReflectionTestUtils.getField(controller, "hardwareQuantityField");
+    }
     private CheckBox check(String name) { return (CheckBox) ReflectionTestUtils.getField(controller, name); }
     @SuppressWarnings("unchecked")
     private ComboBox<EdgeBandingRow> edgeCombo() { return (ComboBox<EdgeBandingRow>) ReflectionTestUtils.getField(controller, "edgeBandingComboBox"); }
     @SuppressWarnings("unchecked")
     private ComboBox<MaterialRow> materialCombo() { return (ComboBox<MaterialRow>) ReflectionTestUtils.getField(controller, "materialComboBox"); }
+    @SuppressWarnings("unchecked")
+    private ComboBox<HardwareRow> hardwareCombo() {
+        return (ComboBox<HardwareRow>) ReflectionTestUtils.getField(controller, "hardwareComboBox");
+    }
     @SuppressWarnings("unchecked")
     private ComboBox<SalesProjectRow> projectCombo() { return (ComboBox<SalesProjectRow>) ReflectionTestUtils.getField(controller, "projectComboBox"); }
     @SuppressWarnings("unchecked")

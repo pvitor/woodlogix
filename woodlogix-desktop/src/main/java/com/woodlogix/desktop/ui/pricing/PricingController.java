@@ -78,6 +78,7 @@ public class PricingController implements Initializable {
     private final UiTaskRunner taskRunner;
     private final PricingEngine pricingEngine = new PricingEngine();
     private final List<HardwareUsage> hardwareUsages = new ArrayList<>();
+    private final List<HardwareUsage> hardwareUsagesBaseline = new ArrayList<>();
     private final PauseTransition draftSaveTimer = new PauseTransition(Duration.millis(400));
 
     private ResourceBundle messages;
@@ -87,6 +88,8 @@ public class PricingController implements Initializable {
     private boolean closeSaveInProgress;
     private boolean closeRequested;
     private boolean projectWorkpiecesLoading;
+    private boolean hardwareUsagesDirty;
+    private long hardwareSaveGeneration;
     private BooleanSupplier unsavedWorkpieceConfirmation = this::confirmDiscardUnsavedWorkpiece;
     private Stage hostWindow;
     private List<MaterialRow> materials = List.of();
@@ -171,6 +174,9 @@ public class PricingController implements Initializable {
                         restoringDraft = false;
                     }
                     return;
+                }
+                if (hardwareUsagesDirty) {
+                    restoreHardwareUsagesBaseline();
                 }
                 clearForm();
                 hardwareUsages.clear();
@@ -416,6 +422,8 @@ public class PricingController implements Initializable {
         } else {
             existing.setQuantity(existing.getQuantity() + selectedQuantity);
         }
+        hardwareUsagesDirty = true;
+        hardwareSaveGeneration++;
         hardwareQuantityField.clear();
         hardwareComboBox.getSelectionModel().clearSelection();
         renderHardwareSummary();
@@ -516,6 +524,9 @@ public class PricingController implements Initializable {
                                 new IllegalStateException("Draft hardware is no longer available"));
                 hardwareUsages.add(new HardwareUsage(toCore(hardware), item.quantity()));
             });
+            hardwareUsagesDirty = false;
+            hardwareSaveGeneration++;
+            snapshotHardwareUsages();
             renderHardwareSummary();
             updateSummary();
             StatusLabelSupport.setSuccess(statusLabel, text("status.draft-restored"));
@@ -554,10 +565,12 @@ public class PricingController implements Initializable {
             }
             return;
         }
+        long hardwareGeneration = hardwareSaveGeneration;
         taskRunner.execute(() -> {
             estimateDraftService.saveActiveDraft(data);
             return null;
         }, messages, ignored -> {
+            markHardwareDraftSaved(hardwareGeneration);
             StatusLabelSupport.setSuccess(statusLabel, text("status.draft-saved"));
             if (onSuccess != null) {
                 onSuccess.run();
@@ -621,6 +634,9 @@ public class PricingController implements Initializable {
             return;
         }
         if (hasUnsavedWorkpieceContent()) {
+            if (hardwareUsagesDirty) {
+                restoreHardwareUsagesBaseline();
+            }
             clearForm();
         }
         closeSaveInProgress = true;
@@ -807,6 +823,39 @@ public class PricingController implements Initializable {
         }
     }
 
+    private void markHardwareDraftSaved(long hardwareGeneration) {
+        if (hardwareGeneration == hardwareSaveGeneration) {
+            hardwareUsagesDirty = false;
+            snapshotHardwareUsages();
+        }
+    }
+
+    private void snapshotHardwareUsages() {
+        hardwareUsagesBaseline.clear();
+        hardwareUsages.forEach(usage ->
+                hardwareUsagesBaseline.add(new HardwareUsage(
+                        usage.getHardware(), usage.getQuantity())));
+    }
+
+    private void restoreHardwareUsagesBaseline() {
+        hardwareUsages.clear();
+        hardwareUsagesBaseline.forEach(usage ->
+                hardwareUsages.add(new HardwareUsage(
+                        usage.getHardware(), usage.getQuantity())));
+        hardwareUsagesDirty = false;
+        hardwareSaveGeneration++;
+        renderHardwareSummary();
+    }
+
+    private void removeHardware(HardwareUsage usage) {
+        hardwareUsages.remove(usage);
+        hardwareUsagesDirty = true;
+        hardwareSaveGeneration++;
+        renderHardwareSummary();
+        saveDraft();
+        updateSummary();
+    }
+
     private void renderHardwareSummary() {
         hardwareSummary.getChildren().clear();
         for (HardwareUsage usage : hardwareUsages) {
@@ -817,10 +866,7 @@ public class PricingController implements Initializable {
             removeButton.getStyleClass().add("icon-button");
             removeButton.setTooltip(new Tooltip(text("tooltip.remove-hardware")));
             removeButton.setOnAction(event -> {
-                hardwareUsages.remove(usage);
-                renderHardwareSummary();
-                saveDraft();
-                updateSummary();
+                removeHardware(usage);
             });
             HBox row = new HBox(6, description, removeButton);
             row.setAlignment(Pos.CENTER_LEFT);
@@ -930,6 +976,9 @@ public class PricingController implements Initializable {
         if (!unsavedWorkpieceConfirmation.getAsBoolean()) {
             return false;
         }
+        if (hardwareUsagesDirty) {
+            restoreHardwareUsagesBaseline();
+        }
         clearForm();
         return true;
     }
@@ -938,7 +987,8 @@ public class PricingController implements Initializable {
         if (editingWorkpieceId != null) {
             return true;
         }
-        return !isBlank(nameField.getText())
+        return hardwareUsagesDirty
+                || !isBlank(nameField.getText())
                 || !isBlank(lengthField.getText())
                 || !isBlank(widthField.getText())
                 || !isBlank(quantityField.getText())
