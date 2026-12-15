@@ -455,6 +455,48 @@ class PricingControllerMaterialTest {
     }
 
     @Test
+    void choosingStandaloneWithPendingHardwareDoesNotConfirmAndPreservesHardware() throws Exception {
+        fx(() -> {
+            SalesProjectRow project = new SalesProjectRow(
+                    "project", "Project", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(project);
+            projectCombo().getSelectionModel().select(project);
+
+            HardwareRow hinge = new HardwareRow(
+                    "hinge", "Hinge", "PAIR", bd("25"));
+            ReflectionTestUtils.setField(controller, "hardwares", List.of(hinge));
+            hardwareCombo().getItems().setAll(hinge);
+            hardwareCombo().getSelectionModel().select(hinge);
+            hardwareQuantity().setText("2");
+            ReflectionTestUtils.invokeMethod(controller, "addHardware");
+
+            int[] confirmationCalls = {0};
+            ReflectionTestUtils.setField(
+                    controller,
+                    "unsavedWorkpieceConfirmation",
+                    (BooleanSupplier) () -> {
+                        confirmationCalls[0]++;
+                        return false;
+                    });
+
+            ReflectionTestUtils.invokeMethod(controller, "clearProjectLink");
+
+            assertEquals(0, confirmationCalls[0]);
+            assertNull(projectCombo().getValue());
+            @SuppressWarnings("unchecked")
+            List<HardwareUsage> usages = (List<HardwareUsage>)
+                    ReflectionTestUtils.getField(controller, "hardwareUsages");
+            assertEquals(1, usages.size());
+            assertEquals("hinge", usages.get(0).getHardware().getId());
+            assertEquals(2, usages.get(0).getQuantity());
+            return null;
+        });
+
+        verify(drafts, timeout(5000).atLeastOnce()).saveActiveDraft(any());
+    }
+
+    @Test
     void preserveAndDiscardUnsavedPieceWhenChoosingStandalone() throws Exception {
         fx(() -> {
             SalesProjectRow project = new SalesProjectRow(

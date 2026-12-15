@@ -237,7 +237,7 @@ public class PricingController implements Initializable {
 
     @FXML
     private void clearProjectLink() {
-        if (hasUnsavedWorkpieceContent()
+        if (hasUnsavedWorkpieceOrEditingContent()
                 && !unsavedWorkpieceConfirmation.getAsBoolean()) {
             return;
         }
@@ -989,6 +989,22 @@ public class PricingController implements Initializable {
         }
         return hardwareUsagesDirty
                 || !isBlank(nameField.getText())
+                || !isBlank(lengthField.getText())
+                || !isBlank(widthField.getText())
+                || !isBlank(quantityField.getText())
+                || materialComboBox.getValue() != null
+                || edgeBandingComboBox.getValue() != null
+                || topEdgeCheckBox.isSelected()
+                || bottomEdgeCheckBox.isSelected()
+                || leftEdgeCheckBox.isSelected()
+                || rightEdgeCheckBox.isSelected();
+    }
+
+    private boolean hasUnsavedWorkpieceOrEditingContent() {
+        if (editingWorkpieceId != null) {
+            return true;
+        }
+        return !isBlank(nameField.getText())
                 || !isBlank(lengthField.getText())
                 || !isBlank(widthField.getText())
                 || !isBlank(quantityField.getText())
