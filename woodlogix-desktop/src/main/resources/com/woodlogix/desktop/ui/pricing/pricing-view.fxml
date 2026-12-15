@@ -12,6 +12,7 @@
 <?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.layout.VBox?>
 
@@ -24,6 +25,7 @@
                 <Insets bottom="28.0" left="28.0" right="28.0" top="26.0"/>
             </padding>
             <HBox spacing="14.0" alignment="CENTER_LEFT" styleClass="pricing-header">
+                <Region HBox.hgrow="ALWAYS"/>
                 <Label fx:id="statusLabel" text="%status.loading"
                        styleClass="status-label pricing-status" wrapText="true"/>
                 <Button text="%pricing.save-draft" onAction="#saveDraftNow"
