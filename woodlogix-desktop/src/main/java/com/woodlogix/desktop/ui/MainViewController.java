@@ -87,6 +87,17 @@ public class MainViewController implements Initializable {
         navigate("kanban/kanban-view.fxml", "tab.pipeline", pipelineButton);
     }
 
+    private static boolean shouldRefreshAfterNavigation(
+            String viewPath,
+            boolean viewAlreadyExists
+    ) {
+        if (viewAlreadyExists) {
+            return true;
+        }
+        return !CUSTOMER_VIEW_PATH.equals(viewPath)
+                && !ENVIRONMENT_VIEW_PATH.equals(viewPath);
+    }
+
     private void navigate(String viewPath, String titleKey, Button selectedButton) {
         try {
             if (CUSTOMER_VIEW_PATH.equals(currentViewPath)
@@ -99,12 +110,17 @@ public class MainViewController implements Initializable {
                     && environmentController != null) {
                 environmentController.invalidateOperations();
             }
+            boolean viewAlreadyExists = viewCache.containsKey(viewPath);
             Node view = viewCache.computeIfAbsent(viewPath, this::loadView);
             contentHost.getChildren().setAll(view);
-            if (CUSTOMER_VIEW_PATH.equals(viewPath) && customerController != null) {
+            if (viewAlreadyExists
+                    && CUSTOMER_VIEW_PATH.equals(viewPath)
+                    && customerController != null) {
                 customerController.invalidateOperations();
             }
-            viewRefreshers.getOrDefault(viewPath, () -> { }).run();
+            if (shouldRefreshAfterNavigation(viewPath, viewAlreadyExists)) {
+                viewRefreshers.getOrDefault(viewPath, () -> { }).run();
+            }
             currentViewPath = viewPath;
             sectionLabel.setText(messages.getString(titleKey));
             updateNavigationSelection(selectedButton);

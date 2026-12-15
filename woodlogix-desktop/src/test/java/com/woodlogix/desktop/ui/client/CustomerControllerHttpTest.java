@@ -293,9 +293,9 @@ class CustomerControllerHttpTest {
         });
 
         assertEquals("Ada Lovelace", textField(controller, "nameField").getText());
-        assertEquals("", textField(controller, "phoneField").getText());
+        assertNull(textField(controller, "phoneField").getText());
         assertEquals("invalid", textField(controller, "emailField").getText());
-        assertEquals("", textField(controller, "addressField").getText());
+        assertNull(textField(controller, "addressField").getText());
         assertEquals("Ada", textField(controller, "searchField").getText());
         assertEquals(List.of(refreshed), table(controller).getItems());
         assertEquals("Enter a valid email address with @ and a domain (example: name@example.com).",
