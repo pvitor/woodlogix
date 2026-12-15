@@ -24,8 +24,6 @@
                 <Insets bottom="28.0" left="28.0" right="28.0" top="26.0"/>
             </padding>
             <HBox spacing="14.0" alignment="CENTER_LEFT" styleClass="pricing-header">
-                <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                </VBox>
                 <Label fx:id="statusLabel" text="%status.loading"
                        styleClass="status-label pricing-status" wrapText="true"/>
                 <Button text="%pricing.save-draft" onAction="#saveDraftNow"
