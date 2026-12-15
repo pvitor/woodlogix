@@ -176,9 +176,9 @@ public class CustomerController implements Initializable {
     public void refreshCustomers() {
         searchDebounce.stop();
         hideDeletionBlockedAlert();
-        clearForm();
+        clearStatus();
         invalidateOperations();
-        loadCustomers();
+        loadCustomers(false);
     }
 
     public void invalidateCustomerOperations() {

@@ -245,7 +245,9 @@ public class EnvironmentController implements Initializable {
         taskRunner.execute(() -> customerService.findByName(query), messages, customers -> {
             if (generation == customerLoadGeneration
                     && Objects.equals(query, customerComboBox.getEditor().getText())) {
+                selectingCustomer = true;
                 customerComboBox.setItems(FXCollections.observableArrayList(customers));
+                selectingCustomer = false;
                 if (!customers.isEmpty()) {
                     customerComboBox.show();
                 }
@@ -265,6 +267,7 @@ public class EnvironmentController implements Initializable {
         taskRunner.execute(() -> customerService.findByName(query), messages, customers -> {
             if (generation == customerLoadGeneration
                     && Objects.equals(query, customerComboBox.getEditor().getText())) {
+                selectingCustomer = true;
                 customerComboBox.setItems(FXCollections.observableArrayList(customers));
                 if (selectedCustomerId != null) {
                     customers.stream()
@@ -272,6 +275,7 @@ public class EnvironmentController implements Initializable {
                             .findFirst()
                             .ifPresent(customer -> selectCustomer(customer, customer.fullName()));
                 }
+                selectingCustomer = false;
             }
         }, message -> {
             if (generation == customerLoadGeneration) {
@@ -521,6 +525,7 @@ public class EnvironmentController implements Initializable {
 
     public void refreshCustomers() {
         customerSearchDebounce.stop();
+        clearStatus();
         loadCustomers();
         loadEnvironments(false);
     }

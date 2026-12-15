@@ -273,7 +273,7 @@ class CustomerControllerHttpTest {
     }
 
     @Test
-    void refreshCustomersClearsEditingStateAlertAndValidationAndPreservesSearch() throws Exception {
+    void refreshCustomersPreservesEditingFormValidationSearchAndTable() throws Exception {
         CustomerService service = mock(CustomerService.class);
         CustomerRow editing = new CustomerRow(
                 "customer-id", "Ada Lovelace", null, null, null);
@@ -286,24 +286,28 @@ class CustomerControllerHttpTest {
             textField(controller, "searchField").setText("Ada");
             ReflectionTestUtils.invokeMethod(controller, "edit", editing);
             textField(controller, "emailField").setText("invalid");
+            StatusLabelSupport.setSuccess(status(controller), "previous success");
             ReflectionTestUtils.invokeMethod(controller, "showDeletionBlockedAlert");
             controller.refreshCustomers();
             return null;
         });
 
-        assertEquals("", textField(controller, "nameField").getText());
+        assertEquals("Ada Lovelace", textField(controller, "nameField").getText());
         assertEquals("", textField(controller, "phoneField").getText());
-        assertEquals("", textField(controller, "emailField").getText());
+        assertEquals("invalid", textField(controller, "emailField").getText());
         assertEquals("", textField(controller, "addressField").getText());
         assertEquals("Ada", textField(controller, "searchField").getText());
         assertEquals(List.of(refreshed), table(controller).getItems());
-        assertEquals("", ((Label) ReflectionTestUtils.getField(
+        assertEquals("Enter a valid email address with @ and a domain (example: name@example.com).",
+                ((Label) ReflectionTestUtils.getField(
                 controller, "validationLabel")).getText());
         javafx.scene.layout.HBox alert = (javafx.scene.layout.HBox)
                 ReflectionTestUtils.getField(controller, "deletionBlockedAlert");
         assertFalse(alert.isVisible());
         assertFalse(alert.isManaged());
-        assertNull(ReflectionTestUtils.getField(controller, "editingCustomerId"));
+        assertEquals("customer-id",
+                ReflectionTestUtils.getField(controller, "editingCustomerId"));
+        assertEquals("", status(controller).getText());
         verify(service).search("Ada");
     }
 

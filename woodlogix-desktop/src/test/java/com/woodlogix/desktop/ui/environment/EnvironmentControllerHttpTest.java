@@ -6,6 +6,7 @@ import com.woodlogix.core.enums.RoomType;
 import com.woodlogix.desktop.service.CustomerService;
 import com.woodlogix.desktop.service.RemoteEnvironmentService;
 import com.woodlogix.desktop.ui.JavaFxTestSupport;
+import com.woodlogix.desktop.ui.StatusLabelSupport;
 import com.woodlogix.desktop.ui.UiTaskRunner;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -459,11 +460,20 @@ class EnvironmentControllerHttpTest {
         EnvironmentController controller = loadController(customers, environments);
 
         fx(() -> {
+            combo(controller).getSelectionModel().select(CUSTOMER);
+            ReflectionTestUtils.invokeMethod(controller, "showCustomRoomEntry");
+            customRoomField(controller).setText("Garage");
+            StatusLabelSupport.setSuccess(status(controller),
+                    "previous success");
             controller.refreshCustomers();
             return null;
         });
 
         assertEquals(List.of(refreshed), combo(controller).getItems());
+        assertEquals("server-customer", combo(controller).getValue().id());
+        assertEquals("Ada Byron", combo(controller).getValue().fullName());
+        assertEquals("Garage", customRoomField(controller).getText());
+        assertEquals("", status(controller).getText());
         verify(customers, org.mockito.Mockito.times(2)).findByName("");
     }
 
