@@ -56,6 +56,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.ResourceBundle;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 @Component
@@ -86,6 +87,7 @@ public class PricingController implements Initializable {
     private boolean closeSaveInProgress;
     private boolean closeRequested;
     private boolean projectWorkpiecesLoading;
+    private BooleanSupplier unsavedWorkpieceConfirmation = this::confirmDiscardUnsavedWorkpiece;
     private Stage hostWindow;
     private List<MaterialRow> materials = List.of();
     private List<EdgeBandingRow> edgeBandings = List.of();
@@ -156,6 +158,20 @@ public class PricingController implements Initializable {
         configureWorkpieceTable();
         projectComboBox.valueProperty().addListener((observable, oldValue, newValue) -> {
             if (!restoringDraft && !sameProject(oldValue, newValue)) {
+                if (hasUnsavedWorkpieceContent()
+                        && !unsavedWorkpieceConfirmation.getAsBoolean()) {
+                    restoringDraft = true;
+                    try {
+                        if (oldValue == null) {
+                            projectComboBox.getSelectionModel().clearSelection();
+                        } else {
+                            projectComboBox.getSelectionModel().select(oldValue);
+                        }
+                    } finally {
+                        restoringDraft = false;
+                    }
+                    return;
+                }
                 clearForm();
                 hardwareUsages.clear();
                 renderHardwareSummary();
@@ -215,6 +231,10 @@ public class PricingController implements Initializable {
 
     @FXML
     private void clearProjectLink() {
+        if (hasUnsavedWorkpieceContent()
+                && !unsavedWorkpieceConfirmation.getAsBoolean()) {
+            return;
+        }
         clearForm();
         List<PricingWorkpiece> standaloneWorkpieces =
                 workpieceTable.getItems().stream()
@@ -594,6 +614,15 @@ public class PricingController implements Initializable {
         if (closeSaveInProgress) {
             return;
         }
+        if (hasUnsavedWorkpieceContent()
+                && !unsavedWorkpieceConfirmation.getAsBoolean()) {
+            closeSaveInProgress = false;
+            closeRequested = false;
+            return;
+        }
+        if (hasUnsavedWorkpieceContent()) {
+            clearForm();
+        }
         closeSaveInProgress = true;
         closeRequested = true;
         draftSaveTimer.stop();
@@ -892,6 +921,38 @@ public class PricingController implements Initializable {
     private Hardware toCore(HardwareRow hardware) {
         return new Hardware(hardware.id(), hardware.name(), hardware.unit(),
                 hardware.unitPrice().doubleValue());
+    }
+
+    public boolean confirmLeaveIfUnsaved() {
+        if (!hasUnsavedWorkpieceContent()) {
+            return true;
+        }
+        if (!unsavedWorkpieceConfirmation.getAsBoolean()) {
+            return false;
+        }
+        clearForm();
+        return true;
+    }
+
+    private boolean hasUnsavedWorkpieceContent() {
+        if (editingWorkpieceId != null) {
+            return true;
+        }
+        return !isBlank(nameField.getText())
+                || !isBlank(lengthField.getText())
+                || !isBlank(widthField.getText())
+                || !isBlank(quantityField.getText())
+                || materialComboBox.getValue() != null
+                || edgeBandingComboBox.getValue() != null
+                || topEdgeCheckBox.isSelected()
+                || bottomEdgeCheckBox.isSelected()
+                || leftEdgeCheckBox.isSelected()
+                || rightEdgeCheckBox.isSelected();
+    }
+
+    private boolean confirmDiscardUnsavedWorkpiece() {
+        return UiTaskRunner.confirm(
+                text("dialog.confirm-discard-workpiece"), messages);
     }
 
     private void clearForm() {

@@ -18,6 +18,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Button;
 import javafx.scene.layout.HBox;
+import javafx.stage.WindowEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
+import java.util.function.BooleanSupplier;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
@@ -87,6 +89,10 @@ class PricingControllerMaterialTest {
             loader.load();
             ReflectionTestUtils.setField(controller, "materials", List.of(original));
             materialCombo().getItems().setAll(original);
+            ReflectionTestUtils.setField(
+                    controller,
+                    "unsavedWorkpieceConfirmation",
+                    (BooleanSupplier) () -> true);
             return null;
         });
     }
@@ -339,6 +345,130 @@ class PricingControllerMaterialTest {
             PricingController.configureActionButtons(
                     buttons, editButton, deleteButton, persisted);
             assertEquals(List.of(editButton), buttons.getChildren());
+            return null;
+        });
+    }
+
+    @Test
+    void preserveAndDiscardUnsavedPieceWhenChangingProject() throws Exception {
+        fx(() -> {
+            SalesProjectRow first = new SalesProjectRow(
+                    "first", "First", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            SalesProjectRow second = new SalesProjectRow(
+                    "second", "Second", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(first, second);
+            projectCombo().getSelectionModel().select(first);
+            fillForm();
+
+            ReflectionTestUtils.setField(
+                    controller,
+                    "unsavedWorkpieceConfirmation",
+                    (BooleanSupplier) () -> false);
+            projectCombo().getSelectionModel().select(second);
+            assertEquals(first, projectCombo().getValue());
+            assertEquals("Panel", field("nameField").getText());
+
+            ReflectionTestUtils.setField(
+                    controller,
+                    "unsavedWorkpieceConfirmation",
+                    (BooleanSupplier) () -> true);
+            projectCombo().getSelectionModel().select(second);
+            assertEquals(second, projectCombo().getValue());
+            assertEquals("", field("nameField").getText());
+            return null;
+        });
+    }
+
+    @Test
+    void preserveAndDiscardUnsavedPieceWhenChoosingStandalone() throws Exception {
+        fx(() -> {
+            SalesProjectRow project = new SalesProjectRow(
+                    "project", "Project", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(project);
+            projectCombo().getSelectionModel().select(project);
+            fillForm();
+
+            ReflectionTestUtils.setField(
+                    controller,
+                    "unsavedWorkpieceConfirmation",
+                    (BooleanSupplier) () -> false);
+            ReflectionTestUtils.invokeMethod(controller, "clearProjectLink");
+            assertEquals(project, projectCombo().getValue());
+            assertEquals("Panel", field("nameField").getText());
+
+            ReflectionTestUtils.setField(
+                    controller,
+                    "unsavedWorkpieceConfirmation",
+                    (BooleanSupplier) () -> true);
+            ReflectionTestUtils.invokeMethod(controller, "clearProjectLink");
+            assertNull(projectCombo().getValue());
+            assertEquals("", field("nameField").getText());
+            return null;
+        });
+    }
+
+    @Test
+    void preserveUnsavedPieceWhenWindowCloseIsCancelled() throws Exception {
+        fx(() -> {
+            fillForm();
+            ReflectionTestUtils.setField(
+                    controller,
+                    "unsavedWorkpieceConfirmation",
+                    (BooleanSupplier) () -> false);
+            ReflectionTestUtils.setField(controller, "closeSaveInProgress", false);
+            ReflectionTestUtils.invokeMethod(
+                    controller,
+                    "saveBeforeClose",
+                    new WindowEvent(null, WindowEvent.WINDOW_CLOSE_REQUEST));
+            assertEquals("Panel", field("nameField").getText());
+            assertFalse((boolean) ReflectionTestUtils.getField(
+                    controller, "closeSaveInProgress"));
+            return null;
+        });
+    }
+
+    @Test
+    void preserveAndDiscardUnsavedPieceWhenLeavingPricing() throws Exception {
+        fx(() -> {
+            fillForm();
+
+            ReflectionTestUtils.setField(
+                    controller,
+                    "unsavedWorkpieceConfirmation",
+                    (BooleanSupplier) () -> false);
+            assertFalse((boolean) ReflectionTestUtils.invokeMethod(
+                    controller, "confirmLeaveIfUnsaved"));
+            assertEquals("Panel", field("nameField").getText());
+
+            ReflectionTestUtils.setField(
+                    controller,
+                    "unsavedWorkpieceConfirmation",
+                    (BooleanSupplier) () -> true);
+            assertTrue((boolean) ReflectionTestUtils.invokeMethod(
+                    controller, "confirmLeaveIfUnsaved"));
+            assertEquals("", field("nameField").getText());
+            return null;
+        });
+    }
+
+    @Test
+    void emptyFormContinuesWithoutConfirmationAndAddedTableRowsRemain() throws Exception {
+        fx(() -> {
+            PricingWorkpiece existing = new PricingWorkpiece(
+                    null, "Existing", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false);
+            table().getItems().setAll(existing);
+            ReflectionTestUtils.setField(
+                    controller,
+                    "unsavedWorkpieceConfirmation",
+                    (BooleanSupplier) () -> false);
+
+            assertTrue((boolean) ReflectionTestUtils.invokeMethod(
+                    controller, "confirmLeaveIfUnsaved"));
+            assertEquals(List.of(existing), table().getItems());
             return null;
         });
     }

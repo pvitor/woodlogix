@@ -29,12 +29,14 @@ public class MainViewController implements Initializable {
     private static final Logger LOGGER = LoggerFactory.getLogger(MainViewController.class);
     private static final String CUSTOMER_VIEW_PATH = "client/customer-view.fxml";
     private static final String ENVIRONMENT_VIEW_PATH = "environment/environment-view.fxml";
+    private static final String PRICING_VIEW_PATH = "pricing/pricing-view.fxml";
 
     private final ConfigurableApplicationContext applicationContext;
     private final Map<String, Node> viewCache = new HashMap<>();
     private final Map<String, Runnable> viewRefreshers = new HashMap<>();
     private CustomerController customerController;
     private EnvironmentController environmentController;
+    private PricingController pricingController;
     private String currentViewPath;
     private ResourceBundle messages;
 
@@ -100,6 +102,12 @@ public class MainViewController implements Initializable {
 
     private void navigate(String viewPath, String titleKey, Button selectedButton) {
         try {
+            if (PRICING_VIEW_PATH.equals(currentViewPath)
+                    && !PRICING_VIEW_PATH.equals(viewPath)
+                    && pricingController != null
+                    && !pricingController.confirmLeaveIfUnsaved()) {
+                return;
+            }
             if (CUSTOMER_VIEW_PATH.equals(currentViewPath)
                     && !CUSTOMER_VIEW_PATH.equals(viewPath)
                     && customerController != null) {
@@ -155,6 +163,7 @@ public class MainViewController implements Initializable {
                 viewRefreshers.put(viewPath, environmentController::refreshCustomers);
             }
             if (loader.getController() instanceof PricingController pricingController) {
+                this.pricingController = pricingController;
                 viewRefreshers.put(viewPath, pricingController::refreshCatalogs);
             }
             return view;
