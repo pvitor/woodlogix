@@ -239,7 +239,7 @@ As decisões de produto e a direção arquitetural aprovada são:
 
 ### Situação atual — UX/UI
 
-As melhorias pontuais já implementadas e revisadas incluem:
+As melhorias pontuais implementadas tecnicamente incluem:
 
 - tema visual global claro;
 - padronização de estados vazios, feedbacks, diálogos e validações;
@@ -250,7 +250,13 @@ As melhorias pontuais já implementadas e revisadas incluem:
 - proteção contra callbacks desatualizados e manutenção de mensagens funcionais separadas do estado do rascunho;
 - proteção do fechamento da janela durante falhas e nova tentativa de salvamento.
 
-Essas melhorias encerram a etapa pontual atual de UX/UI. A continuidade da avaliação da experiência será feita por uma auditoria geral antes de iniciar novas melhorias isoladas.
+Partes dessas melhorias já foram examinadas por testes automatizados e por validação técnica, mas a validação visual e funcional pelo usuário ainda precisa ser registrada explicitamente.
+
+O indicador de salvamento do rascunho e seus estados associados não são considerados validados visualmente até que o usuário confirme essa validação.
+
+As demais melhorias pontuais também permanecem sujeitas à auditoria geral antes de serem consideradas plenamente validadas na experiência real.
+
+Essas melhorias encerram a etapa pontual atual de implementação e revisão técnica de UX/UI. A continuidade da avaliação da experiência será feita por uma auditoria geral antes de iniciar novas melhorias isoladas.
 
 ## 8. Próximas etapas propostas
 
@@ -362,7 +368,7 @@ Manter um backlog organizado em categorias únicas e priorizáveis:
 | Prioridade | Objetivo | Motivo | Critério de aceitação |
 |---|---|---|---|
 | **P1** | Definir e testar precisão e arredondamento dos valores calculados. | O motor calcula com `double` enquanto valores persistidos são `BigDecimal`; os testes atuais não cobrem escalas e limites financeiros de forma ampla. | Registrar a política de precisão com exemplos aprovados pelo produto; adicionar testes para conversão, acumulação, margem e apresentação sem alterar silenciosamente valores já persistidos. |
-| **P1 — etapa pontual concluída** | Consolidar e ampliar a cobertura dos principais fluxos de orçamento e rascunho na UI. | Os testes pontuais já verificam proteção de edição, ferragens, estados de salvamento, callbacks obsoletos e fechamento com falha; permanecem a auditoria geral e a validação mais ampla dos fluxos assíncronos. | A auditoria geral usará esta cobertura como base e identificará os próximos cenários relevantes, sem anunciar que toda a navegação JavaFX já está validada. |
+| **P1 — implementação pontual concluída** | Consolidar e ampliar a cobertura dos principais fluxos de orçamento e rascunho na UI. | Os testes pontuais já verificam proteção de edição, ferragens, estados de salvamento, callbacks obsoletos e fechamento com falha. Essa cobertura não representa validação integral de todos os fluxos JavaFX, nem confirmação visual pelo usuário. | A auditoria geral e a validação visual/fucional ampliarão esta cobertura antes de considerá-la integralmente concluída. |
 | **P1** | Tornar explícita a relação entre orçamento calculado e proposta comercial. | Hoje o rascunho e o valor comercial do projeto são dados distintos; o PDF não exporta o resultado calculado. | Definir com o produto o fluxo esperado; testes confirmam que o documento usa os valores e o estado persistidos esperados, ou documentar explicitamente que são independentes. |
 | **P2** | Especificar requisitos para uma eventual otimização de corte antes de implementá-la. | A contagem atual é por área e não modela encaixe; não há regra de produção suficiente no código para inferir um algoritmo correto. | Aprovar premissas operacionais da oficina e casos de referência mensuráveis antes de implementar; sem premissas confirmadas, manter a funcionalidade identificada como estimativa por área. |
 | **P2** | Decidir o destino do domínio legado de móveis e partes. | Persistência existe e é testada, mas não há serviço/tela de cadastro correspondente encontrado. | Registrar decisão de produto: manter explicitamente como legado/futuro ou definir escopo e critérios de aceitação para um fluxo completo, sem tratar a entidade como funcionalidade disponível. |
