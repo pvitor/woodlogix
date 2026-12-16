@@ -177,8 +177,8 @@ class PricingControllerMaterialTest {
         loadControllerWithRunner(controlled);
         fx(() -> {
             Stage stage = new Stage();
+            stage.show();
             ReflectionTestUtils.setField(controller, "hostWindow", stage);
-            ReflectionTestUtils.setField(controller, "closeSaveInProgress", false);
             ReflectionTestUtils.invokeMethod(
                     controller,
                     "saveBeforeClose",
@@ -186,13 +186,13 @@ class PricingControllerMaterialTest {
             PendingOperation<?> closeSave = controlled.lastOperation();
             closeSave.fail("server unavailable");
 
+            assertTrue(stage.isShowing());
             assertFalse((boolean) ReflectionTestUtils.getField(
                     controller, "closeSaveInProgress"));
             assertEquals("Draft was not saved", draftStatus().getText());
             assertFalse((boolean) ReflectionTestUtils.getField(
                     controller, "closeRequested"));
 
-            ReflectionTestUtils.setField(controller, "closeSaveInProgress", false);
             ReflectionTestUtils.invokeMethod(
                     controller,
                     "saveBeforeClose",
