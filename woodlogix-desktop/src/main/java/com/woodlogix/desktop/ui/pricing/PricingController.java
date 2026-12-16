@@ -88,10 +88,13 @@ public class PricingController implements Initializable {
     private boolean closeSaveInProgress;
     private boolean closeRequested;
     private boolean projectWorkpiecesLoading;
+    private long projectWorkpiecesLoadGeneration;
     private boolean hardwareUsagesDirty;
     private long hardwareSaveGeneration;
     private long draftSaveGeneration;
     private BooleanSupplier unsavedWorkpieceConfirmation = this::confirmDiscardUnsavedWorkpiece;
+    private BooleanSupplier standaloneWorkpieceConfirmation =
+            this::confirmDiscardStandaloneWorkpieces;
     private Stage hostWindow;
     private List<MaterialRow> materials = List.of();
     private List<EdgeBandingRow> edgeBandings = List.of();
@@ -163,19 +166,26 @@ public class PricingController implements Initializable {
         configureWorkpieceTable();
         projectComboBox.valueProperty().addListener((observable, oldValue, newValue) -> {
             if (!restoringDraft && !sameProject(oldValue, newValue)) {
-                if (hasUnsavedWorkpieceContent()
-                        && !unsavedWorkpieceConfirmation.getAsBoolean()) {
-                    restoringDraft = true;
-                    try {
-                        if (oldValue == null) {
-                            projectComboBox.getSelectionModel().clearSelection();
-                        } else {
-                            projectComboBox.getSelectionModel().select(oldValue);
+                boolean hasDiscardableStandalonePieces = hasStandaloneWorkpieces();
+                boolean hasDiscardableContext = hasUnsavedWorkpieceContent()
+                        || hasDiscardableStandalonePieces;
+                if (hasDiscardableContext) {
+                    boolean confirmed = hasDiscardableStandalonePieces
+                            ? standaloneWorkpieceConfirmation.getAsBoolean()
+                            : unsavedWorkpieceConfirmation.getAsBoolean();
+                    if (!confirmed) {
+                        restoringDraft = true;
+                        try {
+                            if (oldValue == null) {
+                                projectComboBox.getSelectionModel().clearSelection();
+                            } else {
+                                projectComboBox.getSelectionModel().select(oldValue);
+                            }
+                        } finally {
+                            restoringDraft = false;
                         }
-                    } finally {
-                        restoringDraft = false;
+                        return;
                     }
-                    return;
                 }
                 if (hardwareUsagesDirty) {
                     restoreHardwareUsagesBaseline();
@@ -184,6 +194,7 @@ public class PricingController implements Initializable {
                 hardwareUsages.clear();
                 renderHardwareSummary();
                 if (newValue == null) {
+                    projectWorkpiecesLoadGeneration++;
                     projectWorkpiecesLoading = false;
                     workpieceTable.setItems(FXCollections.observableArrayList(
                             workpieceTable.getItems().stream()
@@ -243,6 +254,7 @@ public class PricingController implements Initializable {
                 && !unsavedWorkpieceConfirmation.getAsBoolean()) {
             return;
         }
+        projectWorkpiecesLoadGeneration++;
         clearForm();
         List<PricingWorkpiece> standaloneWorkpieces =
                 workpieceTable.getItems().stream()
@@ -730,16 +742,19 @@ public class PricingController implements Initializable {
 
     private void loadWorkpieces(SalesProjectRow project) {
         if (project == null) {
+            projectWorkpiecesLoadGeneration++;
             projectWorkpiecesLoading = false;
             workpieceTable.getItems().clear();
             saveDraft();
             return;
         }
         projectWorkpiecesLoading = true;
+        long loadGeneration = ++projectWorkpiecesLoadGeneration;
         taskRunner.execute(() -> workpieceService.findByProject(project.id()).stream()
                         .map(PricingWorkpiece::fromProject).toList(), messages,
                 workpieces -> {
-                    if (projectComboBox.getValue() != null
+                    if (loadGeneration == projectWorkpiecesLoadGeneration
+                            && projectComboBox.getValue() != null
                             && project.id().equals(projectComboBox.getValue().id())) {
                         projectWorkpiecesLoading = false;
                         workpieceTable.setItems(FXCollections.observableArrayList(workpieces));
@@ -751,9 +766,10 @@ public class PricingController implements Initializable {
                         }
                     }
                 }, message -> {
-                    StatusLabelSupport.setError(statusLabel, message);
-                    if (projectComboBox.getValue() != null
+                    if (loadGeneration == projectWorkpiecesLoadGeneration
+                            && projectComboBox.getValue() != null
                             && project.id().equals(projectComboBox.getValue().id())) {
+                        StatusLabelSupport.setError(statusLabel, message);
                         projectWorkpiecesLoading = false;
                         if (closeRequested) {
                             finishCloseSave();
@@ -1054,6 +1070,16 @@ public class PricingController implements Initializable {
     private boolean confirmDiscardUnsavedWorkpiece() {
         return UiTaskRunner.confirm(
                 text("dialog.confirm-discard-workpiece"), messages);
+    }
+
+    private boolean confirmDiscardStandaloneWorkpieces() {
+        return UiTaskRunner.confirm(
+                text("dialog.confirm-discard-standalone-workpieces"), messages);
+    }
+
+    private boolean hasStandaloneWorkpieces() {
+        return workpieceTable.getItems().stream()
+                .anyMatch(workpiece -> workpiece.getProjectWorkpieceId() == null);
     }
 
     private void clearForm() {

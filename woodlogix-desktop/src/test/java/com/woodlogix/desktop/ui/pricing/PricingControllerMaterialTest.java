@@ -36,6 +36,7 @@ import java.util.ResourceBundle;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.function.BooleanSupplier;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -99,6 +100,10 @@ class PricingControllerMaterialTest {
             ReflectionTestUtils.setField(
                     controller,
                     "unsavedWorkpieceConfirmation",
+                    (BooleanSupplier) () -> true);
+            ReflectionTestUtils.setField(
+                    controller,
+                    "standaloneWorkpieceConfirmation",
                     (BooleanSupplier) () -> true);
             return null;
         });
@@ -596,6 +601,210 @@ class PricingControllerMaterialTest {
             projectCombo().getSelectionModel().select(second);
             assertEquals(second, projectCombo().getValue());
             assertEquals("", field("nameField").getText());
+            return null;
+        });
+    }
+
+    @Test
+    void changingProjectCancelsWhenStandalonePieceWouldBeDiscarded() throws Exception {
+        fx(() -> {
+            SalesProjectRow first = new SalesProjectRow(
+                    "first", "First", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            SalesProjectRow second = new SalesProjectRow(
+                    "second", "Second", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(first, second);
+            projectCombo().getSelectionModel().select(first);
+            PricingWorkpiece standalone = new PricingWorkpiece(
+                    null, "Standalone", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false);
+            table().getItems().setAll(standalone);
+
+            int[] confirmations = {0};
+            ReflectionTestUtils.setField(
+                    controller,
+                    "standaloneWorkpieceConfirmation",
+                    (BooleanSupplier) () -> {
+                        confirmations[0]++;
+                        return false;
+                    });
+
+            projectCombo().getSelectionModel().select(second);
+
+            assertEquals(first, projectCombo().getValue());
+            assertEquals(List.of(standalone), table().getItems());
+            assertEquals(1, confirmations[0]);
+            return null;
+        });
+    }
+
+    @Test
+    void changingProjectConfirmsAndLoadsNewProjectBeforeSavingDraft() throws Exception {
+        SalesProjectRow first = new SalesProjectRow(
+                "first", "First", "Customer", null, null,
+                "", bd("0"), SalesStage.CONTACT);
+        SalesProjectRow second = new SalesProjectRow(
+                "second", "Second", "Customer", null, null,
+                "", bd("0"), SalesStage.CONTACT);
+        ProjectWorkpieceRow secondPiece = new ProjectWorkpieceRow(
+                "second-piece", "second", "Second panel", bd("300"), bd("400"), 2,
+                original, null, false, false, false, false);
+        when(pieces.findByProject("second")).thenReturn(List.of(secondPiece));
+
+        fx(() -> {
+            projectCombo().getItems().setAll(first, second);
+            projectCombo().getSelectionModel().select(first);
+            table().getItems().setAll(new PricingWorkpiece(
+                    null, "Standalone", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false));
+            int[] confirmations = {0};
+            ReflectionTestUtils.setField(
+                    controller,
+                    "standaloneWorkpieceConfirmation",
+                    (BooleanSupplier) () -> {
+                        confirmations[0]++;
+                        return true;
+                    });
+            projectCombo().getSelectionModel().select(second);
+            assertEquals(1, confirmations[0]);
+            return null;
+        });
+
+        verify(pieces, timeout(5000)).findByProject("second");
+        verify(drafts, timeout(5000)).saveActiveDraft(argThat(data ->
+                "second".equals(data.projectId())
+                        && data.workpieces().size() == 1
+                        && "second-piece".equals(
+                                data.workpieces().get(0).projectWorkpieceId())));
+
+        fx(() -> {
+            assertEquals(second, projectCombo().getValue());
+            assertEquals("second-piece", table().getItems().get(0)
+                    .getProjectWorkpieceId());
+            assertEquals("Second panel", table().getItems().get(0).getName());
+            return null;
+        });
+    }
+
+    @Test
+    void changingProjectWithoutStandalonePiecesDoesNotConfirm() throws Exception {
+        SalesProjectRow first = new SalesProjectRow(
+                "first", "First", "Customer", null, null,
+                "", bd("0"), SalesStage.CONTACT);
+        SalesProjectRow second = new SalesProjectRow(
+                "second", "Second", "Customer", null, null,
+                "", bd("0"), SalesStage.CONTACT);
+        when(pieces.findByProject("second")).thenReturn(List.of());
+
+        fx(() -> {
+            projectCombo().getItems().setAll(first, second);
+            projectCombo().getSelectionModel().select(first);
+            table().getItems().setAll(new PricingWorkpiece(
+                    "persisted-piece", "Persisted", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false));
+            int[] confirmations = {0};
+            ReflectionTestUtils.setField(
+                    controller,
+                    "standaloneWorkpieceConfirmation",
+                    (BooleanSupplier) () -> {
+                        confirmations[0]++;
+                        return false;
+                    });
+            ReflectionTestUtils.setField(
+                    controller,
+                    "unsavedWorkpieceConfirmation",
+                    (BooleanSupplier) () -> {
+                        confirmations[0]++;
+                        return false;
+                    });
+
+            projectCombo().getSelectionModel().select(second);
+            assertEquals(0, confirmations[0]);
+            return null;
+        });
+
+        verify(pieces, timeout(5000)).findByProject("second");
+    }
+
+    @Test
+    void standaloneModePreservesCopiesWithoutDeletingPersistedPieces() throws Exception {
+        SalesProjectRow project = new SalesProjectRow(
+                "project", "Project", "Customer", null, null,
+                "", bd("0"), SalesStage.CONTACT);
+
+        fx(() -> {
+            projectCombo().getItems().setAll(project);
+            projectCombo().getSelectionModel().select(project);
+            PricingWorkpiece persisted = new PricingWorkpiece(
+                    "persisted-piece", "Persisted", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false);
+            PricingWorkpiece standalone = new PricingWorkpiece(
+                    null, "Standalone", bd("300"), bd("400"), 2,
+                    original, null, false, false, false, false);
+            table().getItems().setAll(persisted, standalone);
+
+            ReflectionTestUtils.invokeMethod(controller, "clearProjectLink");
+
+            assertNull(projectCombo().getValue());
+            assertEquals(2, table().getItems().size());
+            assertTrue(table().getItems().stream()
+                    .allMatch(piece -> piece.getProjectWorkpieceId() == null));
+            assertEquals("Persisted", table().getItems().get(0).getName());
+            assertEquals("Standalone", table().getItems().get(1).getName());
+            return null;
+        });
+
+        verify(pieces, never()).update(any(), any());
+        verify(drafts, timeout(5000)).saveActiveDraft(argThat(data ->
+                data.projectId() == null
+                        && data.workpieces().size() == 2
+                        && data.workpieces().stream().allMatch(
+                                piece -> piece.projectWorkpieceId() == null)));
+    }
+
+    @Test
+    void obsoleteProjectLoadCannotReplaceNewestProjectData() throws Exception {
+        CountDownLatch firstLoadStarted = new CountDownLatch(1);
+        CountDownLatch releaseFirstLoad = new CountDownLatch(1);
+        SalesProjectRow first = new SalesProjectRow(
+                "first", "First", "Customer", null, null,
+                "", bd("0"), SalesStage.CONTACT);
+        SalesProjectRow second = new SalesProjectRow(
+                "second", "Second", "Customer", null, null,
+                "", bd("0"), SalesStage.CONTACT);
+        ProjectWorkpieceRow secondPiece = new ProjectWorkpieceRow(
+                "second-piece", "second", "Newest", bd("300"), bd("400"), 1,
+                original, null, false, false, false, false);
+
+        when(pieces.findByProject("first")).thenAnswer(invocation -> {
+            firstLoadStarted.countDown();
+            releaseFirstLoad.await(5, TimeUnit.SECONDS);
+            return List.of(new ProjectWorkpieceRow(
+                    "old-piece", "first", "Old", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false));
+        });
+        when(pieces.findByProject("second")).thenReturn(List.of(secondPiece));
+
+        fx(() -> {
+            projectCombo().getItems().setAll(first, second);
+            projectCombo().getSelectionModel().select(first);
+            return null;
+        });
+        assertTrue(firstLoadStarted.await(5, TimeUnit.SECONDS));
+
+        fx(() -> {
+            projectCombo().getSelectionModel().select(second);
+            return null;
+        });
+        releaseFirstLoad.countDown();
+
+        verify(pieces, timeout(5000)).findByProject("second");
+        fx(() -> {
+            assertEquals(second, projectCombo().getValue());
+            assertEquals("second-piece", table().getItems().get(0)
+                    .getProjectWorkpieceId());
+            assertEquals("Newest", table().getItems().get(0).getName());
             return null;
         });
     }
