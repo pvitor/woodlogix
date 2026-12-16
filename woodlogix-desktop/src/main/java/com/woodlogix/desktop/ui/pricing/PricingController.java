@@ -22,6 +22,7 @@ import com.woodlogix.desktop.ui.UiTaskRunner;
 import com.woodlogix.desktop.ui.StatusLabelSupport;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.animation.PauseTransition;
+import javafx.animation.Animation;
 import javafx.collections.FXCollections;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -98,6 +99,8 @@ public class PricingController implements Initializable {
     private boolean hardwareUsagesDirty;
     private long hardwareSaveGeneration;
     private long draftSaveGeneration;
+    private boolean draftSaveInProgress;
+    private DraftSaveStatus draftSaveStatus = DraftSaveStatus.SAVED;
     private BooleanSupplier unsavedWorkpieceConfirmation = this::confirmDiscardUnsavedWorkpiece;
     private BooleanSupplier standaloneWorkpieceConfirmation =
             this::confirmDiscardStandaloneWorkpieces;
@@ -148,6 +151,13 @@ public class PricingController implements Initializable {
     @FXML private Label profitLabel;
     @FXML private Label statusLabel;
     @FXML private Label draftStatusLabel;
+
+    private enum DraftSaveStatus {
+        PENDING,
+        SAVING,
+        SAVED,
+        FAILED
+    }
 
     public PricingController(
             RemoteSalesPipelineService salesPipelineService,
@@ -556,21 +566,25 @@ public class PricingController implements Initializable {
 
     private void setDraftStatusPending() {
         draftSaveGeneration++;
+        draftSaveStatus = DraftSaveStatus.PENDING;
         StatusLabelSupport.setNeutral(draftStatusLabel,
                 text("status.draft-pending"));
     }
 
     private void setDraftStatusSaving() {
+        draftSaveStatus = DraftSaveStatus.SAVING;
         StatusLabelSupport.setNeutral(draftStatusLabel,
                 text("status.draft-saving"));
     }
 
     private void setDraftStatusSaved() {
+        draftSaveStatus = DraftSaveStatus.SAVED;
         StatusLabelSupport.setSuccess(draftStatusLabel,
                 text("status.draft-saved"));
     }
 
     private void setDraftStatusFailed() {
+        draftSaveStatus = DraftSaveStatus.FAILED;
         StatusLabelSupport.setError(draftStatusLabel,
                 text("status.draft-not-saved"));
     }
@@ -589,9 +603,11 @@ public class PricingController implements Initializable {
         if (restoringDraft) {
             return;
         }
+        draftSaveTimer.stop();
         EstimateDraftData data = buildDraftData();
         if (data == null) {
             draftSaveGeneration++;
+            draftSaveInProgress = false;
             setDraftStatusFailed();
             if (reportInvalidData) {
                 StatusLabelSupport.setError(statusLabel, text("error.pricing-input"));
@@ -604,6 +620,7 @@ public class PricingController implements Initializable {
         draftSaveGeneration++;
         long saveGeneration = draftSaveGeneration;
         long hardwareGeneration = hardwareSaveGeneration;
+        draftSaveInProgress = true;
         setDraftStatusSaving();
         taskRunner.execute(() -> {
             estimateDraftService.saveActiveDraft(data);
@@ -611,6 +628,7 @@ public class PricingController implements Initializable {
         }, messages, ignored -> {
             markHardwareDraftSaved(hardwareGeneration);
             if (saveGeneration == draftSaveGeneration) {
+                draftSaveInProgress = false;
                 setDraftStatusSaved();
             }
             if (onSuccess != null) {
@@ -618,6 +636,7 @@ public class PricingController implements Initializable {
             }
         }, message -> {
             if (saveGeneration == draftSaveGeneration) {
+                draftSaveInProgress = false;
                 setDraftStatusFailed();
                 StatusLabelSupport.setError(statusLabel, message);
             }
@@ -787,6 +806,7 @@ public class PricingController implements Initializable {
                     }
                     projectWorkpiecesLoading = false;
                     restoreProjectSwitchSnapshot(snapshot);
+                    resumeDraftSaveAfterProjectSwitch(snapshot);
                     projectComboBox.setDisable(false);
                     projectSwitchTarget = null;
                     pendingProjectSwitchSnapshot = null;
@@ -816,6 +836,8 @@ public class PricingController implements Initializable {
                 hardwareBaselineSnapshot,
                 hardwareUsagesDirty,
                 hardwareSaveGeneration,
+                draftSaveStatus,
+                draftSaveTimer.getStatus() == Animation.Status.RUNNING,
                 nameField.getText(),
                 lengthField.getText(),
                 widthField.getText(),
@@ -884,10 +906,43 @@ public class PricingController implements Initializable {
             renderHardwareSummary();
             updateEditingIndicator();
             updateSummary();
-            draftStatusLabel.setText(snapshot.draftStatusText());
+            setRestoredDraftStatus(snapshot.draftSaveStatus());
         } finally {
             restoringDraft = false;
         }
+    }
+
+    private void setRestoredDraftStatus(DraftSaveStatus status) {
+        switch (status) {
+            case PENDING -> {
+                draftSaveStatus = DraftSaveStatus.PENDING;
+                StatusLabelSupport.setNeutral(draftStatusLabel,
+                        text("status.draft-pending"));
+            }
+            case SAVING -> {
+                draftSaveStatus = DraftSaveStatus.SAVING;
+                StatusLabelSupport.setNeutral(draftStatusLabel,
+                        text("status.draft-saving"));
+            }
+            case SAVED -> {
+                draftSaveStatus = DraftSaveStatus.SAVED;
+                StatusLabelSupport.setSuccess(draftStatusLabel,
+                        text("status.draft-saved"));
+            }
+            case FAILED -> {
+                draftSaveStatus = DraftSaveStatus.FAILED;
+                StatusLabelSupport.setError(draftStatusLabel,
+                        text("status.draft-not-saved"));
+            }
+        }
+    }
+
+    private void resumeDraftSaveAfterProjectSwitch(ProjectSwitchSnapshot snapshot) {
+        if (!snapshot.draftSaveTimerPending() || draftSaveInProgress) {
+            return;
+        }
+        setDraftStatusPending();
+        draftSaveTimer.playFromStart();
     }
 
     private <T> void selectComboValue(ComboBox<T> comboBox, T value) {
@@ -1050,6 +1105,8 @@ public class PricingController implements Initializable {
             List<HardwareUsage> hardwareBaseline,
             boolean hardwareUsagesDirty,
             long hardwareSaveGeneration,
+            DraftSaveStatus draftSaveStatus,
+            boolean draftSaveTimerPending,
             String name,
             String length,
             String width,

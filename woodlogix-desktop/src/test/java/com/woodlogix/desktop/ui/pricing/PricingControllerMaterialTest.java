@@ -12,6 +12,8 @@ import com.woodlogix.desktop.ui.JavaFxTestSupport;
 import com.woodlogix.desktop.ui.StatusLabelSupport;
 import com.woodlogix.desktop.ui.UiTaskRunner;
 import javafx.application.Platform;
+import javafx.animation.Animation;
+import javafx.animation.PauseTransition;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -121,18 +123,23 @@ class PricingControllerMaterialTest {
         fx(() -> {
             field("wasteField").setText("20");
             assertEquals("Changes pending", draftStatus().getText());
+            assertFalse(draftStatus().getStyleClass().contains("status-success"));
+            assertFalse(draftStatus().getStyleClass().contains("status-error"));
 
             ReflectionTestUtils.invokeMethod(controller, "saveDraft");
             assertEquals("Saving draft...", draftStatus().getText());
+            assertFalse(draftStatus().getStyleClass().contains("status-error"));
             PendingOperation<?> success = controlled.lastOperation();
             success.succeed();
             assertEquals("Estimate draft saved automatically.",
                     draftStatus().getText());
+            assertTrue(draftStatus().getStyleClass().contains("status-success"));
 
             ReflectionTestUtils.invokeMethod(controller, "saveDraft");
             assertEquals("Saving draft...", draftStatus().getText());
             controlled.lastOperation().fail("server unavailable");
             assertEquals("Draft was not saved", draftStatus().getText());
+            assertTrue(draftStatus().getStyleClass().contains("status-error"));
 
             field("hoursField").setText("3");
             assertEquals("Changes pending", draftStatus().getText());
@@ -177,6 +184,87 @@ class PricingControllerMaterialTest {
             oldSave.fail("old failure");
             assertEquals("new failure", statusLabel().getText());
             assertEquals("Draft was not saved", draftStatus().getText());
+            return null;
+        });
+    }
+
+    @Test
+    void manualSaveStopsPendingDebounceBeforeStartingOneOperation() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            field("wasteField").setText("20");
+            PauseTransition timer = (PauseTransition) ReflectionTestUtils
+                    .getField(controller, "draftSaveTimer");
+            assertEquals(Animation.Status.RUNNING, timer.getStatus());
+
+            ReflectionTestUtils.invokeMethod(controller, "saveDraft");
+            assertEquals(Animation.Status.STOPPED, timer.getStatus());
+            assertEquals("Saving draft...", draftStatus().getText());
+            assertEquals(1, controlled.operationCount());
+            return null;
+        });
+    }
+
+    @Test
+    void pendingDraftSaveRestartsAfterProjectLoadFailure() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            SalesProjectRow first = new SalesProjectRow(
+                    "first", "First", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            SalesProjectRow second = new SalesProjectRow(
+                    "second", "Second", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(first, second);
+            ReflectionTestUtils.setField(controller, "restoringDraft", true);
+            projectCombo().getSelectionModel().select(first);
+            ReflectionTestUtils.setField(controller, "restoringDraft", false);
+            field("wasteField").setText("20");
+            assertEquals("Changes pending", draftStatus().getText());
+
+            PauseTransition timer = (PauseTransition) ReflectionTestUtils
+                    .getField(controller, "draftSaveTimer");
+            assertEquals(Animation.Status.RUNNING, timer.getStatus());
+
+            projectCombo().getSelectionModel().select(second);
+            return null;
+        });
+
+        fx(() -> {
+            PauseTransition timer = (PauseTransition) ReflectionTestUtils
+                    .getField(controller, "draftSaveTimer");
+            assertEquals(Animation.Status.STOPPED, timer.getStatus());
+            return null;
+        });
+        PendingOperation<?> loadOperation = controlled.lastOperation();
+        loadOperation.fail("server unavailable");
+
+        fx(() -> {
+            assertEquals("Changes pending", draftStatus().getText());
+            PauseTransition timer = (PauseTransition) ReflectionTestUtils
+                    .getField(controller, "draftSaveTimer");
+            assertEquals(Animation.Status.RUNNING, timer.getStatus());
+            assertFalse(draftStatus().getStyleClass().contains("status-error"));
+            assertEquals(1, controlled.operationCount());
+            return null;
+        });
+    }
+
+    @Test
+    void refreshCatalogsKeepsSavingStateUntilDraftSaveSucceeds() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            ReflectionTestUtils.setField(controller, "draftLoaded", true);
+            ReflectionTestUtils.invokeMethod(controller, "refreshCatalogs");
+            assertEquals("Saving draft...", draftStatus().getText());
+            assertFalse(draftStatus().getStyleClass().contains("status-success"));
+            controlled.operationAt(0).succeed();
+            assertEquals("Estimate draft saved automatically.",
+                    draftStatus().getText());
+            assertTrue(draftStatus().getStyleClass().contains("status-success"));
             return null;
         });
     }
