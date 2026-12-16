@@ -21,6 +21,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.stage.WindowEvent;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -175,9 +176,13 @@ class PricingControllerMaterialTest {
         ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
         loadControllerWithRunner(controlled);
         fx(() -> {
+            Stage stage = new Stage();
+            ReflectionTestUtils.setField(controller, "hostWindow", stage);
             ReflectionTestUtils.setField(controller, "closeSaveInProgress", false);
-            ReflectionTestUtils.invokeMethod(controller, "saveDraft",
-                    null, null, true);
+            ReflectionTestUtils.invokeMethod(
+                    controller,
+                    "saveBeforeClose",
+                    new WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST));
             PendingOperation<?> closeSave = controlled.lastOperation();
             closeSave.fail("server unavailable");
 
@@ -186,6 +191,18 @@ class PricingControllerMaterialTest {
             assertEquals("Draft was not saved", draftStatus().getText());
             assertFalse((boolean) ReflectionTestUtils.getField(
                     controller, "closeRequested"));
+
+            ReflectionTestUtils.setField(controller, "closeSaveInProgress", false);
+            ReflectionTestUtils.invokeMethod(
+                    controller,
+                    "saveBeforeClose",
+                    new WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST));
+            PendingOperation<?> retrySave = controlled.lastOperation();
+            retrySave.succeed();
+
+            assertFalse((boolean) ReflectionTestUtils.getField(
+                    controller, "closeRequested"));
+            assertFalse(stage.isShowing());
             return null;
         });
     }
