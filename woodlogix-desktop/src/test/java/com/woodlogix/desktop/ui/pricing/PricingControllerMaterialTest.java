@@ -9,6 +9,7 @@ import com.woodlogix.core.enums.SalesStage;
 import com.woodlogix.core.model.HardwareUsage;
 import com.woodlogix.desktop.service.*;
 import com.woodlogix.desktop.ui.JavaFxTestSupport;
+import com.woodlogix.desktop.ui.StatusLabelSupport;
 import com.woodlogix.desktop.ui.UiTaskRunner;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -17,6 +18,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.stage.WindowEvent;
 import org.junit.jupiter.api.AfterEach;
@@ -30,9 +32,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.concurrent.Callable;
 import java.util.function.BooleanSupplier;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -93,6 +99,68 @@ class PricingControllerMaterialTest {
                     controller,
                     "unsavedWorkpieceConfirmation",
                     (BooleanSupplier) () -> true);
+            return null;
+        });
+    }
+
+    @Test
+    void draftStatusMovesThroughPendingSavingSuccessAndFailure() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            field("wasteField").setText("20");
+            assertEquals("Changes pending", draftStatus().getText());
+
+            ReflectionTestUtils.invokeMethod(controller, "saveDraft");
+            assertEquals("Saving draft...", draftStatus().getText());
+            PendingOperation<?> success = controlled.lastOperation();
+            success.succeed();
+            assertEquals("Estimate draft saved automatically.",
+                    draftStatus().getText());
+
+            ReflectionTestUtils.invokeMethod(controller, "saveDraft");
+            assertEquals("Saving draft...", draftStatus().getText());
+            controlled.lastOperation().fail("server unavailable");
+            assertEquals("Draft was not saved", draftStatus().getText());
+
+            field("hoursField").setText("3");
+            assertEquals("Changes pending", draftStatus().getText());
+            return null;
+        });
+    }
+
+    @Test
+    void oldDraftCallbackDoesNotReplaceNewerDraftState() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            field("wasteField").setText("20");
+            ReflectionTestUtils.invokeMethod(controller, "saveDraft");
+            PendingOperation<?> oldSave = controlled.lastOperation();
+
+            field("wasteField").setText("25");
+            ReflectionTestUtils.invokeMethod(controller, "saveDraft");
+            PendingOperation<?> newSave = controlled.lastOperation();
+
+            newSave.succeed();
+            assertEquals("Estimate draft saved automatically.",
+                    draftStatus().getText());
+
+            oldSave.fail("old failure");
+            assertEquals("Estimate draft saved automatically.",
+                    draftStatus().getText());
+            return null;
+        });
+    }
+
+    @Test
+    void invalidDraftDataDoesNotShowSuccessAndPreservesFunctionalStatus() throws Exception {
+        fx(() -> {
+            field("marginField").setText("100");
+            StatusLabelSupport.setSuccess(statusLabel(), "Piece added.");
+            ReflectionTestUtils.invokeMethod(controller, "saveDraft");
+            assertEquals("Draft was not saved", draftStatus().getText());
+            assertEquals("Piece added.", statusLabel().getText());
             return null;
         });
     }
@@ -599,6 +667,29 @@ class PricingControllerMaterialTest {
     private TextField hardwareQuantity() {
         return (TextField) ReflectionTestUtils.getField(controller, "hardwareQuantityField");
     }
+
+    private Label draftStatus() {
+        return (Label) ReflectionTestUtils.getField(controller, "draftStatusLabel");
+    }
+
+    private Label statusLabel() {
+        return (Label) ReflectionTestUtils.getField(controller, "statusLabel");
+    }
+
+    private void loadControllerWithRunner(UiTaskRunner testRunner) throws Exception {
+        fx(() -> {
+            controller = new PricingController(pipeline, pieces,
+                    mock(RemoteMaterialService.class), mock(RemoteEdgeBandingService.class),
+                    mock(RemoteHardwareService.class), drafts, testRunner);
+            var loader = new FXMLLoader(getClass().getResource("pricing-view.fxml"),
+                    ResourceBundle.getBundle("com.woodlogix.desktop.i18n.messages", Locale.US));
+            loader.setControllerFactory(type -> controller);
+            loader.load();
+            ReflectionTestUtils.setField(controller, "materials", List.of(original));
+            materialCombo().getItems().setAll(original);
+            return null;
+        });
+    }
     private CheckBox check(String name) { return (CheckBox) ReflectionTestUtils.getField(controller, name); }
     @SuppressWarnings("unchecked")
     private ComboBox<EdgeBandingRow> edgeCombo() { return (ComboBox<EdgeBandingRow>) ReflectionTestUtils.getField(controller, "edgeBandingComboBox"); }
@@ -621,5 +712,49 @@ class PricingControllerMaterialTest {
         var task = new FutureTask<>(operation);
         Platform.runLater(task);
         return task.get(20, TimeUnit.SECONDS);
+    }
+
+    private static final class ControlledUiTaskRunner extends UiTaskRunner {
+        private final Deque<PendingOperation<?>> operations = new ArrayDeque<>();
+
+        @Override
+        public <T> void execute(
+                Callable<T> operation,
+                ResourceBundle messages,
+                Consumer<T> onSuccess,
+                Consumer<String> onFailure
+        ) {
+            operations.add(new PendingOperation<>(onSuccess, onFailure));
+        }
+
+        private PendingOperation<?> lastOperation() {
+            PendingOperation<?> operation = operations.peekLast();
+            if (operation == null) {
+                throw new AssertionError("No pending UI operation");
+            }
+            return operation;
+        }
+    }
+
+    private static final class PendingOperation<T> {
+        private final Consumer<T> onSuccess;
+        private final Consumer<String> onFailure;
+
+        private PendingOperation(
+                Consumer<T> onSuccess,
+                Consumer<String> onFailure
+        ) {
+            this.onSuccess = onSuccess;
+            this.onFailure = onFailure;
+        }
+
+        @SuppressWarnings("unchecked")
+        private void succeed() {
+            onSuccess.accept((T) null);
+        }
+
+        private void fail(String message) {
+            onFailure.accept(message);
+        }
     }
 }

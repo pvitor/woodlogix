@@ -90,6 +90,7 @@ public class PricingController implements Initializable {
     private boolean projectWorkpiecesLoading;
     private boolean hardwareUsagesDirty;
     private long hardwareSaveGeneration;
+    private long draftSaveGeneration;
     private BooleanSupplier unsavedWorkpieceConfirmation = this::confirmDiscardUnsavedWorkpiece;
     private Stage hostWindow;
     private List<MaterialRow> materials = List.of();
@@ -135,6 +136,7 @@ public class PricingController implements Initializable {
     @FXML private Label suggestedPriceLabel;
     @FXML private Label profitLabel;
     @FXML private Label statusLabel;
+    @FXML private Label draftStatusLabel;
 
     public PricingController(
             RemoteSalesPipelineService salesPipelineService,
@@ -530,6 +532,7 @@ public class PricingController implements Initializable {
             renderHardwareSummary();
             updateSummary();
             StatusLabelSupport.setSuccess(statusLabel, text("status.draft-restored"));
+            setDraftStatusSaved();
         } finally {
             restoringDraft = false;
         }
@@ -537,8 +540,30 @@ public class PricingController implements Initializable {
 
     private void scheduleDraftSave() {
         if (!restoringDraft) {
+            setDraftStatusPending();
             draftSaveTimer.playFromStart();
         }
+    }
+
+    private void setDraftStatusPending() {
+        draftSaveGeneration++;
+        StatusLabelSupport.setNeutral(draftStatusLabel,
+                text("status.draft-pending"));
+    }
+
+    private void setDraftStatusSaving() {
+        StatusLabelSupport.setNeutral(draftStatusLabel,
+                text("status.draft-saving"));
+    }
+
+    private void setDraftStatusSaved() {
+        StatusLabelSupport.setSuccess(draftStatusLabel,
+                text("status.draft-saved"));
+    }
+
+    private void setDraftStatusFailed() {
+        StatusLabelSupport.setError(draftStatusLabel,
+                text("status.draft-not-saved"));
     }
 
     @FXML
@@ -557,26 +582,36 @@ public class PricingController implements Initializable {
         }
         EstimateDraftData data = buildDraftData();
         if (data == null) {
+            setDraftStatusFailed();
             if (reportInvalidData) {
                 StatusLabelSupport.setError(statusLabel, text("error.pricing-input"));
+                setDraftStatusFailed();
             }
             if (onFailure != null) {
                 onFailure.run();
             }
             return;
         }
+        draftSaveGeneration++;
+        long saveGeneration = draftSaveGeneration;
         long hardwareGeneration = hardwareSaveGeneration;
+        setDraftStatusSaving();
         taskRunner.execute(() -> {
             estimateDraftService.saveActiveDraft(data);
             return null;
         }, messages, ignored -> {
             markHardwareDraftSaved(hardwareGeneration);
-            StatusLabelSupport.setSuccess(statusLabel, text("status.draft-saved"));
+            if (saveGeneration == draftSaveGeneration) {
+                setDraftStatusSaved();
+            }
             if (onSuccess != null) {
                 onSuccess.run();
             }
         }, message -> {
             StatusLabelSupport.setError(statusLabel, message);
+            if (saveGeneration == draftSaveGeneration) {
+                setDraftStatusFailed();
+            }
             if (onFailure != null) {
                 onFailure.run();
             }

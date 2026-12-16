@@ -28,6 +28,8 @@
                 <Region HBox.hgrow="ALWAYS"/>
                 <Label fx:id="statusLabel" text="%status.loading"
                        styleClass="status-label pricing-status" wrapText="true"/>
+                <Label fx:id="draftStatusLabel" styleClass="status-label pricing-status"
+                       wrapText="true"/>
                 <Button text="%pricing.save-draft" onAction="#saveDraftNow"
                         styleClass="secondary-button"/>
             </HBox>
