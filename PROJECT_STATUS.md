@@ -95,7 +95,7 @@ Legenda:
 | **Materiais / chapas** | **Implementado e testado no serviço/persistência; listagem, criação, atualização e exclusão HTTP implementadas sem integração com a interface.** `MaterialCatalog`, `MaterialCatalogPort`, `MaterialInput`, `MaterialRow`, `MaterialNotFoundException` e `MaterialInUseException` residem em Application; `MaterialCatalogAdapter` e o controller HTTP permanecem no Server; `MaterialService`, `MaterialController`, `PricingController` e `PricingWorkpiece` da aplicação desktop permanecem no Desktop. `GET /api/v1/materials` retorna materiais ordenados; `POST` cria e retorna status 201; `PUT` atualiza pelo caso de uso existente e retorna status 200; `DELETE /api/v1/materials/{id}` retorna 204, 404 para ID inexistente ou 409 quando o material possui referências. Testes MockMvc usam SQLite temporário e cobrem atualização, preservação de ID, persistência via GET, exclusão, validação, corpo JSON `null`, ID inexistente, referências em projeto e rascunho e integridade do banco. A exclusão mantém as verificações de referências e a transação do caso de uso. |
 | **Ferragens** | **Implementado e testado no serviço/persistência e na API HTTP; interface sem cobertura automatizada.** `HardwareCatalog`, `HardwareCatalogPort`, `HardwareInput`, `HardwareRow`, `HardwareNotFoundException`, `HardwareInUseException` e `DeleteHardware` residem em Application; `HardwareCatalogAdapter`, `HardwareDeletionAdapter`, `HardwareController` e `HardwareMapper` permanecem no Server; `HardwareService` permanece no Desktop. `GET /api/v1/hardwares`, `POST /api/v1/hardwares`, `PUT /api/v1/hardwares/{id}` e `DELETE /api/v1/hardwares/{id}` retornam, respectivamente, 200, 201, 200 e 204; IDs inexistentes retornam 404, dados inválidos 400 e referências em rascunhos 409. Testes MockMvc usam SQLite temporário e cobrem ordenação, persistência, atualização com preservação do ID, exclusão, validação, JSON `null`, IDs inexistentes, referência em rascunho e integridade do banco. Não há referência de ferragens em peças de projeto no modelo atual. |
 | **Ambientes** | **Controlador migrado para HTTP.** `EnvironmentController` usa `RemoteEnvironmentService` para clientes e ambientes, sempre com IDs do Server. Kanban e Dashboard usam os serviços remotos correspondentes. `RemoteEnvironmentService` e `EnvironmentControllerHttpTest` cobrem a fachada, carregamento remoto, criação, substituição e falhas. |
-| **Orçamentos e cálculos** | **Cálculo implementado e testado em escopo limitado; fluxo de orçamento implementado com cobertura parcial de UI.** `PricingController` monta peças, seleciona projeto e insumos, mantém parâmetros e ferragens, atualiza o resumo e salva/restaura um rascunho ativo. Os casos de uso `ProjectWorkpiece` e `EstimateDraft` residem em Application e são expostos ao Desktop por serviços HTTP remotos. A persistência desses dados é responsabilidade do Server; o Desktop não possui adapters JPA correspondentes. O rascunho persiste IDs de catálogo, não snapshots; ao restaurar, a interface usa os valores atuais dos catálogos. Testes JavaFX cobrem cenários específicos, não o fluxo completo. A API HTTP de `EstimateDraft` permanece deliberadamente fora do modelo atual porque o identificador global `active` não define isolamento adequado por projeto ou usuário. Não existe entidade de orçamento final/histórico de versões. |
+| **Orçamentos e cálculos** | **Cálculo implementado e testado em escopo limitado; fluxo de orçamento implementado com melhorias pontuais de UX/UI concluídas.** `PricingController` monta peças, seleciona projeto e insumos, mantém parâmetros e ferragens, atualiza o resumo e salva/restaura um rascunho ativo. Foram concluídas as proteções contra perda de peças parcialmente preenchidas e alterações pendentes de ferragens, a distinção visual entre pendência, salvamento, sucesso e falha, a proteção contra callbacks obsoletos e o tratamento da confirmação de fechamento com falha e nova tentativa de salvamento. Os casos de uso `ProjectWorkpiece` e `EstimateDraft` residem em Application e são expostos ao Desktop por serviços HTTP remotos. A persistência desses dados é responsabilidade do Server; o Desktop não possui adapters JPA correspondentes. O rascunho persiste IDs de catálogo, não snapshots; ao restaurar, a interface usa os valores atuais dos catálogos. Testes JavaFX cobrem cenários específicos, não o fluxo completo. A API HTTP de `EstimateDraft` permanece deliberadamente fora do modelo atual porque o identificador global `active` não define isolamento adequado por projeto ou usuário. Não existe entidade de orçamento final/histórico de versões. |
 | **Fitas de borda** | **Implementado e testado em cálculo, persistência e API HTTP, com cobertura limitada de UI.** `EdgeBandingCatalog`, `EdgeBandingCatalogPort`, `EdgeBandingInput`, `EdgeBandingRow`, `EdgeBandingNotFoundException` e `EdgeBandingInUseException` residem em Application; `EdgeBandingCatalogAdapter`, `EdgeBandingController` e `EdgeBandingMapper` permanecem no Server; `EdgeBandingService`, `PricingController` e `PricingWorkpiece` permanecem no Desktop. `GET`, `POST`, `PUT` e `DELETE /api/v1/edge-bandings` retornam, respectivamente, 200, 201, 200 e 204; IDs inexistentes retornam 404, dados inválidos 400 e referências em projeto/rascunho 409. Testes MockMvc usam SQLite temporário e cobrem ordenação, persistência, atualização com preservação do ID, exclusão, validação, JSON `null`, IDs inexistentes, referências em projeto e rascunho e integridade do banco. A quantidade linear decorre das arestas selecionadas, dimensões e quantidade da peça; o custo usa metros lineares e preço cadastrado. Isso não representa um plano de corte ou uma estimativa de sobras de fita. |
 | **Pipeline de vendas** | **Implementado e testado no caso de uso/persistência e na API HTTP; Kanban e Dashboard usam HTTP.** `KanbanController` usa `CustomerService`, `RemoteEnvironmentService` e `RemoteSalesPipelineService` com IDs do Server; `DashboardController` usa `RemoteSalesPipelineService` para o pipeline. Não há fachada local de persistência de vendas no Desktop. A exportação do PDF recebe o projeto remoto já carregado e mantém a geração/arquivamento local. |
 | **Proposal** | **Persistência inicial e API HTTP implementadas no Server; integração HTTP no Desktop implementada sem interface JavaFX.** O agregado com draft inicial pode ser criado, consultado por ID e listado por projeto via `/api/v1/proposals` e `/api/v1/sales-projects/{projectId}/proposals`. O Desktop possui DTOs, `ProposalApiClient`, `ProposalMapper` e `RemoteProposalService` para esses contratos. `ProposalVersion`, emissão, snapshots, edição persistente do draft e exclusão permanecem fora do escopo. |
@@ -111,7 +111,7 @@ O consumo de chapas é **estimativa por área**, não otimização de corte: o c
 
 ## 5. Testes
 
-Executado para este registro:
+As listas e contagens abaixo são registros históricos das validações executadas em datas anteriores. Não representam necessariamente a contagem atual da suíte, pois novas alterações e testes foram adicionados depois desses registros. O novo estado completo da suíte deve ser confirmado por uma execução atual antes de atualizar este documento novamente.
 
 ```text
 mvn -o -pl woodlogix-server -am '-Dtest=MaterialControllerIntegrationTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
@@ -210,7 +210,7 @@ Grupos existentes:
 
 A etapa de APIs HTTP dos recursos Application existentes está encerrada. Foram concluídas e testadas as APIs de **Materials**, **EdgeBanding**, **Hardware**, **Customer**, **Environment**, **SalesPipeline** e **ProjectWorkpiece**. Não existem outros recursos com casos de uso em Application prontos aguardando apenas a criação de um controller HTTP.
 
-`EstimateDraft` foi deliberadamente adiado porque utiliza o identificador global `"active"`, não possui isolamento entre usuários ou projetos e ainda depende da definição de um modelo definitivo de drafts. `FurnitureItem` e `FurniturePart` permanecem como infraestrutura de persistência e não constituem recursos Application prontos para exposição REST.
+`EstimateDraft` utiliza o identificador global `"active"` e ainda não possui isolamento entre usuários ou projetos, nem controle seguro de concorrência. Isso não oferece suporte seguro aos cenários futuros de usuários independentes na mesma instalação ou de colaboração simultânea no mesmo orçamento. A solução deverá ser projetada futuramente em conjunto com a evolução de `Proposal` e `ProposalVersion`, ou por meio de um modelo explícito de rascunhos independentes. `FurnitureItem` e `FurniturePart` permanecem como infraestrutura de persistência e não constituem recursos Application prontos para exposição REST.
 
 O agregado `Proposal` e o rascunho inicial estão definidos no Core e integrados à Application e ao Server. A persistência inicial usa a V2 do SQLite e a API HTTP expõe criação, consulta por ID e listagem por projeto. O Desktop possui a integração HTTP de transporte para esses contratos, sem tela JavaFX associada. `ProposalVersion`, emissão, snapshots e motor comercial permanecem fora do escopo implementado.
 
@@ -232,10 +232,124 @@ As decisões de produto e a direção arquitetural aprovada são:
 - Priorizar necessidades de **pequenas marcenarias**.
 - Favorecer simplicidade e facilidade de uso, evitando complexidade arquitetural ou funcionalidades sem necessidade confirmada.
 - Priorizar melhorias que reduzam custo, desperdício e tempo administrativo, preservando transparência sobre estimativas e limites dos cálculos.
+- Registrar as melhorias pontuais de UX/UI já validadas em tela como concluídas no escopo aprovado. O próximo passo não é outra melhoria isolada, mas uma auditoria geral de UX/UI das telas e da jornada do marceneiro.
+- Manter o modo **individual/offline** com SQLite local como foco atual. Não está prevista nesta etapa a migração para PostgreSQL nem a implementação do modo compartilhado.
+- Evoluir para o modo compartilhado somente após estabilizar e validar o modo individual.
+- Não tratar a migração individual → compartilhada como substituição direta do modo atual: ela será planejada como iniciativa futura e separada.
+
+### Situação atual — UX/UI
+
+As melhorias pontuais já implementadas e revisadas incluem:
+
+- tema visual global claro;
+- padronização de estados vazios, feedbacks, diálogos e validações;
+- melhorias nas telas de Clientes e Ambientes;
+- correções de navegação, atualização de dados e carregamentos duplicados;
+- proteção contra perda de alterações não salvas no formulário de Orçamento;
+- indicador visual de pendência, salvamento em andamento, sucesso e falha no rascunho;
+- proteção contra callbacks desatualizados e manutenção de mensagens funcionais separadas do estado do rascunho;
+- proteção do fechamento da janela durante falhas e nova tentativa de salvamento.
+
+Essas melhorias encerram a etapa pontual atual de UX/UI. A continuidade da avaliação da experiência será feita por uma auditoria geral antes de iniciar novas melhorias isoladas.
 
 ## 8. Próximas etapas propostas
 
 A direção arquitetural da seção 3 foi aprovada; os itens abaixo são recomendações adicionais baseadas nas lacunas observadas, não compromissos de escopo já aprovados.
+
+### Planejamento das próximas fases
+
+As melhorias pontuais de UX/UI realizadas até esta etapa estão concluídas no escopo aprovado. Não iniciar melhorias isoladas adicionais antes da próxima auditoria geral.
+
+#### Fase 1 — UX/UI
+
+1. Executar uma auditoria geral somente leitura de todas as telas e seus fluxos de utilização.
+2. Avaliar organização do menu, arquitetura da informação, navegação, clareza de ações, campos, botões e mensagens.
+3. Avaliar hierarquia visual, consistência dos componentes, redução de etapas e complexidade.
+4. Avaliar feedback, validações, prevenção de erros e preservação de contexto entre telas.
+5. Verificar ações que exigem abandonar o Orçamento e identificar como selecionar ou cadastrar rapidamente clientes, ambientes, materiais e ferragens sem sair do fluxo.
+6. Avaliar a jornada completa e habitual de uma pequena marcenaria.
+7. Identificar problemas funcionais que prejudiquem a experiência.
+8. Produzir um backlog priorizado por impacto e esforço.
+9. Implementar melhorias individualmente, com revisão técnica e validação visual e funcional no IntelliJ.
+
+Essa fase poderá corrigir problemas funcionais bloqueantes que sejam confirmados durante a auditoria e que comprometam a experiência atual.
+
+#### Fase 2 — Evolução funcional
+
+- Planejar e implementar um Catálogo de Produtos com modelos reutilizáveis de mesas, cadeiras, armários, estantes e demais produtos definidos futuramente.
+- Planejar dimensões padrão e dimensões configuráveis.
+- Representar componentes e peças que compõem cada produto.
+- Associar materiais, espessuras, fitas de borda, ferragens e operações de fabricação.
+- Planejar recalculo de peças, materiais e custos conforme as dimensões configuradas.
+- Permitir criar orçamentos a partir de modelos do catálogo.
+- Preservar o modelo original quando um produto for personalizado dentro de um orçamento.
+- Garantir que alterações posteriores no catálogo não modifiquem orçamentos já criados.
+- Antes da implementação, analisar o domínio, a arquitetura atual e a reutilização dos cálculos existentes.
+- Evoluir cálculos e funcionalidades comerciais identificadas pela auditoria.
+- Avaliar relatórios e outras necessidades funcionais priorizadas.
+
+O Catálogo de Produtos é uma iniciativa futura, posterior à auditoria e às melhorias prioritárias de UX/UI. Ele será independente do catálogo atual de materiais, fitas de borda e ferragens: armazenará modelos reutilizáveis de produtos e suas peças, dimensões, componentes e parâmetros de fabricação. Não confundir o catálogo novo com os catálogos já existentes de insumos.
+
+#### Fase 3 — Integração
+
+- Solicitação do cliente.
+- Seleção ou configuração do produto.
+- Orçamento e cálculo de custos.
+- Formação do preço e proposta.
+- Venda.
+- Produção.
+- Garantir continuidade de contexto entre clientes, ambientes, materiais, catálogo, orçamentos, pipeline e propostas.
+
+#### Fase 4 — Evolução futura
+
+- Avaliar suporte a múltiplos usuários em cenários distintos.
+- Avaliar compartilhamento e colaboração em orçamentos.
+- Avaliar segurança e controle de acesso.
+- Avaliar persistência e concorrência para o modo compartilhado.
+- Avaliar aplicação Android e distribuição.
+- Avaliar desempenho, confiabilidade e manutenção.
+
+##### Cenário A — Usuários independentes na mesma instalação
+
+- Várias pessoas utilizam a mesma instalação compartilhada.
+- Cada pessoa trabalha em seus próprios orçamentos.
+- Será necessário identificar usuários e controlar acesso e propriedade dos dados.
+- Um usuário não poderá sobrescrever ou acessar indevidamente rascunhos de outro usuário.
+
+##### Cenário B — Colaboração no mesmo orçamento
+
+- Duas ou mais pessoas podem trabalhar no mesmo orçamento.
+- Será necessário definir permissões, edição simultânea e tratamento de conflitos.
+- Sobrescritas silenciosas e perda de alterações deverão ser impedidas.
+- Deverão ser avaliados histórico e versionamento.
+- O cenário exigirá decisões adicionais de domínio, persistência e interface.
+
+O planejamento futuro deverá considerar identidade e autenticação, permissões e responsabilidades, propriedade e compartilhamento, isolamento de rascunhos por usuário e orçamento, concorrência, prevenção de sobrescritas, histórico e versionamento e experiência visual de colaboração.
+
+O `EstimateDraft` atual utiliza o identificador global fixo `ACTIVE_DRAFT_ID = "active"`. O modelo atual não possui isolamento por usuário ou projeto, nem controle de concorrência, portanto não oferece suporte seguro aos cenários acima.
+
+Não está prevista a implementação de autenticação, compartilhamento ou colaboração nesta etapa. A solução deverá ser projetada futuramente em conjunto com a evolução do domínio de `Proposal` e `ProposalVersion`, ou por meio de um modelo explícito de rascunhos independentes. A decisão atual continua sendo validar e estabilizar primeiro o modo individual.
+
+##### Migração futura entre os modos
+
+A migração de uma instalação individual/offline para o modo compartilhado será uma iniciativa futura e separada. Quando aprovada, deverá contemplar:
+
+1. Exportação dos dados da instalação individual de origem.
+2. Preparação e importação dos dados no destino compartilhado.
+3. Validação da integridade e consistência dos dados importados.
+4. Verificação do funcionamento no ambiente compartilhado.
+5. Desativação operacional da origem somente após a migração ser validada.
+
+Essa migração não está implementada nesta etapa e não antecede a estabilização do modo individual. PostgreSQL não é adotado nem migrado nesta fase.
+
+### Backlog único
+
+Manter um backlog organizado em categorias únicas e priorizáveis:
+
+- Melhorias UX/UI.
+- Correções funcionais.
+- Novas funcionalidades.
+- Evoluções técnicas.
 
 ### Pendências separadas do encerramento arquitetural
 
@@ -248,7 +362,7 @@ A direção arquitetural da seção 3 foi aprovada; os itens abaixo são recomen
 | Prioridade | Objetivo | Motivo | Critério de aceitação |
 |---|---|---|---|
 | **P1** | Definir e testar precisão e arredondamento dos valores calculados. | O motor calcula com `double` enquanto valores persistidos são `BigDecimal`; os testes atuais não cobrem escalas e limites financeiros de forma ampla. | Registrar a política de precisão com exemplos aprovados pelo produto; adicionar testes para conversão, acumulação, margem e apresentação sem alterar silenciosamente valores já persistidos. |
-| **P1** | Automatizar os principais fluxos de orçamento e rascunho na UI. | Não há testes JavaFX para edição/exclusão de peças, ferragens, resumo, autosave, restauração e fechamento. | Testes reproduzíveis verificam esses fluxos e o comportamento em falha de salvamento, usando o banco temporário do Server. |
+| **P1 — etapa pontual concluída** | Consolidar e ampliar a cobertura dos principais fluxos de orçamento e rascunho na UI. | Os testes pontuais já verificam proteção de edição, ferragens, estados de salvamento, callbacks obsoletos e fechamento com falha; permanecem a auditoria geral e a validação mais ampla dos fluxos assíncronos. | A auditoria geral usará esta cobertura como base e identificará os próximos cenários relevantes, sem anunciar que toda a navegação JavaFX já está validada. |
 | **P1** | Tornar explícita a relação entre orçamento calculado e proposta comercial. | Hoje o rascunho e o valor comercial do projeto são dados distintos; o PDF não exporta o resultado calculado. | Definir com o produto o fluxo esperado; testes confirmam que o documento usa os valores e o estado persistidos esperados, ou documentar explicitamente que são independentes. |
 | **P2** | Especificar requisitos para uma eventual otimização de corte antes de implementá-la. | A contagem atual é por área e não modela encaixe; não há regra de produção suficiente no código para inferir um algoritmo correto. | Aprovar premissas operacionais da oficina e casos de referência mensuráveis antes de implementar; sem premissas confirmadas, manter a funcionalidade identificada como estimativa por área. |
 | **P2** | Decidir o destino do domínio legado de móveis e partes. | Persistência existe e é testada, mas não há serviço/tela de cadastro correspondente encontrado. | Registrar decisão de produto: manter explicitamente como legado/futuro ou definir escopo e critérios de aceitação para um fluxo completo, sem tratar a entidade como funcionalidade disponível. |
