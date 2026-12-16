@@ -582,10 +582,10 @@ public class PricingController implements Initializable {
         }
         EstimateDraftData data = buildDraftData();
         if (data == null) {
+            draftSaveGeneration++;
             setDraftStatusFailed();
             if (reportInvalidData) {
                 StatusLabelSupport.setError(statusLabel, text("error.pricing-input"));
-                setDraftStatusFailed();
             }
             if (onFailure != null) {
                 onFailure.run();
@@ -608,9 +608,9 @@ public class PricingController implements Initializable {
                 onSuccess.run();
             }
         }, message -> {
-            StatusLabelSupport.setError(statusLabel, message);
             if (saveGeneration == draftSaveGeneration) {
                 setDraftStatusFailed();
+                StatusLabelSupport.setError(statusLabel, message);
             }
             if (onFailure != null) {
                 onFailure.run();

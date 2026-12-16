@@ -130,6 +130,67 @@ class PricingControllerMaterialTest {
     }
 
     @Test
+    void invalidDraftInvalidatesOldSaveCallback() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            field("wasteField").setText("20");
+            ReflectionTestUtils.invokeMethod(controller, "saveDraft");
+            PendingOperation<?> oldSave = controlled.lastOperation();
+
+            field("marginField").setText("100");
+            ReflectionTestUtils.invokeMethod(controller, "saveDraft");
+
+            oldSave.succeed();
+            assertEquals("Draft was not saved", draftStatus().getText());
+            return null;
+        });
+    }
+
+    @Test
+    void oldDraftHttpFailureDoesNotReplaceRecentFunctionalStatus() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            field("wasteField").setText("20");
+            ReflectionTestUtils.invokeMethod(controller, "saveDraft");
+            PendingOperation<?> oldSave = controlled.lastOperation();
+
+            StatusLabelSupport.setSuccess(statusLabel(), "Piece added.");
+            field("wasteField").setText("25");
+            ReflectionTestUtils.invokeMethod(controller, "saveDraft");
+            PendingOperation<?> newSave = controlled.lastOperation();
+
+            newSave.fail("new failure");
+            assertEquals("new failure", statusLabel().getText());
+            oldSave.fail("old failure");
+            assertEquals("new failure", statusLabel().getText());
+            assertEquals("Draft was not saved", draftStatus().getText());
+            return null;
+        });
+    }
+
+    @Test
+    void closeFailureKeepsWindowAndCanRetrySaving() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            ReflectionTestUtils.setField(controller, "closeSaveInProgress", false);
+            ReflectionTestUtils.invokeMethod(controller, "saveDraft",
+                    null, null, true);
+            PendingOperation<?> closeSave = controlled.lastOperation();
+            closeSave.fail("server unavailable");
+
+            assertFalse((boolean) ReflectionTestUtils.getField(
+                    controller, "closeSaveInProgress"));
+            assertEquals("Draft was not saved", draftStatus().getText());
+            assertFalse((boolean) ReflectionTestUtils.getField(
+                    controller, "closeRequested"));
+            return null;
+        });
+    }
+
+    @Test
     void oldDraftCallbackDoesNotReplaceNewerDraftState() throws Exception {
         ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
         loadControllerWithRunner(controlled);
