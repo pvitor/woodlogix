@@ -91,6 +91,10 @@ public class PricingController implements Initializable {
     private long projectWorkpiecesLoadGeneration;
     private SalesProjectRow projectSwitchTarget;
     private ProjectSwitchSnapshot pendingProjectSwitchSnapshot;
+    private long projectSwitchDecisionGeneration;
+    private boolean projectSwitchDecisionPending;
+    private SalesProjectRow projectSwitchDecisionTarget;
+    private SalesProjectRow projectSwitchDecisionPrevious;
     private boolean hardwareUsagesDirty;
     private long hardwareSaveGeneration;
     private long draftSaveGeneration;
@@ -169,6 +173,9 @@ public class PricingController implements Initializable {
         configureComboBoxes();
         configureWorkpieceTable();
         projectComboBox.valueProperty().addListener((observable, oldValue, newValue) -> {
+            if (restoringDraft) {
+                return;
+            }
             if (projectWorkpiecesLoading && !restoringDraft) {
                 scheduleProjectSelectionRestore(
                         projectWorkpiecesLoadGeneration,
@@ -176,52 +183,26 @@ public class PricingController implements Initializable {
                         oldValue);
                 return;
             }
+            if (projectSwitchDecisionPending) {
+                projectSwitchDecisionGeneration++;
+                SalesProjectRow restoreTarget =
+                        projectSwitchDecisionTarget != null
+                                ? projectSwitchDecisionTarget
+                                : projectSwitchDecisionPrevious;
+                scheduleProjectSelectionRestore(
+                        projectWorkpiecesLoadGeneration,
+                        restoreTarget,
+                        projectSwitchDecisionPrevious);
+                return;
+            }
             if (!restoringDraft && !sameProject(oldValue, newValue)) {
                 boolean hasDiscardableStandalonePieces = hasStandaloneWorkpieces();
                 boolean hasDiscardableFormOrHardware = hasUnsavedWorkpieceContent();
-                boolean confirmed = confirmProjectSwitch(
+                scheduleProjectSwitchDecision(
+                        oldValue,
+                        newValue,
                         hasDiscardableStandalonePieces,
                         hasDiscardableFormOrHardware);
-                if (!confirmed) {
-                    restoringDraft = true;
-                    try {
-                        if (oldValue == null) {
-                            projectComboBox.getSelectionModel().clearSelection();
-                        } else {
-                            projectComboBox.getSelectionModel().select(oldValue);
-                        }
-                    } finally {
-                        restoringDraft = false;
-                    }
-                    return;
-                }
-                if (newValue == null) {
-                    projectWorkpiecesLoadGeneration++;
-                    projectWorkpiecesLoading = false;
-                    if (hardwareUsagesDirty) {
-                        restoreHardwareUsagesBaseline();
-                    }
-                    clearForm();
-                    hardwareUsages.clear();
-                    renderHardwareSummary();
-                    workpieceTable.setItems(FXCollections.observableArrayList(
-                            workpieceTable.getItems().stream()
-                                    .map(item -> new PricingWorkpiece(null,
-                                            item.getName(), item.getLengthMm(),
-                                            item.getWidthMm(), item.getQuantity(),
-                                            item.getMaterial(), item.getEdgeBanding(),
-                                            item.isEdgeTop(), item.isEdgeBottom(),
-                                            item.isEdgeLeft(), item.isEdgeRight()))
-                                    .toList()));
-                    saveDraft();
-                } else {
-                    if (oldValue == null) {
-                        loadWorkpieces(newValue);
-                    } else {
-                        beginProjectSwitch(oldValue, newValue);
-                    }
-                }
-                updateSummary();
             }
         });
         setDefault(wasteField, "15");
@@ -941,6 +922,107 @@ public class PricingController implements Initializable {
                 restoringDraft = false;
             }
         });
+    }
+
+    private void scheduleProjectSwitchDecision(
+            SalesProjectRow previousProject,
+            SalesProjectRow chosenProject,
+            boolean hasStandaloneWorkpieces,
+            boolean hasFormOrHardwareChanges
+    ) {
+        long decisionGeneration = ++projectSwitchDecisionGeneration;
+        Platform.runLater(() -> {
+            if (decisionGeneration != projectSwitchDecisionGeneration
+                    || projectSwitchDecisionPending
+                    || projectWorkpiecesLoading
+                    || restoringDraft) {
+                return;
+            }
+            if (!sameProject(projectComboBox.getValue(), chosenProject)) {
+                return;
+            }
+
+            projectSwitchDecisionTarget = chosenProject;
+            projectSwitchDecisionPrevious = previousProject;
+
+            boolean hasChanges =
+                    hasStandaloneWorkpieces || hasFormOrHardwareChanges;
+            if (!hasChanges) {
+                completeConfirmedProjectSwitch(previousProject, chosenProject);
+                return;
+            }
+
+            projectSwitchDecisionPending = true;
+            projectComboBox.setDisable(true);
+            boolean confirmed = confirmProjectSwitch(
+                    hasStandaloneWorkpieces,
+                    hasFormOrHardwareChanges);
+            projectSwitchDecisionPending = false;
+            projectSwitchDecisionTarget = null;
+            projectSwitchDecisionPrevious = null;
+
+            if (decisionGeneration != projectSwitchDecisionGeneration
+                    || !sameProject(projectComboBox.getValue(), chosenProject)) {
+                projectComboBox.setDisable(false);
+                restoreCancelledProjectSelection(previousProject);
+                return;
+            }
+
+            if (!confirmed) {
+                projectComboBox.setDisable(false);
+                restoreCancelledProjectSelection(previousProject);
+                return;
+            }
+            completeConfirmedProjectSwitch(previousProject, chosenProject);
+        });
+    }
+
+    private void restoreCancelledProjectSelection(SalesProjectRow previousProject) {
+        restoringDraft = true;
+        try {
+            if (previousProject == null) {
+                projectComboBox.getSelectionModel().clearSelection();
+            } else if (!sameProject(projectComboBox.getValue(), previousProject)) {
+                projectComboBox.getSelectionModel().select(previousProject);
+            }
+        } finally {
+            restoringDraft = false;
+        }
+    }
+
+    private void completeConfirmedProjectSwitch(
+            SalesProjectRow previousProject,
+            SalesProjectRow chosenProject
+    ) {
+        if (chosenProject == null) {
+            projectWorkpiecesLoadGeneration++;
+            projectWorkpiecesLoading = false;
+            projectComboBox.setDisable(false);
+            if (hardwareUsagesDirty) {
+                restoreHardwareUsagesBaseline();
+            }
+            clearForm();
+            hardwareUsages.clear();
+            renderHardwareSummary();
+            workpieceTable.setItems(FXCollections.observableArrayList(
+                    workpieceTable.getItems().stream()
+                            .map(item -> new PricingWorkpiece(null,
+                                    item.getName(), item.getLengthMm(),
+                                    item.getWidthMm(), item.getQuantity(),
+                                    item.getMaterial(), item.getEdgeBanding(),
+                                    item.isEdgeTop(), item.isEdgeBottom(),
+                                    item.isEdgeLeft(), item.isEdgeRight()))
+                            .toList()));
+            saveDraft();
+            updateSummary();
+            return;
+        }
+        if (previousProject == null) {
+            loadWorkpieces(chosenProject);
+        } else {
+            beginProjectSwitch(previousProject, chosenProject);
+        }
+        updateSummary();
     }
 
     private void updateEditingIndicator() {
