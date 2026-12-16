@@ -95,6 +95,8 @@ public class PricingController implements Initializable {
     private BooleanSupplier unsavedWorkpieceConfirmation = this::confirmDiscardUnsavedWorkpiece;
     private BooleanSupplier standaloneWorkpieceConfirmation =
             this::confirmDiscardStandaloneWorkpieces;
+    private BooleanSupplier projectContextConfirmation =
+            this::confirmDiscardProjectContext;
     private Stage hostWindow;
     private List<MaterialRow> materials = List.of();
     private List<EdgeBandingRow> edgeBandings = List.of();
@@ -167,35 +169,32 @@ public class PricingController implements Initializable {
         projectComboBox.valueProperty().addListener((observable, oldValue, newValue) -> {
             if (!restoringDraft && !sameProject(oldValue, newValue)) {
                 boolean hasDiscardableStandalonePieces = hasStandaloneWorkpieces();
-                boolean hasDiscardableContext = hasUnsavedWorkpieceContent()
-                        || hasDiscardableStandalonePieces;
-                if (hasDiscardableContext) {
-                    boolean confirmed = hasDiscardableStandalonePieces
-                            ? standaloneWorkpieceConfirmation.getAsBoolean()
-                            : unsavedWorkpieceConfirmation.getAsBoolean();
-                    if (!confirmed) {
-                        restoringDraft = true;
-                        try {
-                            if (oldValue == null) {
-                                projectComboBox.getSelectionModel().clearSelection();
-                            } else {
-                                projectComboBox.getSelectionModel().select(oldValue);
-                            }
-                        } finally {
-                            restoringDraft = false;
+                boolean hasDiscardableFormOrHardware = hasUnsavedWorkpieceContent();
+                boolean confirmed = confirmProjectSwitch(
+                        hasDiscardableStandalonePieces,
+                        hasDiscardableFormOrHardware);
+                if (!confirmed) {
+                    restoringDraft = true;
+                    try {
+                        if (oldValue == null) {
+                            projectComboBox.getSelectionModel().clearSelection();
+                        } else {
+                            projectComboBox.getSelectionModel().select(oldValue);
                         }
-                        return;
+                    } finally {
+                        restoringDraft = false;
                     }
+                    return;
                 }
-                if (hardwareUsagesDirty) {
-                    restoreHardwareUsagesBaseline();
-                }
-                clearForm();
-                hardwareUsages.clear();
-                renderHardwareSummary();
                 if (newValue == null) {
                     projectWorkpiecesLoadGeneration++;
                     projectWorkpiecesLoading = false;
+                    if (hardwareUsagesDirty) {
+                        restoreHardwareUsagesBaseline();
+                    }
+                    clearForm();
+                    hardwareUsages.clear();
+                    renderHardwareSummary();
                     workpieceTable.setItems(FXCollections.observableArrayList(
                             workpieceTable.getItems().stream()
                                     .map(item -> new PricingWorkpiece(null,
@@ -207,7 +206,7 @@ public class PricingController implements Initializable {
                                     .toList()));
                     saveDraft();
                 } else {
-                    loadWorkpieces(newValue);
+                    beginProjectSwitch(oldValue, newValue);
                 }
                 updateSummary();
             }
@@ -740,6 +739,199 @@ public class PricingController implements Initializable {
     ) {
     }
 
+    private void beginProjectSwitch(SalesProjectRow previousProject, SalesProjectRow newProject) {
+        if (projectWorkpiecesLoading) {
+            projectWorkpiecesLoadGeneration++;
+        }
+        ProjectSwitchSnapshot snapshot = captureProjectSwitchSnapshot(previousProject);
+        draftSaveTimer.stop();
+        projectWorkpiecesLoading = true;
+        long loadGeneration = ++projectWorkpiecesLoadGeneration;
+        taskRunner.execute(() -> workpieceService.findByProject(newProject.id()).stream()
+                        .map(PricingWorkpiece::fromProject).toList(),
+                messages,
+                workpieces -> {
+                    if (loadGeneration != projectWorkpiecesLoadGeneration
+                            || projectComboBox.getValue() == null
+                            || !newProject.id().equals(projectComboBox.getValue().id())) {
+                        return;
+                    }
+                    projectWorkpiecesLoading = false;
+                    if (hardwareUsagesDirty) {
+                        restoreHardwareUsagesBaseline();
+                    }
+                    clearForm();
+                    hardwareUsages.clear();
+                    renderHardwareSummary();
+                    workpieceTable.setItems(FXCollections.observableArrayList(workpieces));
+                    StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
+                    saveDraft();
+                    updateSummary();
+                    if (closeRequested) {
+                        finishCloseSave();
+                    }
+                },
+                message -> {
+                    if (loadGeneration != projectWorkpiecesLoadGeneration
+                            || projectComboBox.getValue() == null
+                            || !newProject.id().equals(projectComboBox.getValue().id())) {
+                        return;
+                    }
+                    projectWorkpiecesLoading = false;
+                    restoreProjectSwitchSnapshot(snapshot);
+                    StatusLabelSupport.setError(statusLabel, message);
+                });
+    }
+
+    private ProjectSwitchSnapshot captureProjectSwitchSnapshot(
+            SalesProjectRow previousProject
+    ) {
+        List<PricingWorkpiece> workpieces =
+                List.copyOf(workpieceTable.getItems());
+        List<HardwareUsage> hardwareUsagesSnapshot =
+                hardwareUsages.stream()
+                        .map(usage -> new HardwareUsage(
+                                usage.getHardware(), usage.getQuantity()))
+                        .toList();
+        List<HardwareUsage> hardwareBaselineSnapshot =
+                hardwareUsagesBaseline.stream()
+                        .map(usage -> new HardwareUsage(
+                                usage.getHardware(), usage.getQuantity()))
+                        .toList();
+        return new ProjectSwitchSnapshot(
+                previousProject,
+                workpieces,
+                hardwareUsagesSnapshot,
+                hardwareBaselineSnapshot,
+                hardwareUsagesDirty,
+                hardwareSaveGeneration,
+                nameField.getText(),
+                lengthField.getText(),
+                widthField.getText(),
+                quantityField.getText(),
+                wasteField.getText(),
+                hoursField.getText(),
+                laborRateField.getText(),
+                machineRateField.getText(),
+                marginField.getText(),
+                hardwareQuantityField.getText(),
+                editingWorkpieceId,
+                materialComboBox.getValue(),
+                edgeBandingComboBox.getValue(),
+                hardwareComboBox.getValue(),
+                topEdgeCheckBox.isSelected(),
+                bottomEdgeCheckBox.isSelected(),
+                leftEdgeCheckBox.isSelected(),
+                rightEdgeCheckBox.isSelected(),
+                draftStatusLabel.getText());
+    }
+
+    private void restoreProjectSwitchSnapshot(ProjectSwitchSnapshot snapshot) {
+        restoringDraft = true;
+        try {
+            projectComboBox.getSelectionModel().clearSelection();
+            if (snapshot.previousProject() != null) {
+                projectComboBox.getItems().stream()
+                        .filter(project -> project.id().equals(
+                                snapshot.previousProject().id()))
+                        .findFirst()
+                        .ifPresent(projectComboBox.getSelectionModel()::select);
+            }
+            workpieceTable.setItems(FXCollections.observableArrayList(
+                    snapshot.workpieces()));
+            nameField.setText(snapshot.name());
+            lengthField.setText(snapshot.length());
+            widthField.setText(snapshot.width());
+            quantityField.setText(snapshot.quantity());
+            wasteField.setText(snapshot.waste());
+            hoursField.setText(snapshot.hours());
+            laborRateField.setText(snapshot.laborRate());
+            machineRateField.setText(snapshot.machineRate());
+            marginField.setText(snapshot.margin());
+            hardwareQuantityField.setText(snapshot.hardwareQuantity());
+            editingWorkpieceId = snapshot.editingWorkpieceId();
+            selectComboValue(materialComboBox, snapshot.material());
+            selectComboValue(edgeBandingComboBox, snapshot.edgeBanding());
+            selectComboValue(hardwareComboBox, snapshot.hardware());
+            topEdgeCheckBox.setSelected(snapshot.topEdge());
+            bottomEdgeCheckBox.setSelected(snapshot.bottomEdge());
+            leftEdgeCheckBox.setSelected(snapshot.leftEdge());
+            rightEdgeCheckBox.setSelected(snapshot.rightEdge());
+
+            hardwareUsages.clear();
+            snapshot.hardwareUsages().forEach(usage ->
+                    hardwareUsages.add(new HardwareUsage(
+                            usage.getHardware(), usage.getQuantity())));
+            hardwareUsagesBaseline.clear();
+            snapshot.hardwareBaseline().forEach(usage ->
+                    hardwareUsagesBaseline.add(new HardwareUsage(
+                            usage.getHardware(), usage.getQuantity())));
+            hardwareUsagesDirty = snapshot.hardwareUsagesDirty();
+            hardwareSaveGeneration = snapshot.hardwareSaveGeneration();
+            renderHardwareSummary();
+            updateEditingIndicator();
+            updateSummary();
+            draftStatusLabel.setText(snapshot.draftStatusText());
+        } finally {
+            restoringDraft = false;
+        }
+    }
+
+    private <T> void selectComboValue(ComboBox<T> comboBox, T value) {
+        if (value == null) {
+            comboBox.getSelectionModel().clearSelection();
+        } else {
+            comboBox.getSelectionModel().select(value);
+        }
+    }
+
+    private void updateEditingIndicator() {
+        if (editingWorkpieceId == null) {
+            workpieceForm.getStyleClass().remove("editing");
+            editingIndicator.setVisible(false);
+            editingIndicator.setManaged(false);
+            cancelEditButton.setVisible(false);
+            cancelEditButton.setManaged(false);
+            addWorkpieceButton.setText(text("pricing.add-workpiece"));
+        } else {
+            workpieceForm.getStyleClass().add("editing");
+            editingIndicator.setVisible(true);
+            editingIndicator.setManaged(true);
+            cancelEditButton.setVisible(true);
+            cancelEditButton.setManaged(true);
+            addWorkpieceButton.setText(text("pricing.update-workpiece"));
+        }
+    }
+
+    private record ProjectSwitchSnapshot(
+            SalesProjectRow previousProject,
+            List<PricingWorkpiece> workpieces,
+            List<HardwareUsage> hardwareUsages,
+            List<HardwareUsage> hardwareBaseline,
+            boolean hardwareUsagesDirty,
+            long hardwareSaveGeneration,
+            String name,
+            String length,
+            String width,
+            String quantity,
+            String waste,
+            String hours,
+            String laborRate,
+            String machineRate,
+            String margin,
+            String hardwareQuantity,
+            String editingWorkpieceId,
+            MaterialRow material,
+            EdgeBandingRow edgeBanding,
+            HardwareRow hardware,
+            boolean topEdge,
+            boolean bottomEdge,
+            boolean leftEdge,
+            boolean rightEdge,
+            String draftStatusText
+    ) {
+    }
+
     private void loadWorkpieces(SalesProjectRow project) {
         if (project == null) {
             projectWorkpiecesLoadGeneration++;
@@ -1075,6 +1267,27 @@ public class PricingController implements Initializable {
     private boolean confirmDiscardStandaloneWorkpieces() {
         return UiTaskRunner.confirm(
                 text("dialog.confirm-discard-standalone-workpieces"), messages);
+    }
+
+    private boolean confirmDiscardProjectContext() {
+        return UiTaskRunner.confirm(
+                text("dialog.confirm-discard-project-context"), messages);
+    }
+
+    private boolean confirmProjectSwitch(
+            boolean hasStandaloneWorkpieces,
+            boolean hasFormOrHardwareChanges
+    ) {
+        if (!hasStandaloneWorkpieces && !hasFormOrHardwareChanges) {
+            return true;
+        }
+        if (hasStandaloneWorkpieces && hasFormOrHardwareChanges) {
+            return projectContextConfirmation.getAsBoolean();
+        }
+        if (hasStandaloneWorkpieces) {
+            return standaloneWorkpieceConfirmation.getAsBoolean();
+        }
+        return unsavedWorkpieceConfirmation.getAsBoolean();
     }
 
     private boolean hasStandaloneWorkpieces() {

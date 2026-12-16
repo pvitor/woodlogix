@@ -34,6 +34,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -104,6 +105,10 @@ class PricingControllerMaterialTest {
             ReflectionTestUtils.setField(
                     controller,
                     "standaloneWorkpieceConfirmation",
+                    (BooleanSupplier) () -> true);
+            ReflectionTestUtils.setField(
+                    controller,
+                    "projectContextConfirmation",
                     (BooleanSupplier) () -> true);
             return null;
         });
@@ -575,6 +580,7 @@ class PricingControllerMaterialTest {
 
     @Test
     void preserveAndDiscardUnsavedPieceWhenChangingProject() throws Exception {
+        when(pieces.findByProject("second")).thenReturn(List.of());
         fx(() -> {
             SalesProjectRow first = new SalesProjectRow(
                     "first", "First", "Customer", null, null,
@@ -599,7 +605,12 @@ class PricingControllerMaterialTest {
                     "unsavedWorkpieceConfirmation",
                     (BooleanSupplier) () -> true);
             projectCombo().getSelectionModel().select(second);
-            assertEquals(second, projectCombo().getValue());
+            return null;
+        });
+
+        verify(pieces, timeout(5000)).findByProject("second");
+        fx(() -> {
+            assertEquals("second", projectCombo().getValue().id());
             assertEquals("", field("nameField").getText());
             return null;
         });
@@ -658,10 +669,11 @@ class PricingControllerMaterialTest {
             table().getItems().setAll(new PricingWorkpiece(
                     null, "Standalone", bd("100"), bd("200"), 1,
                     original, null, false, false, false, false));
+            fillForm();
             int[] confirmations = {0};
             ReflectionTestUtils.setField(
                     controller,
-                    "standaloneWorkpieceConfirmation",
+                    "projectContextConfirmation",
                     (BooleanSupplier) () -> {
                         confirmations[0]++;
                         return true;
@@ -683,6 +695,260 @@ class PricingControllerMaterialTest {
             assertEquals("second-piece", table().getItems().get(0)
                     .getProjectWorkpieceId());
             assertEquals("Second panel", table().getItems().get(0).getName());
+            return null;
+        });
+    }
+
+    @Test
+    void combinedContextUsesCombinedConfirmationAndCancellationPreservesEverything()
+            throws Exception {
+        fx(() -> {
+            SalesProjectRow first = new SalesProjectRow(
+                    "first", "First", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            SalesProjectRow second = new SalesProjectRow(
+                    "second", "Second", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(first, second);
+            projectCombo().getSelectionModel().select(first);
+
+            PricingWorkpiece standalone = new PricingWorkpiece(
+                    null, "Standalone", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false);
+            table().getItems().setAll(standalone);
+            fillForm();
+            HardwareRow hinge = new HardwareRow(
+                    "hinge", "Hinge", "PAIR", bd("25"));
+            ReflectionTestUtils.setField(controller, "hardwares", List.of(hinge));
+            hardwareCombo().getItems().setAll(hinge);
+            hardwareCombo().getSelectionModel().select(hinge);
+            hardwareQuantity().setText("2");
+            ReflectionTestUtils.invokeMethod(controller, "addHardware");
+
+            int[] standaloneConfirmations = {0};
+            int[] unsavedConfirmations = {0};
+            int[] combinedConfirmations = {0};
+            ReflectionTestUtils.setField(
+                    controller,
+                    "standaloneWorkpieceConfirmation",
+                    (BooleanSupplier) () -> {
+                        standaloneConfirmations[0]++;
+                        return true;
+                    });
+            ReflectionTestUtils.setField(
+                    controller,
+                    "unsavedWorkpieceConfirmation",
+                    (BooleanSupplier) () -> {
+                        unsavedConfirmations[0]++;
+                        return true;
+                    });
+            ReflectionTestUtils.setField(
+                    controller,
+                    "projectContextConfirmation",
+                    (BooleanSupplier) () -> {
+                        combinedConfirmations[0]++;
+                        return false;
+                    });
+
+            projectCombo().getSelectionModel().select(second);
+
+            assertEquals(first, projectCombo().getValue());
+            assertEquals(List.of(standalone), table().getItems());
+            assertEquals("Panel", field("nameField").getText());
+            assertEquals("100", field("lengthField").getText());
+            assertEquals("200", field("widthField").getText());
+            assertEquals("2", field("quantityField").getText());
+            assertEquals(1, combinedConfirmations[0]);
+            assertEquals(0, standaloneConfirmations[0]);
+            assertEquals(0, unsavedConfirmations[0]);
+            assertEquals(1,
+                    ((List<HardwareUsage>) ReflectionTestUtils.getField(
+                            controller, "hardwareUsages")).size());
+            assertTrue(text("dialog.confirm-discard-project-context").contains("standalone pieces"));
+            assertTrue(text("dialog.confirm-discard-project-context").contains("hardware"));
+            return null;
+        });
+    }
+
+    @Test
+    void loadingFailureRestoresPreviousProjectTableFormHardwareAndDraft() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            SalesProjectRow first = new SalesProjectRow(
+                    "first", "First", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            SalesProjectRow second = new SalesProjectRow(
+                    "second", "Second", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(first, second);
+            projectCombo().getSelectionModel().select(first);
+            PricingWorkpiece standalone = new PricingWorkpiece(
+                    null, "Standalone", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false);
+            table().getItems().setAll(standalone);
+            fillForm();
+            field("wasteField").setText("12");
+            HardwareRow hinge = new HardwareRow(
+                    "hinge", "Hinge", "PAIR", bd("25"));
+            ReflectionTestUtils.setField(controller, "hardwares", List.of(hinge));
+            hardwareCombo().getItems().setAll(hinge);
+            hardwareCombo().getSelectionModel().select(hinge);
+            hardwareQuantity().setText("2");
+            ReflectionTestUtils.invokeMethod(controller, "addHardware");
+            ReflectionTestUtils.invokeMethod(controller, "saveDraft");
+            controlled.lastOperation();
+            return null;
+        });
+
+        PendingOperation<?> initialDraftSave = controlled.lastOperation();
+        fx(() -> {
+            initialDraftSave.succeed();
+            ReflectionTestUtils.setField(
+                    controller,
+                    "projectContextConfirmation",
+                    (BooleanSupplier) () -> true);
+            SalesProjectRow second = projectCombo().getItems().stream()
+                    .filter(project -> "second".equals(project.id()))
+                    .findFirst().orElse(null);
+            if (second == null) {
+                projectCombo().getItems().add(new SalesProjectRow(
+                        "second", "Second", "Customer", null, null,
+                        "", bd("0"), SalesStage.CONTACT));
+            }
+            projectCombo().getSelectionModel().select(
+                    projectCombo().getItems().stream()
+                            .filter(project -> "second".equals(project.id()))
+                            .findFirst().orElseThrow());
+            return null;
+        });
+
+        PendingOperation<?> loadOperation = controlled.lastOperation();
+        loadOperation.fail("server unavailable");
+
+        fx(() -> {
+            assertEquals("first", projectCombo().getValue().id());
+            assertEquals("Standalone",
+                    table().getItems().get(0).getName());
+            assertEquals("Panel", field("nameField").getText());
+            assertEquals("100", field("lengthField").getText());
+            assertEquals("200", field("widthField").getText());
+            assertEquals("12", field("wasteField").getText());
+            assertEquals(1,
+                    ((List<HardwareUsage>) ReflectionTestUtils.getField(
+                            controller, "hardwareUsages")).size());
+            assertEquals(2,
+                    ((List<HardwareUsage>) ReflectionTestUtils.getField(
+                            controller, "hardwareUsages")).get(0).getQuantity());
+            EstimateDraftData draft =
+                    (EstimateDraftData) ReflectionTestUtils.invokeMethod(
+                            controller, "buildDraftData");
+            assertEquals("first", draft.projectId());
+            assertEquals("Standalone",
+                    draft.workpieces().get(0).name());
+            return null;
+        });
+        verify(drafts, never()).saveActiveDraft(any());
+    }
+
+    @Test
+    void loadingSuccessUsesNewProjectAndNewProjectPiecesInDraft() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            SalesProjectRow first = new SalesProjectRow(
+                    "first", "First", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            SalesProjectRow second = new SalesProjectRow(
+                    "second", "Second", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(first, second);
+            projectCombo().getSelectionModel().select(first);
+            table().getItems().setAll(new PricingWorkpiece(
+                    null, "Standalone", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false));
+            fillForm();
+            ReflectionTestUtils.setField(
+                    controller,
+                    "projectContextConfirmation",
+                    (BooleanSupplier) () -> true);
+            projectCombo().getSelectionModel().select(second);
+            return null;
+        });
+
+        PendingOperation<?> loadOperation = controlled.lastOperation();
+        List<PricingWorkpiece> loaded = List.of(new PricingWorkpiece(
+                "second-piece", "Second panel", bd("300"), bd("400"), 2,
+                original, null, false, false, false, false));
+        loadOperation.succeedValue(loaded);
+
+        fx(() -> {
+            assertEquals("second", projectCombo().getValue().id());
+            assertEquals("second-piece",
+                    table().getItems().get(0).getProjectWorkpieceId());
+            assertEquals("Second panel",
+                    table().getItems().get(0).getName());
+            assertEquals("", field("nameField").getText());
+            assertTrue(((List<HardwareUsage>) ReflectionTestUtils.getField(
+                    controller, "hardwareUsages")).isEmpty());
+            EstimateDraftData draft =
+                    (EstimateDraftData) ReflectionTestUtils.invokeMethod(
+                            controller, "buildDraftData");
+            assertEquals("second", draft.projectId());
+            assertEquals("second-piece",
+                    draft.workpieces().get(0).projectWorkpieceId());
+            return null;
+        });
+    }
+
+    @Test
+    void obsoleteLoadCompletionDoesNotReplaceNewerContext() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            SalesProjectRow first = new SalesProjectRow(
+                    "first", "First", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            SalesProjectRow second = new SalesProjectRow(
+                    "second", "Second", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            SalesProjectRow third = new SalesProjectRow(
+                    "third", "Third", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(first, second, third);
+            projectCombo().getSelectionModel().select(first);
+            return null;
+        });
+
+        PendingOperation<?> firstLoad = controlled.lastOperation();
+        fx(() -> {
+            projectCombo().getSelectionModel().select(
+                    projectCombo().getItems().stream()
+                            .filter(project -> "second".equals(project.id()))
+                            .findFirst().orElseThrow());
+            return null;
+        });
+        PendingOperation<?> secondLoad = controlled.lastOperation();
+
+        firstLoad.succeedValue(List.of(new PricingWorkpiece(
+                "old-piece", "Old", bd("100"), bd("200"), 1,
+                original, null, false, false, false, false)));
+
+        fx(() -> {
+            assertEquals("second", projectCombo().getValue().id());
+            assertTrue(table().getItems().isEmpty());
+            return null;
+        });
+
+        secondLoad.succeedValue(List.of(new PricingWorkpiece(
+                "second-piece", "Newest", bd("300"), bd("400"), 2,
+                original, null, false, false, false, false)));
+
+        fx(() -> {
+            assertEquals("second", projectCombo().getValue().id());
+            assertEquals("second-piece",
+                    table().getItems().get(0).getProjectWorkpieceId());
+            assertEquals("Newest", table().getItems().get(0).getName());
             return null;
         });
     }
@@ -1021,6 +1287,13 @@ class PricingControllerMaterialTest {
             }
             return operation;
         }
+
+        private PendingOperation<?> operationAt(int index) {
+            if (index < 0 || index >= operations.size()) {
+                throw new AssertionError("No UI operation at index " + index);
+            }
+            return new ArrayList<>(operations).get(index);
+        }
     }
 
     private static final class PendingOperation<T> {
@@ -1038,6 +1311,11 @@ class PricingControllerMaterialTest {
         @SuppressWarnings("unchecked")
         private void succeed() {
             onSuccess.accept((T) null);
+        }
+
+        @SuppressWarnings("unchecked")
+        private void succeedValue(Object value) {
+            onSuccess.accept((T) value);
         }
 
         private void fail(String message) {
