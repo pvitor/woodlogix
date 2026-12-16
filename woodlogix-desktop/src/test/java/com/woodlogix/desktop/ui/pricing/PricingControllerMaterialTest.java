@@ -240,7 +240,12 @@ class PricingControllerMaterialTest {
             return null;
         });
 
-        fx(() -> null);
+        fx(() -> {
+            oldSaveHolder[0].succeed();
+            assertFalse((boolean) ReflectionTestUtils.getField(
+                    controller, "draftSaveInProgress"));
+            return null;
+        });
         PendingOperation<?> loadOperation = controlled.lastOperation();
         loadOperation.fail("server unavailable");
 
@@ -254,21 +259,20 @@ class PricingControllerMaterialTest {
         });
 
         fx(() -> {
-            oldSaveHolder[0].succeed();
-            assertFalse((boolean) ReflectionTestUtils.getField(
-                    controller, "draftSaveInProgress"));
             PauseTransition timer = (PauseTransition) ReflectionTestUtils
                     .getField(controller, "draftSaveTimer");
             assertEquals(Animation.Status.RUNNING, timer.getStatus());
-            timer.stop();
-            ReflectionTestUtils.invokeMethod(controller, "saveDraft");
-            assertEquals("Saving draft...", draftStatus().getText());
             return null;
         });
 
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (controlled.operationCount() < 3
+                && System.nanoTime() < deadline) {
+            Thread.sleep(20);
+        }
+        assertEquals(3, controlled.operationCount());
+        PendingOperation<?> latestSave = controlled.lastOperation();
         fx(() -> {
-            assertEquals(3, controlled.operationCount());
-            PendingOperation<?> latestSave = controlled.lastOperation();
             assertNotSame(oldSaveHolder[0], latestSave);
             EstimateDraftData latestDraft =
                     (EstimateDraftData) ReflectionTestUtils.invokeMethod(

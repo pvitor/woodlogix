@@ -849,8 +849,6 @@ public class PricingController implements Initializable {
                 hardwareSaveGeneration,
                 draftSaveStatus,
                 draftSaveTimer.getStatus() == Animation.Status.RUNNING,
-                draftSaveInProgress,
-                draftSaveInProgressGeneration,
                 nameField.getText(),
                 lengthField.getText(),
                 widthField.getText(),
@@ -916,9 +914,6 @@ public class PricingController implements Initializable {
                             usage.getHardware(), usage.getQuantity())));
             hardwareUsagesDirty = snapshot.hardwareUsagesDirty();
             hardwareSaveGeneration = snapshot.hardwareSaveGeneration();
-            draftSaveInProgress = snapshot.draftSaveInProgress();
-            draftSaveInProgressGeneration =
-                    snapshot.draftSaveInProgressGeneration();
             renderHardwareSummary();
             updateEditingIndicator();
             updateSummary();
@@ -1123,8 +1118,6 @@ public class PricingController implements Initializable {
             long hardwareSaveGeneration,
             DraftSaveStatus draftSaveStatus,
             boolean draftSaveTimerPending,
-            boolean draftSaveInProgress,
-            long draftSaveInProgressGeneration,
             String name,
             String length,
             String width,
