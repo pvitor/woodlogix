@@ -170,18 +170,10 @@ public class PricingController implements Initializable {
         configureWorkpieceTable();
         projectComboBox.valueProperty().addListener((observable, oldValue, newValue) -> {
             if (projectWorkpiecesLoading && !restoringDraft) {
-                restoringDraft = true;
-                try {
-                    if (projectSwitchTarget != null) {
-                        projectComboBox.getSelectionModel().select(projectSwitchTarget);
-                    } else if (oldValue != null) {
-                        projectComboBox.getSelectionModel().select(oldValue);
-                    } else {
-                        projectComboBox.getSelectionModel().clearSelection();
-                    }
-                } finally {
-                    restoringDraft = false;
-                }
+                scheduleProjectSelectionRestore(
+                        projectWorkpiecesLoadGeneration,
+                        projectSwitchTarget,
+                        oldValue);
                 return;
             }
             if (!restoringDraft && !sameProject(oldValue, newValue)) {
@@ -779,10 +771,16 @@ public class PricingController implements Initializable {
                         .map(PricingWorkpiece::fromProject).toList(),
                 messages,
                 workpieces -> {
-                    if (loadGeneration != projectWorkpiecesLoadGeneration
-                            || projectComboBox.getValue() == null
-                            || !newProject.id().equals(projectComboBox.getValue().id())) {
+                    if (loadGeneration != projectWorkpiecesLoadGeneration) {
                         return;
+                    }
+                    restoringDraft = true;
+                    try {
+                        if (!sameProject(projectComboBox.getValue(), newProject)) {
+                            projectComboBox.getSelectionModel().select(newProject);
+                        }
+                    } finally {
+                        restoringDraft = false;
                     }
                     projectWorkpiecesLoading = false;
                     projectComboBox.setDisable(false);
@@ -803,9 +801,7 @@ public class PricingController implements Initializable {
                     }
                 },
                 message -> {
-                    if (loadGeneration != projectWorkpiecesLoadGeneration
-                            || projectComboBox.getValue() == null
-                            || !newProject.id().equals(projectComboBox.getValue().id())) {
+                    if (loadGeneration != projectWorkpiecesLoadGeneration) {
                         return;
                     }
                     projectWorkpiecesLoading = false;
@@ -863,13 +859,15 @@ public class PricingController implements Initializable {
     private void restoreProjectSwitchSnapshot(ProjectSwitchSnapshot snapshot) {
         restoringDraft = true;
         try {
-            projectComboBox.getSelectionModel().clearSelection();
             if (snapshot.previousProject() != null) {
-                projectComboBox.getItems().stream()
-                        .filter(project -> project.id().equals(
-                                snapshot.previousProject().id()))
-                        .findFirst()
-                        .ifPresent(projectComboBox.getSelectionModel()::select);
+                if (projectComboBox.getValue() == null
+                        || !sameProject(projectComboBox.getValue(),
+                                snapshot.previousProject())) {
+                    projectComboBox.getSelectionModel()
+                            .select(snapshot.previousProject());
+                }
+            } else {
+                projectComboBox.getSelectionModel().clearSelection();
             }
             workpieceTable.setItems(FXCollections.observableArrayList(
                     snapshot.workpieces()));
@@ -917,6 +915,32 @@ public class PricingController implements Initializable {
         } else {
             comboBox.getSelectionModel().select(value);
         }
+    }
+
+    private void scheduleProjectSelectionRestore(
+            long loadGeneration,
+            SalesProjectRow target,
+            SalesProjectRow fallback
+    ) {
+        Platform.runLater(() -> {
+            if (loadGeneration != projectWorkpiecesLoadGeneration
+                    || !projectWorkpiecesLoading
+                    || restoringDraft) {
+                return;
+            }
+            SalesProjectRow projectToSelect =
+                    target != null ? target : fallback;
+            restoringDraft = true;
+            try {
+                if (projectToSelect == null) {
+                    projectComboBox.getSelectionModel().clearSelection();
+                } else if (!sameProject(projectComboBox.getValue(), projectToSelect)) {
+                    projectComboBox.getSelectionModel().select(projectToSelect);
+                }
+            } finally {
+                restoringDraft = false;
+            }
+        });
     }
 
     private void updateEditingIndicator() {

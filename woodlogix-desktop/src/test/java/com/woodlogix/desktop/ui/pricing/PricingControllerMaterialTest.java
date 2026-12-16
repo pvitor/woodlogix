@@ -949,8 +949,13 @@ class PricingControllerMaterialTest {
                     projectCombo().getItems().stream()
                             .filter(project -> "third".equals(project.id()))
                             .findFirst().orElseThrow());
-            assertEquals("second", projectCombo().getValue().id());
             assertEquals(operationCount, controlled.operationCount());
+            return null;
+        });
+
+        fx(() -> {
+            assertEquals("second", projectCombo().getValue().id());
+            assertTrue(projectCombo().isDisabled());
             return null;
         });
 
@@ -1036,10 +1041,63 @@ class PricingControllerMaterialTest {
             int countBefore = controlled.operationCount();
 
             projectCombo().getSelectionModel().select(third);
-
-            assertEquals("second", projectCombo().getValue().id());
             assertEquals(countBefore, controlled.operationCount());
             assertTrue(projectCombo().isDisabled());
+            return null;
+        });
+
+        fx(() -> {
+            assertEquals("second", projectCombo().getValue().id());
+            assertTrue(projectCombo().isDisabled());
+            return null;
+        });
+    }
+
+    @Test
+    void obsoleteScheduledSelectionRestoreDoesNotOverrideNewerOperation() throws Exception {
+        fx(() -> {
+            SalesProjectRow first = new SalesProjectRow(
+                    "first", "First", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            SalesProjectRow second = new SalesProjectRow(
+                    "second", "Second", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            SalesProjectRow third = new SalesProjectRow(
+                    "third", "Third", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(first, second, third);
+            ReflectionTestUtils.setField(controller, "restoringDraft", true);
+            projectCombo().getSelectionModel().select(first);
+            ReflectionTestUtils.setField(controller, "restoringDraft", false);
+            ReflectionTestUtils.setField(controller, "projectWorkpiecesLoading", true);
+
+            ReflectionTestUtils.setField(controller, "projectSwitchTarget", second);
+            ReflectionTestUtils.setField(
+                    controller, "projectWorkpiecesLoadGeneration", 10L);
+            ReflectionTestUtils.invokeMethod(
+                    controller,
+                    "scheduleProjectSelectionRestore",
+                    10L,
+                    second,
+                    first);
+
+            ReflectionTestUtils.setField(controller, "projectSwitchTarget", third);
+            ReflectionTestUtils.setField(
+                    controller, "projectWorkpiecesLoadGeneration", 11L);
+            ReflectionTestUtils.invokeMethod(
+                    controller,
+                    "scheduleProjectSelectionRestore",
+                    11L,
+                    third,
+                    first);
+            ReflectionTestUtils.setField(controller, "restoringDraft", true);
+            projectCombo().getSelectionModel().select(first);
+            ReflectionTestUtils.setField(controller, "restoringDraft", false);
+            return null;
+        });
+
+        fx(() -> {
+            assertEquals("third", projectCombo().getValue().id());
             return null;
         });
     }
