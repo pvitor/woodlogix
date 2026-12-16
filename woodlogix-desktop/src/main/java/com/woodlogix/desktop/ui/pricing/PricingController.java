@@ -100,6 +100,7 @@ public class PricingController implements Initializable {
     private long hardwareSaveGeneration;
     private long draftSaveGeneration;
     private boolean draftSaveInProgress;
+    private long draftSaveInProgressGeneration;
     private DraftSaveStatus draftSaveStatus = DraftSaveStatus.SAVED;
     private BooleanSupplier unsavedWorkpieceConfirmation = this::confirmDiscardUnsavedWorkpiece;
     private BooleanSupplier standaloneWorkpieceConfirmation =
@@ -617,26 +618,36 @@ public class PricingController implements Initializable {
             }
             return;
         }
+        if (draftSaveInProgress) {
+            setDraftStatusPending();
+            draftSaveTimer.playFromStart();
+            return;
+        }
         draftSaveGeneration++;
         long saveGeneration = draftSaveGeneration;
         long hardwareGeneration = hardwareSaveGeneration;
         draftSaveInProgress = true;
+        draftSaveInProgressGeneration = saveGeneration;
         setDraftStatusSaving();
         taskRunner.execute(() -> {
             estimateDraftService.saveActiveDraft(data);
             return null;
         }, messages, ignored -> {
             markHardwareDraftSaved(hardwareGeneration);
-            if (saveGeneration == draftSaveGeneration) {
+            if (saveGeneration == draftSaveInProgressGeneration) {
                 draftSaveInProgress = false;
+            }
+            if (saveGeneration == draftSaveGeneration) {
                 setDraftStatusSaved();
             }
             if (onSuccess != null) {
                 onSuccess.run();
             }
         }, message -> {
-            if (saveGeneration == draftSaveGeneration) {
+            if (saveGeneration == draftSaveInProgressGeneration) {
                 draftSaveInProgress = false;
+            }
+            if (saveGeneration == draftSaveGeneration) {
                 setDraftStatusFailed();
                 StatusLabelSupport.setError(statusLabel, message);
             }
@@ -838,6 +849,8 @@ public class PricingController implements Initializable {
                 hardwareSaveGeneration,
                 draftSaveStatus,
                 draftSaveTimer.getStatus() == Animation.Status.RUNNING,
+                draftSaveInProgress,
+                draftSaveInProgressGeneration,
                 nameField.getText(),
                 lengthField.getText(),
                 widthField.getText(),
@@ -903,6 +916,9 @@ public class PricingController implements Initializable {
                             usage.getHardware(), usage.getQuantity())));
             hardwareUsagesDirty = snapshot.hardwareUsagesDirty();
             hardwareSaveGeneration = snapshot.hardwareSaveGeneration();
+            draftSaveInProgress = snapshot.draftSaveInProgress();
+            draftSaveInProgressGeneration =
+                    snapshot.draftSaveInProgressGeneration();
             renderHardwareSummary();
             updateEditingIndicator();
             updateSummary();
@@ -938,7 +954,7 @@ public class PricingController implements Initializable {
     }
 
     private void resumeDraftSaveAfterProjectSwitch(ProjectSwitchSnapshot snapshot) {
-        if (!snapshot.draftSaveTimerPending() || draftSaveInProgress) {
+        if (!snapshot.draftSaveTimerPending()) {
             return;
         }
         setDraftStatusPending();
@@ -1107,6 +1123,8 @@ public class PricingController implements Initializable {
             long hardwareSaveGeneration,
             DraftSaveStatus draftSaveStatus,
             boolean draftSaveTimerPending,
+            boolean draftSaveInProgress,
+            long draftSaveInProgressGeneration,
             String name,
             String length,
             String width,

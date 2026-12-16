@@ -176,12 +176,15 @@ class PricingControllerMaterialTest {
 
             StatusLabelSupport.setSuccess(statusLabel(), "Piece added.");
             field("wasteField").setText("25");
+            PauseTransition timer = (PauseTransition) ReflectionTestUtils
+                    .getField(controller, "draftSaveTimer");
+            timer.stop();
+            oldSave.fail("old failure");
             ReflectionTestUtils.invokeMethod(controller, "saveDraft");
             PendingOperation<?> newSave = controlled.lastOperation();
 
             newSave.fail("new failure");
             assertEquals("new failure", statusLabel().getText());
-            oldSave.fail("old failure");
             assertEquals("new failure", statusLabel().getText());
             assertEquals("Draft was not saved", draftStatus().getText());
             return null;
@@ -202,6 +205,76 @@ class PricingControllerMaterialTest {
             assertEquals(Animation.Status.STOPPED, timer.getStatus());
             assertEquals("Saving draft...", draftStatus().getText());
             assertEquals(1, controlled.operationCount());
+            return null;
+        });
+    }
+
+    @Test
+    void oldDraftCallbackDoesNotKeepInProgressAndNewEditResavesAfterSwapFailure()
+            throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        final PendingOperation<?>[] oldSaveHolder = new PendingOperation<?>[1];
+        fx(() -> {
+            SalesProjectRow first = new SalesProjectRow(
+                    "first", "First", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            SalesProjectRow second = new SalesProjectRow(
+                    "second", "Second", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(first, second);
+            ReflectionTestUtils.setField(controller, "restoringDraft", true);
+            projectCombo().getSelectionModel().select(first);
+            ReflectionTestUtils.setField(controller, "restoringDraft", false);
+
+            field("wasteField").setText("15");
+            ReflectionTestUtils.invokeMethod(controller, "saveDraft");
+            assertTrue((boolean) ReflectionTestUtils.getField(
+                    controller, "draftSaveInProgress"));
+            oldSaveHolder[0] = controlled.lastOperation();
+
+            field("wasteField").setText("20");
+            assertEquals("Changes pending", draftStatus().getText());
+
+            projectCombo().getSelectionModel().select(second);
+            return null;
+        });
+
+        fx(() -> null);
+        PendingOperation<?> loadOperation = controlled.lastOperation();
+        loadOperation.fail("server unavailable");
+
+        fx(() -> {
+            assertEquals("first", projectCombo().getValue().id());
+            assertEquals("Changes pending", draftStatus().getText());
+            PauseTransition timer = (PauseTransition) ReflectionTestUtils
+                    .getField(controller, "draftSaveTimer");
+            assertEquals(Animation.Status.RUNNING, timer.getStatus());
+            return null;
+        });
+
+        fx(() -> {
+            oldSaveHolder[0].succeed();
+            assertFalse((boolean) ReflectionTestUtils.getField(
+                    controller, "draftSaveInProgress"));
+            PauseTransition timer = (PauseTransition) ReflectionTestUtils
+                    .getField(controller, "draftSaveTimer");
+            assertEquals(Animation.Status.RUNNING, timer.getStatus());
+            timer.stop();
+            ReflectionTestUtils.invokeMethod(controller, "saveDraft");
+            assertEquals("Saving draft...", draftStatus().getText());
+            return null;
+        });
+
+        fx(() -> {
+            assertEquals(3, controlled.operationCount());
+            PendingOperation<?> latestSave = controlled.lastOperation();
+            assertNotSame(oldSaveHolder[0], latestSave);
+            EstimateDraftData latestDraft =
+                    (EstimateDraftData) ReflectionTestUtils.invokeMethod(
+                            controller, "buildDraftData");
+            assertEquals(new BigDecimal("20"),
+                    latestDraft.wasteFactor());
             return null;
         });
     }
@@ -315,6 +388,10 @@ class PricingControllerMaterialTest {
             PendingOperation<?> oldSave = controlled.lastOperation();
 
             field("wasteField").setText("25");
+            oldSave.succeed();
+            PauseTransition timer = (PauseTransition) ReflectionTestUtils
+                    .getField(controller, "draftSaveTimer");
+            timer.stop();
             ReflectionTestUtils.invokeMethod(controller, "saveDraft");
             PendingOperation<?> newSave = controlled.lastOperation();
 
