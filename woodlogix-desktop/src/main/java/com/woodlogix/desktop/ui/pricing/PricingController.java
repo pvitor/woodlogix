@@ -1084,7 +1084,7 @@ public class PricingController implements Initializable {
             return;
         }
         if (previousProject == null) {
-            loadWorkpieces(chosenProject);
+            loadWorkpieces(chosenProject, true);
         } else {
             beginProjectSwitch(previousProject, chosenProject);
         }
@@ -1141,6 +1141,10 @@ public class PricingController implements Initializable {
     }
 
     private void loadWorkpieces(SalesProjectRow project) {
+        loadWorkpieces(project, false);
+    }
+
+    private void loadWorkpieces(SalesProjectRow project, boolean restoreSelectionOnFailure) {
         if (project == null) {
             projectWorkpiecesLoadGeneration++;
             projectWorkpiecesLoading = false;
@@ -1149,6 +1153,10 @@ public class PricingController implements Initializable {
             return;
         }
         projectWorkpiecesLoading = true;
+        projectSwitchTarget = restoreSelectionOnFailure ? project : null;
+        if (restoreSelectionOnFailure) {
+            projectComboBox.setDisable(true);
+        }
         long loadGeneration = ++projectWorkpiecesLoadGeneration;
         taskRunner.execute(() -> workpieceService.findByProject(project.id()).stream()
                         .map(PricingWorkpiece::fromProject).toList(), messages,
@@ -1157,6 +1165,10 @@ public class PricingController implements Initializable {
                             && projectComboBox.getValue() != null
                             && project.id().equals(projectComboBox.getValue().id())) {
                         projectWorkpiecesLoading = false;
+                        if (restoreSelectionOnFailure) {
+                            projectComboBox.setDisable(false);
+                            projectSwitchTarget = null;
+                        }
                         workpieceTable.setItems(FXCollections.observableArrayList(workpieces));
                         StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
                         saveDraft();
@@ -1171,6 +1183,16 @@ public class PricingController implements Initializable {
                             && project.id().equals(projectComboBox.getValue().id())) {
                         StatusLabelSupport.setError(statusLabel, message);
                         projectWorkpiecesLoading = false;
+                        if (restoreSelectionOnFailure) {
+                            restoringDraft = true;
+                            try {
+                                projectComboBox.getSelectionModel().clearSelection();
+                            } finally {
+                                restoringDraft = false;
+                            }
+                            projectComboBox.setDisable(false);
+                            projectSwitchTarget = null;
+                        }
                         if (closeRequested) {
                             finishCloseSave();
                         }

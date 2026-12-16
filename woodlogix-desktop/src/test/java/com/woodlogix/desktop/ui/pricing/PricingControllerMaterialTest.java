@@ -1008,6 +1008,204 @@ class PricingControllerMaterialTest {
     }
 
     @Test
+    void firstProjectLoadFailureClearsSelectionAndRestoresLoadingState() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            SalesProjectRow first = new SalesProjectRow(
+                    "first", "First", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(first);
+            projectCombo().getSelectionModel().select(first);
+            return null;
+        });
+
+        fx(() -> null);
+        PendingOperation<?> loadOperation = controlled.lastOperation();
+        fx(() -> {
+            assertEquals("first", projectCombo().getValue().id());
+            assertTrue(projectCombo().isDisabled());
+            assertTrue((boolean) ReflectionTestUtils.getField(
+                    controller, "projectWorkpiecesLoading"));
+            return null;
+        });
+
+        loadOperation.fail("server unavailable");
+
+        fx(() -> {
+            assertNull(projectCombo().getValue());
+            assertFalse(projectCombo().isDisabled());
+            assertFalse((boolean) ReflectionTestUtils.getField(
+                    controller, "projectWorkpiecesLoading"));
+            assertEquals("server unavailable", statusLabel().getText());
+            return null;
+        });
+    }
+
+    @Test
+    void firstProjectLoadFailurePreservesStandalonePiece() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            SalesProjectRow first = new SalesProjectRow(
+                    "first", "First", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(first);
+            ReflectionTestUtils.setField(
+                    controller,
+                    "standaloneWorkpieceConfirmation",
+                    (BooleanSupplier) () -> true);
+            table().getItems().setAll(new PricingWorkpiece(
+                    null, "Standalone", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false));
+            projectCombo().getSelectionModel().select(first);
+            return null;
+        });
+
+        fx(() -> null);
+        controlled.lastOperation().fail("server unavailable");
+
+        fx(() -> {
+            assertNull(projectCombo().getValue());
+            assertEquals(1, table().getItems().size());
+            assertEquals("Standalone", table().getItems().get(0).getName());
+            assertEquals("server unavailable", statusLabel().getText());
+            return null;
+        });
+    }
+
+    @Test
+    void firstProjectLoadFailurePreservesFormAndHardware() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            SalesProjectRow first = new SalesProjectRow(
+                    "first", "First", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(first);
+            ReflectionTestUtils.setField(
+                    controller,
+                    "projectContextConfirmation",
+                    (BooleanSupplier) () -> true);
+            ReflectionTestUtils.setField(
+                    controller,
+                    "unsavedWorkpieceConfirmation",
+                    (BooleanSupplier) () -> true);
+            fillForm();
+            HardwareRow hinge = new HardwareRow(
+                    "hinge", "Hinge", "PAIR", bd("25"));
+            ReflectionTestUtils.setField(controller, "hardwares", List.of(hinge));
+            hardwareCombo().getItems().setAll(hinge);
+            hardwareCombo().getSelectionModel().select(hinge);
+            hardwareQuantity().setText("2");
+            ReflectionTestUtils.invokeMethod(controller, "addHardware");
+            projectCombo().getSelectionModel().select(first);
+            return null;
+        });
+
+        fx(() -> null);
+        controlled.lastOperation().fail("server unavailable");
+
+        fx(() -> {
+            assertNull(projectCombo().getValue());
+            assertEquals("Panel", field("nameField").getText());
+            assertEquals("100", field("lengthField").getText());
+            assertEquals("200", field("widthField").getText());
+            assertEquals(1,
+                    ((List<HardwareUsage>) ReflectionTestUtils.getField(
+                            controller, "hardwareUsages")).size());
+            assertEquals(2,
+                    ((List<HardwareUsage>) ReflectionTestUtils.getField(
+                            controller, "hardwareUsages")).get(0).getQuantity());
+            return null;
+        });
+    }
+
+    @Test
+    void obsoleteFirstProjectLoadFailureDoesNotAlterNewerContext() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            SalesProjectRow first = new SalesProjectRow(
+                    "first", "First", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            SalesProjectRow second = new SalesProjectRow(
+                    "second", "Second", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(first, second);
+            table().getItems().setAll(new PricingWorkpiece(
+                    null, "Standalone", bd("100"), bd("200"), 1,
+                    original, null, false, false, false, false));
+            ReflectionTestUtils.setField(
+                    controller,
+                    "standaloneWorkpieceConfirmation",
+                    (BooleanSupplier) () -> true);
+            projectCombo().getSelectionModel().select(first);
+            return null;
+        });
+
+        fx(() -> null);
+        PendingOperation<?> oldLoad = controlled.lastOperation();
+        fx(() -> {
+            ReflectionTestUtils.setField(
+                    controller,
+                    "projectWorkpiecesLoadGeneration",
+                    ((long) ReflectionTestUtils.getField(
+                            controller, "projectWorkpiecesLoadGeneration")) + 1);
+            ReflectionTestUtils.setField(
+                    controller, "projectWorkpiecesLoading", false);
+            projectCombo().setDisable(false);
+            ReflectionTestUtils.setField(
+                    controller, "projectSwitchTarget", null);
+            projectCombo().getSelectionModel().clearSelection();
+            StatusLabelSupport.setSuccess(statusLabel(), "Newer context.");
+            table().getItems().setAll(new PricingWorkpiece(
+                    null, "New standalone", bd("300"), bd("400"), 2,
+                    original, null, false, false, false, false));
+            return null;
+        });
+
+        oldLoad.fail("old failure");
+
+        fx(() -> {
+            assertNull(projectCombo().getValue());
+            assertEquals("Newer context.", statusLabel().getText());
+            assertEquals("New standalone", table().getItems().get(0).getName());
+            assertFalse((boolean) ReflectionTestUtils.getField(
+                    controller, "projectWorkpiecesLoading"));
+            return null;
+        });
+    }
+
+    @Test
+    void successfulFirstProjectLoadContinuesNormally() throws Exception {
+        ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
+        loadControllerWithRunner(controlled);
+        fx(() -> {
+            SalesProjectRow first = new SalesProjectRow(
+                    "first", "First", "Customer", null, null,
+                    "", bd("0"), SalesStage.CONTACT);
+            projectCombo().getItems().setAll(first);
+            projectCombo().getSelectionModel().select(first);
+            return null;
+        });
+
+        fx(() -> null);
+        controlled.lastOperation().succeedValue(List.of(new PricingWorkpiece(
+                "first-piece", "First panel", bd("300"), bd("400"), 2,
+                original, null, false, false, false, false)));
+
+        fx(() -> {
+            assertEquals("first", projectCombo().getValue().id());
+            assertFalse(projectCombo().isDisabled());
+            assertFalse((boolean) ReflectionTestUtils.getField(
+                    controller, "projectWorkpiecesLoading"));
+            assertEquals("First panel", table().getItems().get(0).getName());
+            return null;
+        });
+    }
+
+    @Test
     void loadingFailureRestoresPreviousProjectTableFormHardwareAndDraft() throws Exception {
         ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
         loadControllerWithRunner(controlled);
