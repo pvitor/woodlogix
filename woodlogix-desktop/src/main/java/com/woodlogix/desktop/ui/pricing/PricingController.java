@@ -89,6 +89,8 @@ public class PricingController implements Initializable {
     private boolean closeRequested;
     private boolean projectWorkpiecesLoading;
     private long projectWorkpiecesLoadGeneration;
+    private SalesProjectRow projectSwitchTarget;
+    private ProjectSwitchSnapshot pendingProjectSwitchSnapshot;
     private boolean hardwareUsagesDirty;
     private long hardwareSaveGeneration;
     private long draftSaveGeneration;
@@ -167,6 +169,21 @@ public class PricingController implements Initializable {
         configureComboBoxes();
         configureWorkpieceTable();
         projectComboBox.valueProperty().addListener((observable, oldValue, newValue) -> {
+            if (projectWorkpiecesLoading && !restoringDraft) {
+                restoringDraft = true;
+                try {
+                    if (projectSwitchTarget != null) {
+                        projectComboBox.getSelectionModel().select(projectSwitchTarget);
+                    } else if (oldValue != null) {
+                        projectComboBox.getSelectionModel().select(oldValue);
+                    } else {
+                        projectComboBox.getSelectionModel().clearSelection();
+                    }
+                } finally {
+                    restoringDraft = false;
+                }
+                return;
+            }
             if (!restoringDraft && !sameProject(oldValue, newValue)) {
                 boolean hasDiscardableStandalonePieces = hasStandaloneWorkpieces();
                 boolean hasDiscardableFormOrHardware = hasUnsavedWorkpieceContent();
@@ -206,7 +223,11 @@ public class PricingController implements Initializable {
                                     .toList()));
                     saveDraft();
                 } else {
-                    beginProjectSwitch(oldValue, newValue);
+                    if (oldValue == null) {
+                        loadWorkpieces(newValue);
+                    } else {
+                        beginProjectSwitch(oldValue, newValue);
+                    }
                 }
                 updateSummary();
             }
@@ -254,6 +275,10 @@ public class PricingController implements Initializable {
             return;
         }
         projectWorkpiecesLoadGeneration++;
+        projectWorkpiecesLoading = false;
+        projectComboBox.setDisable(false);
+        projectSwitchTarget = null;
+        pendingProjectSwitchSnapshot = null;
         clearForm();
         List<PricingWorkpiece> standaloneWorkpieces =
                 workpieceTable.getItems().stream()
@@ -741,11 +766,14 @@ public class PricingController implements Initializable {
 
     private void beginProjectSwitch(SalesProjectRow previousProject, SalesProjectRow newProject) {
         if (projectWorkpiecesLoading) {
-            projectWorkpiecesLoadGeneration++;
+            return;
         }
         ProjectSwitchSnapshot snapshot = captureProjectSwitchSnapshot(previousProject);
+        pendingProjectSwitchSnapshot = snapshot;
+        projectSwitchTarget = newProject;
         draftSaveTimer.stop();
         projectWorkpiecesLoading = true;
+        projectComboBox.setDisable(true);
         long loadGeneration = ++projectWorkpiecesLoadGeneration;
         taskRunner.execute(() -> workpieceService.findByProject(newProject.id()).stream()
                         .map(PricingWorkpiece::fromProject).toList(),
@@ -757,6 +785,9 @@ public class PricingController implements Initializable {
                         return;
                     }
                     projectWorkpiecesLoading = false;
+                    projectComboBox.setDisable(false);
+                    projectSwitchTarget = null;
+                    pendingProjectSwitchSnapshot = null;
                     if (hardwareUsagesDirty) {
                         restoreHardwareUsagesBaseline();
                     }
@@ -779,6 +810,9 @@ public class PricingController implements Initializable {
                     }
                     projectWorkpiecesLoading = false;
                     restoreProjectSwitchSnapshot(snapshot);
+                    projectComboBox.setDisable(false);
+                    projectSwitchTarget = null;
+                    pendingProjectSwitchSnapshot = null;
                     StatusLabelSupport.setError(statusLabel, message);
                 });
     }
