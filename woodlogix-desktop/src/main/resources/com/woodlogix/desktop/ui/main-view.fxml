@@ -80,6 +80,18 @@
                             </StackPane>
                         </graphic>
                     </Button>
+                    <Button fx:id="standaloneEstimateButton"
+                            text="%nav.standalone-estimate"
+                            onAction="#showStandaloneEstimate"
+                            styleClass="navigation-button"
+                            contentDisplay="LEFT" graphicTextGap="10.0">
+                        <graphic>
+                            <StackPane styleClass="navigation-icon-slot">
+                                <SVGPath styleClass="navigation-icon"
+                                         content="M2 2 H12 L14 4 V14 H2 Z M10 2 V5 H14 M4.5 8 H11.5 M4.5 11 H10"/>
+                            </StackPane>
+                        </graphic>
+                    </Button>
                 </VBox>
                 <VBox spacing="5.0" styleClass="navigation-group">
                     <Label text="%nav.sales" styleClass="navigation-heading"/>

@@ -4,6 +4,8 @@ import com.woodlogix.desktop.ui.dashboard.DashboardController;
 import com.woodlogix.desktop.ui.client.CustomerController;
 import com.woodlogix.desktop.ui.environment.EnvironmentController;
 import com.woodlogix.desktop.ui.pricing.PricingController;
+import com.woodlogix.desktop.ui.standalone.StandaloneEstimateController;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
@@ -11,6 +13,8 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -30,6 +34,8 @@ public class MainViewController implements Initializable {
     private static final String CUSTOMER_VIEW_PATH = "client/customer-view.fxml";
     private static final String ENVIRONMENT_VIEW_PATH = "environment/environment-view.fxml";
     private static final String PRICING_VIEW_PATH = "pricing/pricing-view.fxml";
+    private static final String STANDALONE_ESTIMATE_VIEW_PATH =
+            "standalone/standalone-estimate-view.fxml";
 
     private final ConfigurableApplicationContext applicationContext;
     private final Map<String, Node> viewCache = new HashMap<>();
@@ -37,8 +43,10 @@ public class MainViewController implements Initializable {
     private CustomerController customerController;
     private EnvironmentController environmentController;
     private PricingController pricingController;
+    private StandaloneEstimateController standaloneEstimateController;
     private String currentViewPath;
     private ResourceBundle messages;
+    private Stage hostWindow;
 
     @FXML private StackPane contentHost;
     @FXML private Label sectionLabel;
@@ -47,6 +55,7 @@ public class MainViewController implements Initializable {
     @FXML private Button environmentsButton;
     @FXML private Button materialsButton;
     @FXML private Button pricingButton;
+    @FXML private Button standaloneEstimateButton;
     @FXML private Button pipelineButton;
 
     public MainViewController(ConfigurableApplicationContext applicationContext) {
@@ -57,6 +66,7 @@ public class MainViewController implements Initializable {
     public void initialize(URL location, ResourceBundle resources) {
         messages = resources;
         showDashboard();
+        Platform.runLater(this::installCloseHandler);
     }
 
     @FXML
@@ -85,6 +95,12 @@ public class MainViewController implements Initializable {
     }
 
     @FXML
+    private void showStandaloneEstimate() {
+        navigate(STANDALONE_ESTIMATE_VIEW_PATH,
+                "nav.standalone-estimate", standaloneEstimateButton);
+    }
+
+    @FXML
     private void showPipeline() {
         navigate("kanban/kanban-view.fxml", "tab.pipeline", pipelineButton);
     }
@@ -97,7 +113,30 @@ public class MainViewController implements Initializable {
             return true;
         }
         return !CUSTOMER_VIEW_PATH.equals(viewPath)
-                && !ENVIRONMENT_VIEW_PATH.equals(viewPath);
+                && !ENVIRONMENT_VIEW_PATH.equals(viewPath)
+                && !STANDALONE_ESTIMATE_VIEW_PATH.equals(viewPath);
+    }
+
+    private void installCloseHandler() {
+        if (hostWindow != null || contentHost.getScene() == null
+                || !(contentHost.getScene().getWindow() instanceof Stage stage)) {
+            return;
+        }
+        hostWindow = stage;
+        hostWindow.addEventFilter(
+                WindowEvent.WINDOW_CLOSE_REQUEST, this::protectStandaloneEstimateOnClose);
+    }
+
+    private void protectStandaloneEstimateOnClose(WindowEvent event) {
+        if (!confirmCurrentViewClose()) {
+            event.consume();
+        }
+    }
+
+    private boolean confirmCurrentViewClose() {
+        return !STANDALONE_ESTIMATE_VIEW_PATH.equals(currentViewPath)
+                || standaloneEstimateController == null
+                || standaloneEstimateController.confirmLeaveIfUnsaved();
     }
 
     private void navigate(String viewPath, String titleKey, Button selectedButton) {
@@ -106,6 +145,12 @@ public class MainViewController implements Initializable {
                     && !PRICING_VIEW_PATH.equals(viewPath)
                     && pricingController != null
                     && !pricingController.confirmLeaveIfUnsaved()) {
+                return;
+            }
+            if (STANDALONE_ESTIMATE_VIEW_PATH.equals(currentViewPath)
+                    && !STANDALONE_ESTIMATE_VIEW_PATH.equals(viewPath)
+                    && standaloneEstimateController != null
+                    && !standaloneEstimateController.confirmLeaveIfUnsaved()) {
                 return;
             }
             if (CUSTOMER_VIEW_PATH.equals(currentViewPath)
@@ -117,6 +162,11 @@ public class MainViewController implements Initializable {
                     && !ENVIRONMENT_VIEW_PATH.equals(viewPath)
                     && environmentController != null) {
                 environmentController.invalidateOperations();
+            }
+            if (STANDALONE_ESTIMATE_VIEW_PATH.equals(currentViewPath)
+                    && !STANDALONE_ESTIMATE_VIEW_PATH.equals(viewPath)
+                    && standaloneEstimateController != null) {
+                standaloneEstimateController.invalidateOperations();
             }
             boolean viewAlreadyExists = viewCache.containsKey(viewPath);
             Node view = viewCache.computeIfAbsent(viewPath, this::loadView);
@@ -166,6 +216,11 @@ public class MainViewController implements Initializable {
                 this.pricingController = pricingController;
                 viewRefreshers.put(viewPath, pricingController::refreshCatalogs);
             }
+            if (loader.getController()
+                    instanceof StandaloneEstimateController standaloneEstimateController) {
+                this.standaloneEstimateController = standaloneEstimateController;
+                viewRefreshers.put(viewPath, standaloneEstimateController::refreshData);
+            }
             return view;
         } catch (IOException exception) {
             throw new IllegalStateException("Could not load view " + viewPath, exception);
@@ -177,6 +232,7 @@ public class MainViewController implements Initializable {
             case "customers" -> showCustomers();
             case "environments" -> showEnvironments();
             case "pricing" -> showPricing();
+            case "standalone-estimate" -> showStandaloneEstimate();
             case "materials" -> showMaterials();
             case "pipeline" -> showPipeline();
             default -> LOGGER.warn("Ignoring unknown dashboard destination");
@@ -185,7 +241,7 @@ public class MainViewController implements Initializable {
 
     private void updateNavigationSelection(Button selectedButton) {
         List.of(dashboardButton, customersButton, environmentsButton,
-                        materialsButton, pricingButton, pipelineButton)
+                        materialsButton, pricingButton, standaloneEstimateButton, pipelineButton)
                 .forEach(button -> button.getStyleClass().remove("navigation-button-selected"));
         selectedButton.getStyleClass().add("navigation-button-selected");
     }
