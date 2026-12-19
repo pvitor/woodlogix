@@ -246,7 +246,7 @@ As decisões de produto e a direção arquitetural aprovada são:
 
 ### Reformulação aprovada do Orçamento avulso
 
-A reformulação do Orçamento avulso está **funcionalmente aprovada, mas ainda não implementada**. `EstimateDraft` continuará responsável exclusivamente pelo orçamento vinculado a projeto e pelo registro global `active` que já representa esse fluxo. O ciclo avulso será isolado em um agregado independente `StandaloneEstimate`, no Core, coordenado por um caso de uso próprio na Application e persistido por entidades, repositories e adapters próprios no Server.
+A reformulação do Orçamento avulso está **funcionalmente aprovada, mas ainda não implementada**. Atualmente, o registro global `active` pode representar tanto o fluxo vinculado quanto o antigo fluxo avulso em `EstimateDraft`. Após a migration V3 descartar o registro avulso com `project_id IS NULL`, `EstimateDraft` e `/active-draft` permanecerão destinados exclusivamente ao orçamento vinculado a projeto. O ciclo avulso será isolado em um agregado independente `StandaloneEstimate`, no Core, coordenado por um caso de uso próprio na Application e persistido por entidades, repositories e adapters próprios no Server.
 
 Um `StandaloneEstimate` deverá possuir:
 
@@ -270,7 +270,7 @@ O usuário poderá:
 - escolher a data de validade por calendário;
 - gerar PDF independentemente da permanência do orçamento no banco.
 
-A validade inicial será de 15 dias. O usuário poderá escolher outra data; o orçamento permanece válido até o final da data escolhida. Quando a data termina, o orçamento deixa de estar disponível para recuperação normal e deverá ser excluído automaticamente conforme a estratégia implementada no Server, sem afetar orçamentos vinculados a projetos.
+A validade inicial será de 15 dias e será baseada em uma data (`LocalDate`). O usuário poderá escolher outra data. A semântica exata do vencimento nessa data, incluindo se ela vence no início ou permanece válida durante todo o dia, será definida no planejamento técnico. Quando o orçamento estiver vencido pela regra aprovada no planejamento, deixará de estar disponível para recuperação normal e deverá ser excluído automaticamente conforme a estratégia implementada no Server, sem afetar orçamentos vinculados a projetos.
 
 Ao recuperar um orçamento para modificação, a interface deverá sugerir hoje +15 dias. O usuário poderá escolher outra data. A validade sugerida ou escolhida só será persistida após uma alteração real ser salva. Abrir ou recuperar o orçamento, desfazer uma alteração ou executar um autosave sem alteração não renova a validade.
 
