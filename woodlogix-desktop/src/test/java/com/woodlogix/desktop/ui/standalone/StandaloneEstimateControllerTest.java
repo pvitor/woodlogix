@@ -3,6 +3,7 @@ package com.woodlogix.desktop.ui.standalone;
 import com.woodlogix.application.edgebanding.EdgeBandingRow;
 import com.woodlogix.application.hardware.HardwareRow;
 import com.woodlogix.application.material.MaterialRow;
+import com.woodlogix.desktop.WoodLogixApplication;
 import com.woodlogix.desktop.service.RemoteEdgeBandingService;
 import com.woodlogix.desktop.service.RemoteHardwareService;
 import com.woodlogix.desktop.service.RemoteMaterialService;
@@ -22,6 +23,9 @@ import javafx.scene.control.TextField;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
@@ -39,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -75,6 +80,39 @@ class StandaloneEstimateControllerTest {
         assertEquals(MATERIAL.id(),
                 materialCombo(controller).getItems().get(0).id());
         verify(fixture.estimates()).findAllValid();
+    }
+
+    @Test
+    void springContextCreatesControllerAndLoadsFxml() throws Exception {
+        try (ConfigurableApplicationContext context =
+                     new SpringApplicationBuilder(WoodLogixApplication.class)
+                             .web(WebApplicationType.NONE)
+                             .run("--spring.main.banner-mode=off",
+                                     "--logging.level.root=OFF",
+                                     "--logging.file.name=")) {
+            assertNotNull(context.getBean(RemoteStandaloneEstimateService.class));
+            assertNotNull(context.getBean(RemoteMaterialService.class));
+            assertNotNull(context.getBean(RemoteEdgeBandingService.class));
+            assertNotNull(context.getBean(RemoteHardwareService.class));
+            assertNotNull(context.getBean(StandaloneEstimatePdfService.class));
+            assertNotNull(context.getBean(UiTaskRunner.class));
+
+            fx(() -> {
+                StandaloneEstimateController controller =
+                        context.getBean(StandaloneEstimateController.class);
+                FXMLLoader loader = new FXMLLoader(
+                        StandaloneEstimateControllerTest.class.getResource(
+                                "/com/woodlogix/desktop/ui/standalone/"
+                                        + "standalone-estimate-view.fxml"),
+                        ResourceBundle.getBundle(
+                                "com.woodlogix.desktop.i18n.messages", Locale.US));
+                loader.setControllerFactory(context::getBean);
+                loader.load();
+                assertSame(controller, loader.getController());
+                controller.invalidateOperations();
+                return null;
+            });
+        }
     }
 
     @Test
