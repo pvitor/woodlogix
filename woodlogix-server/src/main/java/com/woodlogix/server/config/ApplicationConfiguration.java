@@ -24,6 +24,8 @@ import com.woodlogix.application.workpiece.ProjectWorkpiecePort;
 import com.woodlogix.application.proposal.ProposalManagement;
 import com.woodlogix.application.proposal.ProposalPersistencePort;
 import com.woodlogix.application.proposal.ProposalProjectPort;
+import com.woodlogix.application.standalone.StandaloneEstimateManagement;
+import com.woodlogix.application.standalone.StandaloneEstimatePersistencePort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -103,6 +105,19 @@ public class ApplicationConfiguration {
             TransactionPort transactions
     ) {
         return new EstimateDraft(drafts, transactions);
+    }
+
+    @Bean
+    public StandaloneEstimateManagement standaloneEstimateManagement(
+            StandaloneEstimatePersistencePort estimates,
+            MaterialCatalogPort materials,
+            EdgeBandingCatalogPort edgeBandings,
+            HardwareCatalogPort hardwares,
+            TransactionPort transactions,
+            Clock clock
+    ) {
+        return new StandaloneEstimateManagement(
+                estimates, materials, edgeBandings, hardwares, transactions, clock);
     }
 
     @Bean

@@ -2,28 +2,25 @@ package com.woodlogix.server.api.controller;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.woodlogix.application.edgebanding.EdgeBandingCatalogPort;
-import com.woodlogix.application.hardware.HardwareCatalogPort;
-import com.woodlogix.application.material.MaterialCatalogPort;
-import com.woodlogix.application.standalone.StandaloneEstimateManagement;
-import com.woodlogix.application.standalone.StandaloneEstimatePersistencePort;
-import com.woodlogix.application.transaction.TransactionPort;
 import com.woodlogix.server.WoodLogixServerApplication;
 import com.woodlogix.server.api.dto.ApiErrorResponse;
 import com.woodlogix.server.api.dto.StandaloneEstimateRequest;
 import com.woodlogix.server.api.dto.StandaloneEstimateResponse;
-import com.woodlogix.server.api.mapper.StandaloneEstimateMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
@@ -49,6 +46,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         classes = WoodLogixServerApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.MOCK
 )
+@AutoConfigureMockMvc
+@Import(StandaloneEstimateControllerIntegrationTest.TestClockConfiguration.class)
 class StandaloneEstimateControllerIntegrationTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 18);
     private static final LocalDate EXPIRES_ON = TODAY.plusDays(15);
@@ -57,30 +56,13 @@ class StandaloneEstimateControllerIntegrationTest {
     static Path temporaryDirectory;
 
     @Autowired
-    private StandaloneEstimatePersistencePort estimates;
-
-    @Autowired
-    private MaterialCatalogPort materials;
-
-    @Autowired
-    private EdgeBandingCatalogPort edgeBandings;
-
-    @Autowired
-    private HardwareCatalogPort hardwares;
-
-    @Autowired
-    private TransactionPort transactions;
-
-    @Autowired
-    private StandaloneEstimateMapper mapper;
+    private MockMvc mockMvc;
 
     @Autowired
     private ObjectMapper objectMapper;
 
     @Autowired
     private JdbcTemplate jdbc;
-
-    private MockMvc mockMvc;
 
     @DynamicPropertySource
     static void configureDatabase(DynamicPropertyRegistry registry) {
@@ -95,21 +77,6 @@ class StandaloneEstimateControllerIntegrationTest {
     void setUp() {
         clearFixtures();
         insertCatalogReferences();
-        Clock clock = Clock.fixed(
-                Instant.parse("2026-12-18T12:00:00Z"),
-                ZoneOffset.UTC);
-        StandaloneEstimateManagement management = new StandaloneEstimateManagement(
-                estimates,
-                materials,
-                edgeBandings,
-                hardwares,
-                transactions,
-                clock);
-        mockMvc = MockMvcBuilders
-                .standaloneSetup(new StandaloneEstimateController(
-                        management,
-                        mapper))
-                .build();
     }
 
     @Test
@@ -458,5 +425,16 @@ class StandaloneEstimateControllerIntegrationTest {
         assertNotNull(error.code());
         assertFalse(error.messageKey().isBlank());
         assertEquals(messageKey, error.messageKey());
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class TestClockConfiguration {
+        @Bean
+        @Primary
+        Clock standaloneEstimateClock() {
+            return Clock.fixed(
+                    Instant.parse("2026-12-18T12:00:00Z"),
+                    ZoneOffset.UTC);
+        }
     }
 }
