@@ -78,6 +78,42 @@ class StandaloneEstimateMigrationTest {
                   AND quantity = 6
                 """,
                 Integer.class));
+        assertEquals(1, jdbc.queryForObject("""
+                SELECT COUNT(*)
+                FROM project_estimates
+                WHERE id = 'other-standalone'
+                  AND project_id IS NULL
+                  AND waste_factor = 0.125
+                  AND estimated_hours = 12.5
+                  AND hourly_rate = 100.25
+                  AND machine_rate = 40.75
+                  AND profit_margin = 25.5
+                """,
+                Integer.class));
+        assertEquals(1, jdbc.queryForObject("""
+                SELECT COUNT(*)
+                FROM project_estimate_workpieces
+                WHERE id = 'other-standalone-workpiece'
+                  AND estimate_id = 'other-standalone'
+                  AND name = 'Other standalone panel'
+                  AND length_mm = 1250.5
+                  AND width_mm = 610.25
+                  AND quantity = 3
+                  AND material_id = 'material-1'
+                  AND edge_banding_id = 'edge-1'
+                  AND edge_top = 1
+                  AND edge_right = 1
+                """,
+                Integer.class));
+        assertEquals(1, jdbc.queryForObject("""
+                SELECT COUNT(*)
+                FROM project_estimate_hardwares
+                WHERE id = 'other-standalone-hardware'
+                  AND estimate_id = 'other-standalone'
+                  AND hardware_id = 'hardware-1'
+                  AND quantity = 6
+                """,
+                Integer.class));
 
         assertEquals(0, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM standalone_estimates",
@@ -126,10 +162,14 @@ class StandaloneEstimateMigrationTest {
 
         insertEstimate(jdbc, "active", null);
         insertEstimate(jdbc, "linked", "project-1");
+        insertEstimate(jdbc, "other-standalone", null);
         insertWorkpiece(jdbc, "legacy-workpiece", "active", "Legacy panel");
         insertWorkpiece(jdbc, "linked-workpiece", "linked", "Linked panel");
+        insertWorkpiece(jdbc, "other-standalone-workpiece",
+                "other-standalone", "Other standalone panel");
         insertHardware(jdbc, "legacy-hardware", "active");
         insertHardware(jdbc, "linked-hardware", "linked");
+        insertHardware(jdbc, "other-standalone-hardware", "other-standalone");
     }
 
     private static void insertEstimate(

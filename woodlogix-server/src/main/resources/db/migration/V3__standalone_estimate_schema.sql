@@ -2,18 +2,21 @@ DELETE FROM project_estimate_hardwares
 WHERE estimate_id IN (
     SELECT id
     FROM project_estimates
-    WHERE project_id IS NULL
+    WHERE id = 'active'
+      AND project_id IS NULL
 );
 
 DELETE FROM project_estimate_workpieces
 WHERE estimate_id IN (
     SELECT id
     FROM project_estimates
-    WHERE project_id IS NULL
+    WHERE id = 'active'
+      AND project_id IS NULL
 );
 
 DELETE FROM project_estimates
-WHERE project_id IS NULL;
+WHERE id = 'active'
+  AND project_id IS NULL;
 
 CREATE TABLE standalone_estimates (
     id VARCHAR(100) NOT NULL PRIMARY KEY,
