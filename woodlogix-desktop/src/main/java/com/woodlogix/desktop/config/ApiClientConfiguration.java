@@ -10,6 +10,7 @@ import com.woodlogix.desktop.api.client.MaterialApiClient;
 import com.woodlogix.desktop.api.client.ProposalApiClient;
 import com.woodlogix.desktop.api.client.ProjectWorkpieceApiClient;
 import com.woodlogix.desktop.api.client.SalesPipelineApiClient;
+import com.woodlogix.desktop.api.client.StandaloneEstimateApiClient;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapper;
 import com.woodlogix.desktop.api.mapper.EstimateDraftMapper;
 import com.woodlogix.desktop.api.mapper.EstimateDraftMapperImpl;
@@ -23,6 +24,8 @@ import com.woodlogix.desktop.api.mapper.ProposalMapper;
 import com.woodlogix.desktop.api.mapper.ProjectWorkpieceMapper;
 import com.woodlogix.desktop.api.mapper.ProjectWorkpieceMapperImpl;
 import com.woodlogix.desktop.api.mapper.SalesPipelineMapper;
+import com.woodlogix.desktop.api.mapper.StandaloneEstimateMapper;
+import com.woodlogix.desktop.api.mapper.StandaloneEstimateMapperImpl;
 import com.woodlogix.desktop.service.RemoteEnvironmentService;
 import com.woodlogix.desktop.service.RemoteEdgeBandingService;
 import com.woodlogix.desktop.service.RemoteHardwareService;
@@ -31,6 +34,7 @@ import com.woodlogix.desktop.service.RemoteProposalService;
 import com.woodlogix.desktop.service.RemoteEstimateDraftService;
 import com.woodlogix.desktop.service.RemoteProjectWorkpieceService;
 import com.woodlogix.desktop.service.RemoteSalesPipelineService;
+import com.woodlogix.desktop.service.RemoteStandaloneEstimateService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -97,6 +101,13 @@ public class ApiClientConfiguration {
     }
 
     @Bean
+    public StandaloneEstimateApiClient standaloneEstimateApiClient(
+            ApiHttpClient apiHttpClient
+    ) {
+        return new StandaloneEstimateApiClient(apiHttpClient);
+    }
+
+    @Bean
     public ProjectWorkpieceApiClient projectWorkpieceApiClient(ApiHttpClient apiHttpClient) {
         return new ProjectWorkpieceApiClient(apiHttpClient);
     }
@@ -134,6 +145,12 @@ public class ApiClientConfiguration {
     @Primary
     public ProjectWorkpieceMapper projectWorkpieceMapper() {
         return new ProjectWorkpieceMapperImpl();
+    }
+
+    @Bean
+    @Primary
+    public StandaloneEstimateMapper standaloneEstimateMapper() {
+        return new StandaloneEstimateMapperImpl();
     }
 
     @Bean
@@ -204,5 +221,15 @@ public class ApiClientConfiguration {
         return new RemoteEstimateDraftService(
                 estimateDraftApiClient,
                 estimateDraftMapper);
+    }
+
+    @Bean
+    public RemoteStandaloneEstimateService remoteStandaloneEstimateService(
+            StandaloneEstimateApiClient standaloneEstimateApiClient,
+            StandaloneEstimateMapper standaloneEstimateMapper
+    ) {
+        return new RemoteStandaloneEstimateService(
+                standaloneEstimateApiClient,
+                standaloneEstimateMapper);
     }
 }

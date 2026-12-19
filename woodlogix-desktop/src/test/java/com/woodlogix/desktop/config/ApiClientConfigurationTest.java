@@ -8,6 +8,7 @@ import com.woodlogix.desktop.api.client.EdgeBandingApiClient;
 import com.woodlogix.desktop.api.client.HardwareApiClient;
 import com.woodlogix.desktop.api.client.MaterialApiClient;
 import com.woodlogix.desktop.api.client.SalesPipelineApiClient;
+import com.woodlogix.desktop.api.client.StandaloneEstimateApiClient;
 import com.woodlogix.desktop.api.client.ProposalApiClient;
 import com.woodlogix.desktop.api.client.ProjectWorkpieceApiClient;
 import com.woodlogix.desktop.api.mapper.EnvironmentMapperImpl;
@@ -16,6 +17,7 @@ import com.woodlogix.desktop.api.mapper.EstimateDraftMapper;
 import com.woodlogix.desktop.api.mapper.SalesPipelineMapperImpl;
 import com.woodlogix.desktop.api.mapper.SalesPipelineMapper;
 import com.woodlogix.desktop.api.mapper.ProposalMapper;
+import com.woodlogix.desktop.api.mapper.StandaloneEstimateMapper;
 import com.woodlogix.desktop.service.RemoteEnvironmentService;
 import com.woodlogix.desktop.service.RemoteEstimateDraftService;
 import com.woodlogix.desktop.service.RemoteEdgeBandingService;
@@ -24,6 +26,7 @@ import com.woodlogix.desktop.service.RemoteMaterialService;
 import com.woodlogix.desktop.service.RemoteProposalService;
 import com.woodlogix.desktop.service.RemoteProjectWorkpieceService;
 import com.woodlogix.desktop.service.RemoteSalesPipelineService;
+import com.woodlogix.desktop.service.RemoteStandaloneEstimateService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -78,6 +81,14 @@ class ApiClientConfigurationTest {
                 configuration.projectWorkpieceApiClient(httpClient));
         assertInstanceOf(EstimateDraftApiClient.class,
                 configuration.estimateDraftApiClient(httpClient));
+        StandaloneEstimateApiClient standaloneClient =
+                configuration.standaloneEstimateApiClient(httpClient);
+        assertInstanceOf(StandaloneEstimateApiClient.class, standaloneClient);
+        StandaloneEstimateMapper standaloneMapper =
+                configuration.standaloneEstimateMapper();
+        assertInstanceOf(RemoteStandaloneEstimateService.class,
+                configuration.remoteStandaloneEstimateService(
+                        standaloneClient, standaloneMapper));
         ProposalMapper proposalMapper = configuration.proposalMapper();
         assertInstanceOf(RemoteProposalService.class,
                 configuration.remoteProposalService(
@@ -118,6 +129,12 @@ class ApiClientConfigurationTest {
                     context.getBean(RemoteProposalService.class));
             assertInstanceOf(RemoteEstimateDraftService.class,
                     context.getBean(RemoteEstimateDraftService.class));
+            assertInstanceOf(StandaloneEstimateApiClient.class,
+                    context.getBean(StandaloneEstimateApiClient.class));
+            assertInstanceOf(StandaloneEstimateMapper.class,
+                    context.getBean(StandaloneEstimateMapper.class));
+            assertInstanceOf(RemoteStandaloneEstimateService.class,
+                    context.getBean(RemoteStandaloneEstimateService.class));
         }
     }
 
