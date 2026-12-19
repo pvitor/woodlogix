@@ -24,9 +24,15 @@ O problema que pretende resolver é a dispersão de informações operacionais e
 
 ### Premissas de desenvolvimento e validação
 
-O projeto está em desenvolvimento em ambiente local e ainda não está em produção. Não existem usuários externos ou ambiente de produção a preservar. Bancos e dados locais podem ser recriados quando necessário, mediante orientação explícita.
+O WoodLogix está em desenvolvimento local e ainda não está em produção. Não existe um ambiente separado de desenvolvimento nem ambientes de homologação ou staging. Não existem usuários externos, operação comercial ativa ou dados de produção que devam ser preservados neste momento.
 
-Testes e validações devem ser proporcionais à funcionalidade e ao estágio atual do projeto, priorizando cenários que comprovem o comportamento necessário para a etapa em andamento. Evitar auditorias gerais, testes redundantes, cenários artificiais e validações preventivas voltadas a funcionalidades futuras. Não antecipar complexidade de produção sem necessidade concreta.
+O desenvolvimento e os testes são realizados no ambiente local. Bancos de dados e dados locais podem ser recriados ou descartados durante o desenvolvimento quando isso for explicitamente orientado e autorizado pelo responsável. Não existe neste estágio obrigação de preservar dados de produção ou garantir compatibilidade com instalações de usuários externos.
+
+As soluções técnicas devem ser proporcionais à fase atual do projeto. Não implementar mecanismos de complexidade operacional, concorrência distribuída, escalabilidade ou alta disponibilidade sem uma necessidade concreta já identificada. Não antecipar requisitos de produção, ambientes separados, instalação ou operação de usuários externos enquanto o projeto estiver nesta etapa.
+
+Priorizar simplicidade, correção funcional, manutenção e possibilidade de evolução. Migrations e alterações de persistência podem considerar a recriação controlada e autorizada de bancos locais durante o desenvolvimento. Testes devem priorizar regras de negócio, contratos HTTP e fluxos reais da aplicação, evitando complexidade preventiva, auditorias gerais, testes redundantes ou cenários artificiais voltados a funcionalidades futuras.
+
+Requisitos futuros relacionados a produção, ambiente separado, homologação, instalação, operação comercial ou compatibilidade externa devem ser avaliados somente quando o projeto efetivamente se aproximar dessas etapas.
 
 Antes de preparar prompts ou implementar uma tarefa, consultar a documentação relevante. Manter o escopo mínimo necessário para resolver cada tarefa e evitar alterações fora do objetivo solicitado.
 
