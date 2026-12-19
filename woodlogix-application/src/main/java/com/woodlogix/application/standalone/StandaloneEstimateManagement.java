@@ -152,7 +152,6 @@ public class StandaloneEstimateManagement {
     private void validateInput(
             List<StandaloneEstimateLineInput> lines,
             List<StandaloneEstimateHardwareInput> hardwares) {
-        requireNonNegative(lines, hardwares);
         for (StandaloneEstimateLineInput line : lines) {
             if (line.name().isBlank()) {
                 throw new IllegalArgumentException("line name must not be blank");
@@ -168,16 +167,6 @@ public class StandaloneEstimateManagement {
             if (hardware.quantity() <= 0) {
                 throw new IllegalArgumentException("hardware quantity must be positive");
             }
-        }
-    }
-
-    private void requireNonNegative(
-            List<StandaloneEstimateLineInput> lines,
-            List<StandaloneEstimateHardwareInput> hardwares) {
-        // Parameter and item validation is kept here to avoid domain construction with invalid data.
-        for (StandaloneEstimateLineInput ignored : lines) {
-        }
-        for (StandaloneEstimateHardwareInput ignored : hardwares) {
         }
     }
 
@@ -234,11 +223,21 @@ public class StandaloneEstimateManagement {
             List<StandaloneEstimateLineInput> inputs,
             List<StandaloneEstimateLine> existingLines) {
         List<StandaloneEstimateLine> lines = new ArrayList<>();
-        for (int index = 0; index < inputs.size(); index++) {
-            StandaloneEstimateLineInput input = inputs.get(index);
-            StandaloneEstimateLineId lineId = index < existingLines.size()
-                    ? existingLines.get(index).getLineId()
-                    : new StandaloneEstimateLineId(UUID.randomUUID().toString());
+        for (StandaloneEstimateLineInput input : inputs) {
+            StandaloneEstimateLineId lineId;
+            if (input.lineId() == null) {
+                lineId = new StandaloneEstimateLineId(UUID.randomUUID().toString());
+            } else {
+                if (input.lineId().getValue().isBlank()) {
+                    throw new IllegalArgumentException("lineId must not be blank");
+                }
+                StandaloneEstimateLine existing = findExistingLine(
+                        existingLines, input.lineId());
+                if (existing == null) {
+                    throw new IllegalArgumentException("Estimate line does not exist");
+                }
+                lineId = existing.getLineId();
+            }
             lines.add(new StandaloneEstimateLine(
                     lineId,
                     input.name(),
@@ -253,6 +252,17 @@ public class StandaloneEstimateManagement {
                     input.edgeRight()));
         }
         return List.copyOf(lines);
+    }
+
+    private StandaloneEstimateLine findExistingLine(
+            List<StandaloneEstimateLine> existingLines,
+            StandaloneEstimateLineId lineId) {
+        for (StandaloneEstimateLine line : existingLines) {
+            if (line.getLineId().equals(lineId)) {
+                return line;
+            }
+        }
+        return null;
     }
 
     private static List<StandaloneEstimateHardware> toHardwares(

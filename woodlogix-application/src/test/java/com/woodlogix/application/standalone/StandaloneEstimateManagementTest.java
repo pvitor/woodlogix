@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class StandaloneEstimateManagementTest {
@@ -89,11 +90,15 @@ class StandaloneEstimateManagementTest {
     void doesNotPersistNoChangeOrExpiryOnlyChange() {
         Fixture fixture = new Fixture();
         StandaloneEstimateRecord created = fixture.management.create(createInput(null));
+        String existingLineId = created.estimate().getLines().get(0)
+                .getLineId().getValue();
 
         StandaloneEstimateRecord unchanged = fixture.management.update(
-                created.id(), updateInput("Customer", null, createLine("Part")));
+                created.id(), updateInput("Customer", null,
+                        createLineWithId(existingLineId, "Part")));
         StandaloneEstimateRecord expiryOnly = fixture.management.update(
-                created.id(), updateInput("Customer", TODAY.plusDays(50), createLine("Part")));
+                created.id(), updateInput("Customer", TODAY.plusDays(50),
+                        createLineWithId(existingLineId, "Part")));
 
         assertEquals(created.estimate(), unchanged.estimate());
         assertEquals(created.estimate(), expiryOnly.estimate());
@@ -143,6 +148,98 @@ class StandaloneEstimateManagementTest {
     }
 
     @Test
+    void removesFirstPieceAndPreservesRemainingIds() {
+        Fixture fixture = new Fixture();
+        StandaloneEstimateRecord created = fixture.management.create(
+                createInputWithLines(createLine("First"), createLine("Second"), createLine("Third")));
+        List<String> originalIds = created.estimate().getLines().stream()
+                .map(line -> line.getLineId().getValue())
+                .toList();
+
+        StandaloneEstimateRecord updated = fixture.management.update(
+                created.id(),
+                updateInput("Changed", null,
+                        createLineWithId(originalIds.get(1), "Second"),
+                        createLineWithId(originalIds.get(2), "Third")));
+
+        assertEquals(List.of(originalIds.get(1), originalIds.get(2)),
+                updated.estimate().getLines().stream()
+                        .map(line -> line.getLineId().getValue())
+                        .toList());
+    }
+
+    @Test
+    void removesIntermediatePieceAndPreservesRemainingIds() {
+        Fixture fixture = new Fixture();
+        StandaloneEstimateRecord created = fixture.management.create(
+                createInputWithLines(createLine("First"), createLine("Second"), createLine("Third")));
+        List<String> originalIds = created.estimate().getLines().stream()
+                .map(line -> line.getLineId().getValue())
+                .toList();
+
+        StandaloneEstimateRecord updated = fixture.management.update(
+                created.id(),
+                updateInput("Changed", null,
+                        createLineWithId(originalIds.get(0), "First"),
+                        createLineWithId(originalIds.get(2), "Third")));
+
+        assertEquals(List.of(originalIds.get(0), originalIds.get(2)),
+                updated.estimate().getLines().stream()
+                        .map(line -> line.getLineId().getValue())
+                        .toList());
+    }
+
+    @Test
+    void reordersPiecesByIdAndPreservesEveryExistingId() {
+        Fixture fixture = new Fixture();
+        StandaloneEstimateRecord created = fixture.management.create(
+                createInputWithLines(createLine("First"), createLine("Second"), createLine("Third")));
+        List<String> originalIds = created.estimate().getLines().stream()
+                .map(line -> line.getLineId().getValue())
+                .toList();
+
+        StandaloneEstimateRecord updated = fixture.management.update(
+                created.id(),
+                updateInput("Changed", null,
+                        createLineWithId(originalIds.get(2), "Third"),
+                        createLineWithId(originalIds.get(0), "First"),
+                        createLineWithId(originalIds.get(1), "Second")));
+
+        assertEquals(List.of(originalIds.get(2), originalIds.get(0), originalIds.get(1)),
+                updated.estimate().getLines().stream()
+                        .map(line -> line.getLineId().getValue())
+                        .toList());
+    }
+
+    @Test
+    void addsNewPieceWithExistingIdsAndEditsExistingPiece() {
+        Fixture fixture = new Fixture();
+        StandaloneEstimateRecord created = fixture.management.create(
+                createInputWithLines(createLine("First"), createLine("Second")));
+        List<String> originalIds = created.estimate().getLines().stream()
+                .map(line -> line.getLineId().getValue())
+                .toList();
+
+        StandaloneEstimateRecord updated = fixture.management.update(
+                created.id(),
+                updateInput("Changed", null,
+                        createLineWithId(originalIds.get(1), "Second edited"),
+                        createLine("New"),
+                        createLineWithId(originalIds.get(0), "First")));
+
+        assertEquals(originalIds.get(1),
+                updated.estimate().getLines().get(0).getLineId().getValue());
+        assertEquals(originalIds.get(0),
+                updated.estimate().getLines().get(2).getLineId().getValue());
+        String newId = updated.estimate().getLines().get(1).getLineId().getValue();
+        assertFalse(originalIds.contains(newId));
+        assertEquals(List.of("Second edited", "New", "First"),
+                updated.estimate().getLines().stream()
+                        .map(line -> line.getName())
+                        .toList());
+    }
+
+    @Test
     void suggestsDefaultExpiryWithoutPersisting() {
         Fixture fixture = new Fixture();
 
@@ -176,6 +273,23 @@ class StandaloneEstimateManagementTest {
                 "material", "edge", true, false, false, false);
     }
 
+    private static StandaloneEstimateLineInput createLineWithId(
+            String lineId,
+            String name) {
+        return new StandaloneEstimateLineInput(
+                lineId, name, BigDecimal.ONE, new BigDecimal("200"), 1,
+                "material", "edge", true, false, false, false);
+    }
+
+    private static CreateStandaloneEstimateInput createInputWithLines(
+            StandaloneEstimateLineInput... lines) {
+        return new CreateStandaloneEstimateInput(
+                "Customer", BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
+                BigDecimal.ZERO, BigDecimal.ZERO, null,
+                List.of(lines),
+                List.of(new StandaloneEstimateHardwareInput("hardware", 2)));
+    }
+
     private static UpdateStandaloneEstimateInput updateInput(
             String customerName,
             LocalDate expiresOn,
@@ -184,6 +298,17 @@ class StandaloneEstimateManagementTest {
                 customerName, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
                 BigDecimal.ZERO, BigDecimal.ZERO, expiresOn,
                 List.of(line),
+                List.of(new StandaloneEstimateHardwareInput("hardware", 2)));
+    }
+
+    private static UpdateStandaloneEstimateInput updateInput(
+            String customerName,
+            LocalDate expiresOn,
+            StandaloneEstimateLineInput... lines) {
+        return new UpdateStandaloneEstimateInput(
+                customerName, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
+                BigDecimal.ZERO, BigDecimal.ZERO, expiresOn,
+                List.of(lines),
                 List.of(new StandaloneEstimateHardwareInput("hardware", 2)));
     }
 
