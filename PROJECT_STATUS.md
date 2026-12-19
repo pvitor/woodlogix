@@ -102,7 +102,7 @@ Legenda:
 | **Ferragens** | **Implementado e testado no serviço/persistência e na API HTTP; interface sem cobertura automatizada.** `HardwareCatalog`, `HardwareCatalogPort`, `HardwareInput`, `HardwareRow`, `HardwareNotFoundException`, `HardwareInUseException` e `DeleteHardware` residem em Application; `HardwareCatalogAdapter`, `HardwareDeletionAdapter`, `HardwareController` e `HardwareMapper` permanecem no Server; `HardwareService` permanece no Desktop. `GET /api/v1/hardwares`, `POST /api/v1/hardwares`, `PUT /api/v1/hardwares/{id}` e `DELETE /api/v1/hardwares/{id}` retornam, respectivamente, 200, 201, 200 e 204; IDs inexistentes retornam 404, dados inválidos 400 e referências em rascunhos 409. Testes MockMvc usam SQLite temporário e cobrem ordenação, persistência, atualização com preservação do ID, exclusão, validação, JSON `null`, IDs inexistentes, referência em rascunho e integridade do banco. Não há referência de ferragens em peças de projeto no modelo atual. |
 | **Ambientes** | **Controlador migrado para HTTP.** `EnvironmentController` usa `RemoteEnvironmentService` para clientes e ambientes, sempre com IDs do Server. Kanban e Dashboard usam os serviços remotos correspondentes. `RemoteEnvironmentService` e `EnvironmentControllerHttpTest` cobrem a fachada, carregamento remoto, criação, substituição e falhas. |
 | **Orçamentos e cálculos** | **Cálculo implementado e testado em escopo limitado; fluxo de orçamento implementado com melhorias pontuais de UX/UI concluídas.** `PricingController` monta peças, seleciona projeto e insumos, mantém parâmetros e ferragens, atualiza o resumo e salva/restaura um rascunho ativo. Foram concluídas as proteções contra perda de peças parcialmente preenchidas e alterações pendentes de ferragens, a distinção visual entre pendência, salvamento, sucesso e falha, a proteção contra callbacks obsoletos e o tratamento da confirmação de fechamento com falha e nova tentativa de salvamento. Os casos de uso `ProjectWorkpiece` e `EstimateDraft` residem em Application e são expostos ao Desktop por serviços HTTP remotos. A persistência desses dados é responsabilidade do Server; o Desktop não possui adapters JPA correspondentes. O rascunho persiste IDs de catálogo, não snapshots; ao restaurar, a interface usa os valores atuais dos catálogos. Testes JavaFX cobrem cenários específicos, não o fluxo completo. A API HTTP de `EstimateDraft` permanece deliberadamente fora do modelo atual porque o identificador global `active` não define isolamento adequado por projeto ou usuário. Não existe entidade de orçamento final/histórico de versões. |
-| **Orçamento avulso — reformulação aprovada** | **Funcionalmente aprovada, ainda não implementada.** Foi aprovada a reformulação do Orçamento avulso para ciclo de vida independente dos orçamentos vinculados a projetos: criação sem cliente cadastrado ou SalesProject, identificação própria, nome textual opcional do cliente, validade inicial de 15 dias, alteração da expiração por calendário, recuperação somente enquanto válido, sugestão de nova validade de 15 dias ao recuperar para alteração, persistência da nova validade e exclusão automática dos avulsos expirados sem afetar orçamentos vinculados. PDFs exportados serão independentes da expiração ou exclusão do orçamento avulso e permanecerão no armazenamento escolhido pelo usuário. Esta reformulação não altera as proteções já validadas de troca de projeto e autosave. |
+| **Orçamento avulso — reformulação aprovada** | **Funcionalmente aprovada, ainda não implementada.** `EstimateDraft` continuará responsável exclusivamente pelo orçamento vinculado a projeto. O orçamento avulso terá o agregado independente `StandaloneEstimate`, persistência própria e APIs próprias, sem `SalesProjectId`, `CustomerId` ou vínculo com `ProjectWorkpiece`. O usuário poderá criar sem cadastro de cliente ou projeto, informar nome textual opcional, editar peças e ferragens próprias, salvar automaticamente, recuperar somente orçamentos válidos e gerar um PDF independente. A validade inicial será de 15 dias, poderá ser escolhida por calendário, vencerá no fim da data escolhida e só será renovada quando uma alteração real for salva. Esta reformulação não altera as proteções já validadas de troca de projeto e autosave. |
 | **Fitas de borda** | **Implementado e testado em cálculo, persistência e API HTTP, com cobertura limitada de UI.** `EdgeBandingCatalog`, `EdgeBandingCatalogPort`, `EdgeBandingInput`, `EdgeBandingRow`, `EdgeBandingNotFoundException` e `EdgeBandingInUseException` residem em Application; `EdgeBandingCatalogAdapter`, `EdgeBandingController` e `EdgeBandingMapper` permanecem no Server; `EdgeBandingService`, `PricingController` e `PricingWorkpiece` permanecem no Desktop. `GET`, `POST`, `PUT` e `DELETE /api/v1/edge-bandings` retornam, respectivamente, 200, 201, 200 e 204; IDs inexistentes retornam 404, dados inválidos 400 e referências em projeto/rascunho 409. Testes MockMvc usam SQLite temporário e cobrem ordenação, persistência, atualização com preservação do ID, exclusão, validação, JSON `null`, IDs inexistentes, referências em projeto e rascunho e integridade do banco. A quantidade linear decorre das arestas selecionadas, dimensões e quantidade da peça; o custo usa metros lineares e preço cadastrado. Isso não representa um plano de corte ou uma estimativa de sobras de fita. |
 | **Pipeline de vendas** | **Implementado e testado no caso de uso/persistência e na API HTTP; Kanban e Dashboard usam HTTP.** `KanbanController` usa `CustomerService`, `RemoteEnvironmentService` e `RemoteSalesPipelineService` com IDs do Server; `DashboardController` usa `RemoteSalesPipelineService` para o pipeline. Não há fachada local de persistência de vendas no Desktop. A exportação do PDF recebe o projeto remoto já carregado e mantém a geração/arquivamento local. |
 | **Proposal** | **Persistência inicial e API HTTP implementadas no Server; integração HTTP no Desktop implementada sem interface JavaFX.** O agregado com draft inicial pode ser criado, consultado por ID e listado por projeto via `/api/v1/proposals` e `/api/v1/sales-projects/{projectId}/proposals`. O Desktop possui DTOs, `ProposalApiClient`, `ProposalMapper` e `RemoteProposalService` para esses contratos. `ProposalVersion`, emissão, snapshots, edição persistente do draft e exclusão permanecem fora do escopo. |
@@ -246,23 +246,53 @@ As decisões de produto e a direção arquitetural aprovada são:
 
 ### Reformulação aprovada do Orçamento avulso
 
-A reformulação do Orçamento avulso está **funcionalmente aprovada, mas ainda não implementada**. O modelo aprovado define que cada orçamento avulso tenha ciclo de vida próprio e independente dos orçamentos vinculados a um SalesProject.
+A reformulação do Orçamento avulso está **funcionalmente aprovada, mas ainda não implementada**. `EstimateDraft` continuará responsável exclusivamente pelo orçamento vinculado a projeto e pelo registro global `active` que já representa esse fluxo. O ciclo avulso será isolado em um agregado independente `StandaloneEstimate`, no Core, coordenado por um caso de uso próprio na Application e persistido por entidades, repositories e adapters próprios no Server.
 
-O usuário poderá criar um orçamento avulso sem cadastrar cliente ou criar projeto comercial. O nome do cliente será opcional e terá função somente identificativa. Cada orçamento avulso terá sua própria identificação e uma validade padrão de 15 dias, podendo a data de expiração ser alterada por um calendário. Orçamentos avulsos ainda válidos poderão ser localizados e recuperados para alteração; ao recuperá-los, o sistema deverá sugerir uma nova validade de 15 dias a partir da data atual, permitindo escolha de outra data no calendário e persistindo essa nova validade junto às alterações.
+Um `StandaloneEstimate` deverá possuir:
 
-Quando a data de expiração for atingida, o orçamento avulso deixará de estar disponível para recuperação. A solução deverá prever exclusão automática dos avulsos expirados, sem afetar orçamentos vinculados a projetos. O PDF exportado será independente do rascunho: expiração ou exclusão do orçamento avulso não apagará PDFs já exportados e armazenados pelo usuário.
+- identidade própria;
+- nome textual opcional do cliente;
+- parâmetros de cálculo;
+- peças próprias;
+- ferragens próprias;
+- data de validade;
+- dados necessários à recuperação, alteração e exclusão.
 
-Decisões técnicas ainda pendentes:
+Não possuirá `SalesProjectId`, `CustomerId` nem referência a `ProjectWorkpiece`. O nome do cliente será apenas texto identificativo e não criará nem modificará uma entidade `Customer`. `Proposal` não será usado como substituto do rascunho avulso.
 
-- separar rascunhos avulsos dos orçamentos vinculados a projetos;
-- substituir ou evoluir o modelo atual de rascunho global `ACTIVE_DRAFT_ID = "active"`;
-- definir identificação e armazenamento de múltiplos orçamentos avulsos;
-- definir onde e como persistir a data de expiração;
-- definir a estratégia de expiração e exclusão automática;
-- definir recuperação, atualização e persistência dos rascunhos avulsos;
-- preservar compatibilidade com o fluxo atual de orçamento vinculado a projeto.
+O usuário poderá:
 
-Essas decisões dependem de investigação técnica e não antecipam implementação. Esta reformulação não reabre nem modifica as proteções já validadas de troca de projeto e autosave.
+- criar um orçamento avulso sem cadastrar cliente ou criar `SalesProject`;
+- informar opcionalmente o nome do cliente;
+- adicionar, editar e remover peças e ferragens do orçamento avulso;
+- salvar automaticamente o estado completo do orçamento;
+- consultar e recuperar somente orçamentos avulsos ainda válidos;
+- escolher a data de validade por calendário;
+- gerar PDF independentemente da permanência do orçamento no banco.
+
+A validade inicial será de 15 dias. O usuário poderá escolher outra data; o orçamento permanece válido até o final da data escolhida. Quando a data termina, o orçamento deixa de estar disponível para recuperação normal e deverá ser excluído automaticamente conforme a estratégia implementada no Server, sem afetar orçamentos vinculados a projetos.
+
+Ao recuperar um orçamento para modificação, a interface deverá sugerir hoje +15 dias. O usuário poderá escolher outra data. A validade sugerida ou escolhida só será persistida após uma alteração real ser salva. Abrir ou recuperar o orçamento, desfazer uma alteração ou executar um autosave sem alteração não renova a validade.
+
+A persistência e a API terão responsabilidades próprias: o Server criará entidades JPA, repositórios e adapters para `StandaloneEstimate`, peças e ferragens, além de endpoints próprios para criação, listagem, recuperação, atualização e exclusão. O Desktop enviará o estado completo do orçamento avulso pelo autosave e continuará consumindo o Server por HTTP. O fluxo atual `/active-draft` será preservado integralmente para o orçamento vinculado a projeto.
+
+A migration V3 não migrará o orçamento avulso legado. Ela identificará `project_estimates.id = "active"` e `project_id IS NULL`, descartará o cabeçalho e todas as peças e ferragens associados a esse registro e não criará `StandaloneEstimate` para esses dados. O projeto ainda está em desenvolvimento local, não está em produção e não possui dados de usuários externos que precisem ser preservados. A recriação controlada e autorizada do banco local continua possível.
+
+O `EstimateDraft` com `project_id IS NOT NULL` será preservado integralmente. A migration não alterará seus dados, peças, ferragens, referências de catálogo ou comportamento. Esta reformulação não reabre nem modifica as proteções já validadas de troca de projeto, restauração após falha e autosave.
+
+O PDF avulso será gerado por um `StandaloneEstimatePdfService` próprio no Desktop. A implementação deverá reutilizar PDFBox, `Locale`, `ResourceBundle`, helpers de escrita e a infraestrutura assíncrona existente quando adequada. O PDF será gerado a partir de um retrato dos dados atuais e não armazenará o caminho do arquivo no banco. A exclusão, expiração ou alteração posterior do orçamento não poderá apagar um PDF já salvo pelo usuário.
+
+A solução técnica deverá ser simples e proporcional ao funcionamento local atual. Não serão incluídos nesta reformulação grants persistentes, tokens de edição, takeover de sessão, fingerprints, recibos idempotentes ou mecanismos de concorrência distribuída. Duas instâncias do Desktop continuarão protegidas apenas pelos mecanismos mínimos necessários ao estado atual e não devem ser tratadas como colaboração ou sincronização.
+
+Detalhes técnicos ainda pendentes serão definidos durante o planejamento da implementação:
+
+- formato dos DTOs, endpoints e respostas HTTP do novo modelo;
+- entidades JPA, nomes de tabelas e índices necessários;
+- estratégia e frequência da exclusão automática;
+- persistência da data de validade;
+- estado visual de criação, recuperação, vencimento e exclusão;
+- testes proporcionais a migração, persistência, API e Desktop;
+- interação do calendário e da sugestão hoje +15 dias.
 
 ### Situação atual — UX/UI
 
@@ -391,11 +421,11 @@ Manter um backlog organizado em categorias únicas e priorizáveis:
 3. Concluir no futuro os fluxos comerciais completos de Proposal, incluindo emissão e histórico de versões.
 4. Definir e testar uma política mais ampla de precisão e arredondamento financeiro.
 5. Preservar explicitamente como limitações conhecidas a estimativa por área e o uso do valor comercial persistido no PDF até que o escopo comercial seja ampliado.
-6. Investigar e definir a implementação da reformulação aprovada do Orçamento avulso, incluindo múltiplos rascunhos, validade, recuperação, expiração e exclusão automática sem afetar orçamentos vinculados.
+6. Implementar a reformulação aprovada do Orçamento avulso com `StandaloneEstimate`, persistência própria, APIs próprias, validade em calendário, recuperação enquanto válido, exclusão automática proporcional ao uso local e PDF independente. A migration V3 descartará o legado avulso `active` com `project_id IS NULL`, preservará integralmente o rascunho vinculado e não migrará peças, ferragens ou `project_workpiece_id` para o novo modelo.
 
 | Prioridade | Objetivo | Motivo | Critério de aceitação |
 |---|---|---|---|
-| **P1 — funcionalmente aprovada, não implementada** | Definir e implementar a reformulação técnica do Orçamento avulso. | É necessário separar o ciclo de vida dos avulsos do rascunho global atual e do fluxo vinculado a projetos, sem perder compatibilidade ou alterar os comportamentos já validados. | Investigar e aprovar o modelo técnico de múltiplos avulsos, identificação, validade, recuperação, expiração e exclusão automática; implementar criação, alteração, recuperação e expiração sem afetar projetos vinculados, com PDFs independentes e testes JavaFX/persistência proporcionais. |
+| **P1 — funcionalmente aprovada, não implementada** | Implementar a reformulação técnica do Orçamento avulso com `StandaloneEstimate`. | É necessário separar o ciclo de vida dos avulsos do rascunho global atual e do fluxo vinculado a projetos, sem perder compatibilidade ou alterar os comportamentos já validados. | Criar e persistir avulsos independentes, adicionar nome textual opcional, peças e ferragens próprias, validade escolhida por calendário, sugestão hoje +15 dias, renovação somente após alteração real, recuperação e exclusão sem afetar projetos, PDF independente e testes proporcionais. Na migration V3, descartar o legado avulso `active` sem projeto e preservar o rascunho vinculado. |
 | **P1** | Definir e testar precisão e arredondamento dos valores calculados. | O motor calcula com `double` enquanto valores persistidos são `BigDecimal`; os testes atuais não cobrem escalas e limites financeiros de forma ampla. | Registrar a política de precisão com exemplos aprovados pelo produto; adicionar testes para conversão, acumulação, margem e apresentação sem alterar silenciosamente valores já persistidos. |
 | **P1 — implementação pontual concluída** | Consolidar e ampliar a cobertura dos principais fluxos de orçamento e rascunho na UI. | Os testes pontuais já verificam proteção de edição, ferragens, estados de salvamento, callbacks obsoletos e fechamento com falha. Essa cobertura não representa validação integral de todos os fluxos JavaFX, nem confirmação visual pelo usuário. | A auditoria geral e a validação visual/funcional ampliarão esta cobertura antes de considerá-la integralmente concluída. |
 | **P1** | Tornar explícita a relação entre orçamento calculado e proposta comercial. | Hoje o rascunho e o valor comercial do projeto são dados distintos; o PDF não exporta o resultado calculado. | Definir com o produto o fluxo esperado; testes confirmam que o documento usa os valores e o estado persistidos esperados, ou documentar explicitamente que são independentes. |
