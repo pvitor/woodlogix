@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface SalesProjectRepository extends JpaRepository<SalesProjectEntity, String> {
+    boolean existsByCustomerId(String customerId);
+
     boolean existsByEnvironmentId(String environmentId);
 
     @EntityGraph(attributePaths = {"customer", "environment"})

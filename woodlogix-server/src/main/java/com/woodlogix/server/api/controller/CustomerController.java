@@ -106,6 +106,18 @@ public class CustomerController {
         }
     }
 
+    @GetMapping("/{id}/deletion-status")
+    public ResponseEntity<?> deletionStatus(@PathVariable("id") String id) {
+        try {
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(customerMapper.toDeletionStatusResponse(
+                            customerCatalog.getDeletionStatus(id)));
+        } catch (CustomerNotFoundException exception) {
+            return notFoundResponse();
+        }
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(@PathVariable("id") String id) {
         try {

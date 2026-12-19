@@ -2,12 +2,14 @@
  * WoodLogix visual system
  *
  * Palette: deep green #172D27, primary green #26745B, caramel #C28A54,
- * graphite #26332F, canvas #F4F5F2, surface #FFFFFF.
+ * primary text #26332F, secondary text #68766F, canvas #F4F5F2,
+ * surface #FFFFFF, light green #E8F1EC, border #E1E7E2,
+ * error #A62C25.
  * JavaFX 17 CSS has no custom properties; keep these shared values consistent
  * across component rules below.
  *
- * Spacing scale: 4, 8, 12, 16, 24, 32 px.
- * Type scale: 10, 11, 12, 13, 14, 16, 18, 28 px.
+ * Spacing scale: 4, 8, 12, 16, 24, 28, 32 px.
+ * Type scale: 10, 12, 14, 16, 18, 28 px.
  */
 
 /* Application shell */
@@ -37,8 +39,8 @@
 }
 
 .brand-title {
-    -fx-text-fill: #FFFFFF;
-    -fx-font-size: 21px;
+    -fx-text-fill: #26332F;
+    -fx-font-size: 20px;
     -fx-font-weight: bold;
 }
 
@@ -53,7 +55,9 @@
 
 /* Sidebar and navigation */
 .sidebar {
-    -fx-background-color: #172D27;
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent #E1E7E2 transparent transparent;
+    -fx-border-width: 0 1px 0 0;
 }
 
 .brand-block {
@@ -65,8 +69,8 @@
 }
 
 .sidebar-subtitle {
-    -fx-text-fill: #B5C4BC;
-    -fx-font-size: 11px;
+    -fx-text-fill: #68766F;
+    -fx-font-size: 12px;
 }
 
 .navigation-list {
@@ -74,7 +78,7 @@
 }
 
 .navigation-heading {
-    -fx-text-fill: #A0B1A8;
+    -fx-text-fill: #68766F;
     -fx-font-size: 10px;
     -fx-font-weight: bold;
     -fx-padding: 0 10px 6px 10px;
@@ -94,21 +98,21 @@
     -fx-alignment: CENTER_LEFT;
     -fx-background-color: transparent;
     -fx-background-radius: 6px;
-    -fx-text-fill: #D0D9D4;
-    -fx-font-size: 13px;
+    -fx-text-fill: #526159;
+    -fx-font-size: 12px;
     -fx-padding: 10px 12px;
     -fx-max-width: Infinity;
     -fx-cursor: hand;
 }
 
 .button.navigation-button:hover {
-    -fx-background-color: #294239;
-    -fx-text-fill: #FFFFFF;
+    -fx-background-color: #E8F1EC;
+    -fx-text-fill: #21664F;
 }
 
 .button.navigation-button:focused {
     -fx-background-insets: 0;
-    -fx-border-color: #78998A;
+    -fx-border-color: #26745B;
     -fx-border-radius: 6px;
 }
 
@@ -121,7 +125,7 @@
 
 .navigation-icon {
     -fx-fill: transparent;
-    -fx-stroke: #C4D0C9;
+    -fx-stroke: #68766F;
     -fx-stroke-width: 1.4px;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
@@ -142,8 +146,20 @@
 }
 
 .status-label {
-    -fx-text-fill: #5B6A62;
+    -fx-text-fill: #68766F;
     -fx-font-size: 12px;
+}
+
+.status-label.status-success {
+    -fx-text-fill: #287A55;
+}
+
+.status-label.status-error {
+    -fx-text-fill: #B33A3A;
+}
+
+.status-label.status-warning {
+    -fx-text-fill: #9A6700;
 }
 
 .section-title {
@@ -159,7 +175,7 @@
 }
 
 .field-label {
-    -fx-font-size: 11px;
+    -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-text-fill: #526159;
 }
@@ -188,8 +204,8 @@
 /* Buttons */
 .button {
     -fx-background-color: #E9EDEA;
-    -fx-background-radius: 5px;
-    -fx-text-fill: #34443B;
+    -fx-background-radius: 6px;
+    -fx-text-fill: #26332F;
     -fx-font-size: 12px;
     -fx-padding: 8px 12px;
     -fx-cursor: hand;
@@ -202,11 +218,13 @@
 .button:focused {
     -fx-background-insets: 0;
     -fx-border-color: #26745B;
-    -fx-border-radius: 5px;
+    -fx-border-radius: 6px;
 }
 
 .button:disabled {
-    -fx-opacity: 0.55;
+    -fx-background-color: #F0F2EF;
+    -fx-text-fill: #68766F;
+    -fx-border-color: #E1E7E2;
     -fx-cursor: default;
 }
 
@@ -221,7 +239,7 @@
 }
 
 .primary-button:focused {
-    -fx-border-color: #172D27;
+    -fx-border-color: #26332F;
 }
 
 .secondary-button {
@@ -231,13 +249,13 @@
 }
 
 .secondary-button:hover {
-    -fx-background-color: #D8E9DF;
+    -fx-background-color: #DDEAE2;
 }
 
 .destructive-button {
     -fx-background-color: #FFF1F0;
-    -fx-border-color: #F0C4C0;
-    -fx-border-radius: 5px;
+    -fx-border-color: #E1E7E2;
+    -fx-border-radius: 6px;
     -fx-text-fill: #A62C25;
 }
 
@@ -316,11 +334,11 @@
 .date-picker,
 .spinner {
     -fx-background-color: #FFFFFF;
-    -fx-background-radius: 5px;
-    -fx-border-color: #C9D3CC;
-    -fx-border-radius: 5px;
+    -fx-background-radius: 6px;
+    -fx-border-color: #E1E7E2;
+    -fx-border-radius: 6px;
     -fx-text-fill: #26332F;
-    -fx-prompt-text-fill: #87948C;
+    -fx-prompt-text-fill: #68766F;
 }
 
 .text-field,
@@ -328,7 +346,7 @@
 .choice-box,
 .date-picker,
 .spinner {
-    -fx-min-height: 34px;
+    -fx-min-height: 36px;
 }
 
 .text-field,
@@ -354,7 +372,8 @@
 .date-picker:disabled,
 .spinner:disabled {
     -fx-background-color: #F0F2EF;
-    -fx-text-fill: #7A877F;
+    -fx-border-color: #E1E7E2;
+    -fx-text-fill: #68766F;
 }
 
 .text-area .content {
@@ -477,11 +496,21 @@
     -fx-font-size: 11px;
 }
 
+.empty-state,
+.dashboard-empty,
+.kanban-empty-state {
+    -fx-background-color: #F7F8F6;
+    -fx-background-radius: 8px;
+    -fx-border-color: #E1E7E2;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-text-fill: #68766F;
+    -fx-font-size: 12px;
+}
+
 .empty-state {
     -fx-max-width: 460px;
     -fx-text-alignment: CENTER;
-    -fx-text-fill: #748078;
-    -fx-font-size: 12px;
     -fx-padding: 14px;
 }
 
@@ -551,42 +580,169 @@
     -fx-background-color: #FFFFFF;
 }
 
+.customer-deletion-alert {
+    -fx-background-color: #FFF4D6;
+    -fx-background-radius: 8px;
+    -fx-border-color: #E7C76F;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-padding: 10px 12px;
+    -fx-effect: dropshadow(gaussian, rgba(122, 92, 27, 0.18), 7, 0, 0, 2);
+}
+
+.customer-deletion-alert-icon {
+    -fx-min-width: 16px;
+    -fx-pref-width: 16px;
+    -fx-max-width: 16px;
+    -fx-min-height: 16px;
+    -fx-pref-height: 16px;
+    -fx-max-height: 16px;
+}
+
+.customer-deletion-alert-icon-triangle {
+    -fx-fill: #C18A12;
+    -fx-stroke: #C18A12;
+    -fx-stroke-width: 0.8px;
+}
+
+.customer-deletion-alert-icon-mark {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 9px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER;
+    -fx-padding: 1px 0 0 0;
+}
+
+.customer-deletion-alert-title {
+    -fx-text-fill: #6B4F1D;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.customer-deletion-alert-message {
+    -fx-text-fill: #5C4A28;
+    -fx-font-size: 12px;
+}
+
+.customer-deletion-alert-close {
+    -fx-min-width: 24px;
+    -fx-pref-width: 24px;
+    -fx-max-width: 24px;
+    -fx-min-height: 24px;
+    -fx-pref-height: 24px;
+    -fx-max-height: 24px;
+    -fx-padding: 0;
+    -fx-alignment: CENTER;
+    -fx-background-color: transparent;
+    -fx-background-radius: 12px;
+    -fx-border-color: transparent;
+    -fx-text-fill: #6B4F1D;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.customer-deletion-alert-close:hover {
+    -fx-background-color: #F0D99A;
+    -fx-border-color: #D7B85E;
+}
+
 .customer-page .form-actions,
 .environment-page .form-actions {
     -fx-padding: 2px 0 0 0;
 }
 
 /* Environment management */
-.environment-page .environment-customer-group {
-    -fx-max-width: 520px;
+.environment-scroll,
+.environment-scroll > .viewport {
+    -fx-background-color: #F4F5F2;
+}
+
+.environment-page .environment-step {
+    -fx-padding: 12px;
+    -fx-background-color: #F7F9F7;
+    -fx-background-radius: 8px;
+    -fx-border-color: #E5EAE6;
+    -fx-border-radius: 8px;
+}
+
+.environment-page .environment-step-one {
+    -fx-border-color: #C8D9CC;
+}
+
+.environment-page .environment-step-title {
+    -fx-text-fill: #172D27;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.environment-page .environment-step-hint {
+    -fx-text-fill: #526159;
+    -fx-font-size: 11px;
+}
+
+.environment-page .environment-step-disabled {
+    -fx-background-color: #F0F2EF;
+    -fx-border-color: #E1E7E2;
+}
+
+.environment-page .environment-step-disabled .environment-step-title,
+.environment-page .environment-step-disabled .environment-step-hint {
+    -fx-text-fill: #68766F;
 }
 
 .environment-page .environment-customer-group .combo-box {
-    -fx-min-height: 38px;
+    -fx-min-height: 42px;
+    -fx-min-width: 260px;
 }
 
-.environment-page .environment-rooms-group {
-    -fx-padding: 12px;
-    -fx-background-color: #F7F9F7;
-    -fx-background-radius: 6px;
-    -fx-border-color: #E5EAE6;
-    -fx-border-radius: 6px;
-}
-
-.environment-page .environment-room-options {
-    -fx-padding: 2px 0;
-}
-
-.environment-page .environment-room-options .check-box {
-    -fx-padding: 4px 8px 4px 4px;
+.environment-page .environment-room-options .environment-room-option {
+    -fx-min-width: 150px;
+    -fx-pref-height: 56px;
+    -fx-padding: 10px 12px;
     -fx-background-color: #FFFFFF;
-    -fx-background-radius: 4px;
-    -fx-border-color: #E1E7E2;
-    -fx-border-radius: 4px;
+    -fx-background-radius: 7px;
+    -fx-border-color: #E5EAE6;
+    -fx-border-radius: 7px;
+    -fx-alignment: CENTER_LEFT;
 }
 
-.environment-page .environment-room-options .check-box:selected {
+.environment-page .environment-room-options .environment-room-option:selected {
+    -fx-background-color: #E8F1EC;
+    -fx-border-color: #26745B;
     -fx-text-fill: #21664F;
+    -fx-font-weight: bold;
+}
+
+.environment-page .environment-add-room-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #21664F;
+    -fx-border-color: transparent;
+    -fx-padding: 6px 0;
+    -fx-font-weight: bold;
+}
+
+.environment-page .environment-step-three .primary-button {
+    -fx-min-height: 42px;
+    -fx-min-width: 170px;
+}
+
+.environment-page .environment-list-panel .table-view {
+    -fx-min-height: 74px;
+}
+
+.environment-page .environment-list-panel .column-header-background {
+    -fx-max-height: 0;
+    -fx-pref-height: 0;
+}
+
+.environment-page .environment-list-panel .table-row-cell {
+    -fx-cell-size: 74px;
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E5EAE6;
+    -fx-border-radius: 7px;
+    -fx-background-radius: 7px;
+    -fx-background-insets: 4px 2px;
 }
 
 /* Supply catalog */
@@ -625,15 +781,15 @@
 .table-view {
     -fx-background-color: #FFFFFF;
     -fx-border-color: #E1E7E2;
-    -fx-border-radius: 5px;
-    -fx-background-radius: 5px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
     -fx-focus-color: #26745B;
     -fx-faint-focus-color: rgba(38, 116, 91, 0.14);
 }
 
 .table-view .column-header-background {
-    -fx-background-color: #F1F4F1;
-    -fx-background-radius: 5px 5px 0 0;
+    -fx-background-color: #F4F5F2;
+    -fx-background-radius: 8px 8px 0 0;
 }
 
 .table-view .column-header,
@@ -644,8 +800,8 @@
 }
 
 .table-view .column-header .label {
-    -fx-text-fill: #526159;
-    -fx-font-size: 11px;
+    -fx-text-fill: #68766F;
+    -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-alignment: CENTER_LEFT;
 }
@@ -661,12 +817,12 @@
 }
 
 .table-view .table-row-cell:filled:hover {
-    -fx-background-color: #F2F6F3;
+    -fx-background-color: #F4F8F5;
 }
 
 .table-view .table-row-cell:filled:selected,
 .table-view .table-row-cell:filled:selected:focused {
-    -fx-background-color: #E1EEE6;
+    -fx-background-color: #E8F1EC;
     -fx-text-fill: #26332F;
 }
 
@@ -680,14 +836,14 @@
 }
 
 .table-view .placeholder .label {
-    -fx-text-fill: #7A877F;
+    -fx-text-fill: #68766F;
     -fx-font-size: 12px;
 }
 
 /* Feedback and small badges */
 .validation-error {
     -fx-background-color: #FFF1F0;
-    -fx-background-radius: 5px;
+    -fx-background-radius: 6px;
     -fx-padding: 8px 10px;
     -fx-text-fill: #A62C25;
     -fx-font-size: 12px;
@@ -829,11 +985,7 @@
 }
 
 .dashboard-empty {
-    -fx-background-color: #F4F6F4;
-    -fx-background-radius: 5px;
     -fx-padding: 14px;
-    -fx-text-fill: #68766F;
-    -fx-font-size: 12px;
 }
 
 .dashboard-actions .dashboard-action-button {
@@ -878,10 +1030,9 @@
 
 .pricing-status {
     -fx-max-width: 260px;
-    -fx-background-color: #E8F1EC;
+    -fx-background-color: transparent;
     -fx-background-radius: 14px;
     -fx-padding: 6px 10px;
-    -fx-text-fill: #285D49;
 }
 
 .pricing-project-panel {
@@ -1147,11 +1298,7 @@
 }
 
 .kanban-empty-state {
-    -fx-background-color: rgba(255, 255, 255, 0.62);
-    -fx-background-radius: 6px;
     -fx-padding: 12px;
-    -fx-text-fill: #748078;
-    -fx-font-size: 11px;
 }
 
 .project-card {
@@ -1199,6 +1346,103 @@
 
 .project-card .button:focused {
     -fx-border-color: #26745B;
+}
+
+/* Dialog panes */
+.dialog-pane.woodlogix-dialog {
+    -fx-background-color: #FFFFFF;
+    -fx-padding: 4px;
+    -fx-border-color: #E1E7E2;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-font-family: "System";
+    -fx-font-size: 13px;
+    -fx-text-fill: #26332F;
+}
+
+.dialog-pane.woodlogix-dialog > *.header-panel {
+    -fx-background-color: #F7F9F7;
+    -fx-border-color: transparent transparent #E1E7E2 transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.dialog-pane.woodlogix-dialog > *.header-panel *.label {
+    -fx-text-fill: #26332F;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane.woodlogix-dialog.dialog-information {
+    -fx-border-color: #26745B;
+}
+
+.dialog-pane.woodlogix-dialog.dialog-error {
+    -fx-border-color: #A62C25;
+}
+
+.dialog-pane.woodlogix-dialog.dialog-warning {
+    -fx-border-color: #C28A54;
+}
+
+.dialog-pane.woodlogix-dialog.dialog-confirmation {
+    -fx-border-color: #26745B;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-message-content,
+.dialog-pane.woodlogix-dialog .dialog-details-content {
+    -fx-padding: 4px 0 0 0;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-message-content > .label,
+.dialog-pane.woodlogix-dialog .dialog-details-content > .label {
+    -fx-text-fill: #526159;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-message-text-area,
+.dialog-pane.woodlogix-dialog .dialog-details-text-area {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 6px;
+    -fx-border-color: #E1E7E2;
+    -fx-border-radius: 6px;
+    -fx-text-fill: #26332F;
+    -fx-prompt-text-fill: #68766F;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-message-text-area .content,
+.dialog-pane.woodlogix-dialog .dialog-details-text-area .content {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 4px;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-details-text-area {
+    -fx-font-family: "Consolas", "Monospaced";
+    -fx-font-size: 11px;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-neutral-button {
+    -fx-background-color: #E9EDEA;
+    -fx-border-color: #E1E7E2;
+    -fx-border-radius: 6px;
+    -fx-text-fill: #26332F;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-neutral-button:hover {
+    -fx-background-color: #DDE5E0;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-destructive-button {
+    -fx-background-color: #A62C25;
+    -fx-border-color: #A62C25;
+    -fx-border-radius: 6px;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane.woodlogix-dialog .dialog-destructive-button:hover {
+    -fx-background-color: #B93830;
 }
 
 /* Scrollbars and separators */

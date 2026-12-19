@@ -130,6 +130,25 @@ class ApiHttpClientTest {
     }
 
     @Test
+    void exposesStructuredConflictForCustomerDeletion() throws Exception {
+        ApiErrorResponse error = new ApiErrorResponse(
+                "CONFLICT",
+                "error.customer-has-related-records",
+                List.of(),
+                null);
+        serverClient(exchange -> respond(exchange, 409,
+                        objectMapper.writeValueAsString(error)),
+                Duration.ofSeconds(3));
+
+        ApiHttpException failure = assertThrows(ApiHttpException.class,
+                () -> client().delete("customers/customer-id"));
+
+        assertEquals(409, failure.statusCode());
+        assertEquals("CONFLICT", failure.code());
+        assertEquals("error.customer-has-related-records", failure.messageKey());
+    }
+
+    @Test
     void distinguishesHttpErrorsWithoutBodyAndWithInvalidBody() throws Exception {
         serverClient(exchange -> {
             if (exchange.getRequestURI().getPath().endsWith("/empty")) {

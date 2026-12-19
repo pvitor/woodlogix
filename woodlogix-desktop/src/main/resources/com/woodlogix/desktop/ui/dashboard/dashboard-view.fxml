@@ -20,9 +20,7 @@
                 <Insets bottom="28.0" left="28.0" right="28.0" top="26.0"/>
             </padding>
             <VBox spacing="6.0">
-                <Label text="%dashboard.eyebrow" styleClass="dashboard-eyebrow"/>
                 <Label text="%dashboard.title" styleClass="dashboard-title"/>
-                <Label text="%dashboard.subtitle" styleClass="subtitle" wrapText="true"/>
             </VBox>
 
             <GridPane hgap="12.0" vgap="12.0" styleClass="dashboard-metrics">
@@ -38,8 +36,6 @@
                     </HBox>
                     <Label fx:id="customerCountLabel" text="—"
                            styleClass="dashboard-metric-value"/>
-                    <Label text="%dashboard.customers-caption" styleClass="dashboard-card-copy"
-                           wrapText="true"/>
                 </VBox>
                 <VBox spacing="12.0" styleClass="dashboard-metric-card"
                       GridPane.columnIndex="1" GridPane.rowIndex="0">
@@ -83,8 +79,6 @@
                 <HBox alignment="CENTER_LEFT" spacing="12.0">
                     <VBox spacing="4.0" HBox.hgrow="ALWAYS">
                         <Label text="%dashboard.pipeline-title" styleClass="card-title"/>
-                        <Label text="%dashboard.pipeline-summary-caption"
-                               styleClass="dashboard-card-copy" wrapText="true"/>
                     </VBox>
                     <Button text="%dashboard.open-pipeline" onAction="#openPipeline"
                             styleClass="secondary-button"/>
@@ -95,8 +89,6 @@
             <VBox spacing="12.0" styleClass="dashboard-panel">
                 <VBox spacing="4.0">
                     <Label text="%dashboard.quick-access-title" styleClass="card-title"/>
-                    <Label text="%dashboard.quick-access-caption"
-                           styleClass="dashboard-card-copy" wrapText="true"/>
                 </VBox>
                 <GridPane hgap="10.0" vgap="10.0" styleClass="dashboard-actions">
                     <Button text="%dashboard.open-customers" onAction="#openCustomers"

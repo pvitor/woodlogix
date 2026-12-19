@@ -34,6 +34,11 @@ class ProposalPdfServiceTest {
         assertTrue(messages.getString("sales.stage.measurement_scheduled")
                 .equals("Measurement Scheduled"));
         assertTrue(messages.getString("tab.pipeline").equals("Sales pipeline"));
+        assertTrue(messages.getString("pipeline.value-label").equals("Project commercial value"));
+        assertTrue(messages.getString("proposal.export-tooltip")
+                .equals("The PDF will use the commercial value saved for this project."));
+        assertTrue(messages.getString("proposal.estimated-value")
+                .equals("PROJECT COMMERCIAL VALUE"));
     }
 
     @Test
@@ -74,6 +79,7 @@ class ProposalPdfServiceTest {
             assertTrue(text.contains("CUSTOMER"));
             assertTrue(text.contains("Custom kitchen"));
             assertTrue(text.contains("Quote Sent"));
+            assertTrue(text.contains("PROJECT COMMERCIAL VALUE"));
             assertTrue(text.contains("$12,500.00"));
         }
     }
@@ -134,6 +140,7 @@ class ProposalPdfServiceTest {
             assertTrue(text.contains("Presupuesto enviado"));
             assertTrue(text.contains("12.500,00"));
             assertTrue(text.contains("€"));
+            assertTrue(text.contains("VALOR COMERCIAL DEL PROYECTO"));
         }
     }
 

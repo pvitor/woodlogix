@@ -12,6 +12,7 @@ import com.woodlogix.desktop.service.RemoteSalesPipelineService;
 import com.woodlogix.desktop.service.SalesProjectData;
 import com.woodlogix.desktop.ui.RoomTypeLabels;
 import com.woodlogix.desktop.ui.UiTaskRunner;
+import com.woodlogix.desktop.ui.StatusLabelSupport;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -21,6 +22,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.DataFormat;
 import javafx.scene.input.TransferMode;
@@ -28,6 +30,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
+import javafx.util.StringConverter;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -120,7 +123,7 @@ public class KanbanController implements Initializable {
     private void saveProject() {
         CustomerRow customer = customerComboBox.getValue();
         if (customer == null || isBlank(projectNameField.getText())) {
-            UiTaskRunner.showInformation(text("dialog.error-header"),
+            UiTaskRunner.showError(text("dialog.error-header"),
                     text("error.project-required"), messages);
             return;
         }
@@ -128,7 +131,7 @@ public class KanbanController implements Initializable {
         try {
             value = parseCurrency(projectValueField.getText());
         } catch (NumberFormatException exception) {
-            UiTaskRunner.showInformation(text("dialog.error-header"),
+            UiTaskRunner.showError(text("dialog.error-header"),
                     text("error.invalid-value"), messages);
             return;
         }
@@ -139,9 +142,9 @@ public class KanbanController implements Initializable {
         taskRunner.execute(() -> salesPipelineService.create(data), messages, project -> {
             projectNameField.clear();
             projectValueField.clear();
-            statusLabel.setText(text("status.project-created"));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.project-created"));
             loadPipeline();
-        }, message -> statusLabel.setText(message));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void loadCustomers() {
@@ -154,7 +157,7 @@ public class KanbanController implements Initializable {
                         .filter(customer -> customer.id().equals(selectedCustomerId))
                         .findFirst().orElse(null));
             }
-        }, message -> statusLabel.setText(message));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void loadEnvironments(CustomerRow customer) {
@@ -177,7 +180,7 @@ public class KanbanController implements Initializable {
                     if (requestGeneration == environmentLoadGeneration
                             && customerComboBox.getValue() != null
                             && customerId.equals(customerComboBox.getValue().id())) {
-                        statusLabel.setText(message);
+                        StatusLabelSupport.setError(statusLabel, message);
                     }
                 });
     }
@@ -185,8 +188,8 @@ public class KanbanController implements Initializable {
     private void loadPipeline() {
         taskRunner.execute(salesPipelineService::findPipeline, messages, pipeline -> {
             renderPipeline(pipeline);
-            statusLabel.setText(text("status.synced"));
-        }, message -> statusLabel.setText(message));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
+        }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void renderPipeline(Map<SalesStage, List<SalesProjectRow>> pipeline) {
@@ -255,15 +258,72 @@ public class KanbanController implements Initializable {
                 : RoomTypeLabels.localized(project.environmentName(), messages));
         environment.getStyleClass().add("project-card-environment");
         environment.setWrapText(true);
+        Label commercialValueLabel = new Label(text("pipeline.commercial-value-label"));
+        commercialValueLabel.getStyleClass().add("project-card-customer");
+        commercialValueLabel.setWrapText(true);
         Label value = new Label(java.text.NumberFormat.getCurrencyInstance(locale)
                 .format(project.totalValue()));
         value.getStyleClass().add("project-card-value");
+        Label stageLabel = new Label(text("pipeline.stage-label"));
+        stageLabel.getStyleClass().add("project-card-environment");
+        ComboBox<SalesStage> stageComboBox = new ComboBox<>();
+        stageComboBox.setItems(FXCollections.observableArrayList(SalesStage.values()));
+        stageComboBox.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(SalesStage stage) {
+                return stage == null ? "" : text(stage.getMessageKey());
+            }
+
+            @Override
+            public SalesStage fromString(String value) {
+                return stageComboBox.getItems().stream()
+                        .filter(stage -> toString(stage).equals(value))
+                        .findFirst().orElse(null);
+            }
+        });
+        stageComboBox.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(SalesStage stage, boolean empty) {
+                super.updateItem(stage, empty);
+                setText(empty || stage == null ? null : text(stage.getMessageKey()));
+            }
+        });
+        stageComboBox.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(SalesStage stage, boolean empty) {
+                super.updateItem(stage, empty);
+                setText(empty || stage == null ? null : text(stage.getMessageKey()));
+            }
+        });
+        stageComboBox.setMaxWidth(Double.MAX_VALUE);
+        stageComboBox.setAccessibleText(text("pipeline.stage-label"));
+        stageComboBox.setTooltip(new Tooltip(text("pipeline.stage-tooltip")));
+        stageComboBox.getSelectionModel().select(project.stage());
+        final boolean[] updatingStageSelection = {false};
+        stageComboBox.valueProperty().addListener((observable, oldStage, newStage) -> {
+            if (updatingStageSelection[0] || newStage == null
+                    || newStage == project.stage()) {
+                return;
+            }
+            moveProject(project.id(), newStage, () -> {
+                updatingStageSelection[0] = true;
+                stageComboBox.getSelectionModel().select(project.stage());
+                updatingStageSelection[0] = false;
+            });
+        });
         Button exportButton = new Button(text("proposal.export-button"));
         exportButton.getStyleClass().add("secondary-button");
         exportButton.setMaxWidth(Double.MAX_VALUE);
+        exportButton.setAccessibleText(text("proposal.export-tooltip"));
+        exportButton.setTooltip(new Tooltip(text("proposal.export-tooltip")));
         exportButton.setOnAction(event -> exportProposal(project));
-        card.getChildren().addAll(name, customer, environment, value, exportButton);
+        card.getChildren().addAll(name, customer, environment,
+                commercialValueLabel, value, stageLabel, stageComboBox, exportButton);
         card.setOnDragDetected(event -> {
+            if (isInsideComboBox(event.getTarget(), stageComboBox)) {
+                event.consume();
+                return;
+            }
             ClipboardContent content = new ClipboardContent();
             content.put(PROJECT_ID_FORMAT, project.id());
             card.startDragAndDrop(TransferMode.MOVE).setContent(content);
@@ -273,13 +333,37 @@ public class KanbanController implements Initializable {
     }
 
     private void moveProject(String projectId, SalesStage stage) {
+        moveProject(projectId, stage, null);
+    }
+
+    private void moveProject(
+            String projectId,
+            SalesStage stage,
+            Runnable onFailure
+    ) {
         taskRunner.execute(() -> {
             salesPipelineService.move(projectId, stage);
             return null;
         }, messages, ignored -> {
-            statusLabel.setText(text("status.stage-updated"));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.stage-updated"));
             loadPipeline();
-        }, message -> statusLabel.setText(message));
+        }, message -> {
+            StatusLabelSupport.setError(statusLabel, message);
+            if (onFailure != null) {
+                onFailure.run();
+            }
+        });
+    }
+
+    private static boolean isInsideComboBox(Object target, ComboBox<?> comboBox) {
+        Node node = target instanceof Node ? (Node) target : null;
+        while (node != null) {
+            if (node == comboBox) {
+                return true;
+            }
+            node = node.getParent();
+        }
+        return false;
     }
 
     private void exportProposal(SalesProjectRow project) {
@@ -304,9 +388,9 @@ public class KanbanController implements Initializable {
         taskRunner.execute(() -> {
             proposalPdfService.export(project, destination);
             return destination;
-        }, messages, path -> statusLabel.setText(MessageFormat.format(
+        }, messages, path -> StatusLabelSupport.setSuccess(statusLabel, MessageFormat.format(
                 text("status.proposal-exported"), path)),
-                message -> statusLabel.setText(message));
+                message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
     private void validate() {

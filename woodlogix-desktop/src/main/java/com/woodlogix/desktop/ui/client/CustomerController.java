@@ -4,6 +4,7 @@ import com.woodlogix.desktop.service.CustomerData;
 import com.woodlogix.application.customer.CustomerRow;
 import com.woodlogix.desktop.service.CustomerService;
 import com.woodlogix.desktop.ui.UiTaskRunner;
+import com.woodlogix.desktop.ui.StatusLabelSupport;
 import javafx.animation.PauseTransition;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
@@ -35,6 +36,8 @@ public class CustomerController implements Initializable {
     private final PauseTransition searchDebounce = new PauseTransition(Duration.millis(250));
     private ResourceBundle messages;
     private String editingCustomerId;
+    private long operationGeneration;
+    private long formGeneration;
 
     @FXML private Label statusLabel;
     @FXML private TextField searchField;
@@ -45,6 +48,7 @@ public class CustomerController implements Initializable {
     @FXML private Button saveButton;
     @FXML private Button cancelButton;
     @FXML private Label validationLabel;
+    @FXML private HBox deletionBlockedAlert;
     @FXML private TableView<CustomerRow> customerTable;
     @FXML private TableColumn<CustomerRow, String> nameColumn;
     @FXML private TableColumn<CustomerRow, String> phoneColumn;
@@ -60,13 +64,25 @@ public class CustomerController implements Initializable {
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         messages = resources;
+        hideDeletionBlockedAlert();
         searchField.textProperty().addListener((observable, oldValue, newValue) ->
                 searchDebounce.playFromStart());
         searchDebounce.setOnFinished(event -> searchCustomers());
         phoneField.setTextFormatter(new javafx.scene.control.TextFormatter<>(phoneFilter()));
-        nameField.textProperty().addListener((observable, oldValue, newValue) -> validate());
-        phoneField.textProperty().addListener((observable, oldValue, newValue) -> validate());
-        emailField.textProperty().addListener((observable, oldValue, newValue) -> validate());
+        nameField.textProperty().addListener((observable, oldValue, newValue) -> {
+            invalidateFormAfterUserEdit(oldValue, newValue);
+            validate();
+        });
+        phoneField.textProperty().addListener((observable, oldValue, newValue) -> {
+            invalidateFormAfterUserEdit(oldValue, newValue);
+            validate();
+        });
+        emailField.textProperty().addListener((observable, oldValue, newValue) -> {
+            invalidateFormAfterUserEdit(oldValue, newValue);
+            validate();
+        });
+        addressField.textProperty().addListener((observable, oldValue, newValue) ->
+                invalidateFormAfterUserEdit(oldValue, newValue));
         nameColumn.setCellValueFactory(cell ->
                 new ReadOnlyStringWrapper(cell.getValue().fullName()));
         phoneColumn.setCellValueFactory(cell ->
@@ -86,40 +102,99 @@ public class CustomerController implements Initializable {
 
     @FXML
     private void saveCustomer() {
+        hideDeletionBlockedAlert();
         String customerId = editingCustomerId;
         CustomerData data = new CustomerData(nameField.getText().trim(),
                 blankToNull(phoneField.getText()), blankToNull(emailField.getText()),
                 blankToNull(addressField.getText()));
+        long generation = operationGeneration;
+        long saveFormGeneration = formGeneration;
         taskRunner.execute(() -> customerId == null
                         ? customerService.create(data) : customerService.update(customerId, data),
                 messages, customer -> {
+                    if (generation != operationGeneration) {
+                        return;
+                    }
+                    searchCustomers(false);
+                    if (saveFormGeneration != formGeneration) {
+                        StatusLabelSupport.setSuccess(statusLabel, text(customerId == null
+                                ? "status.customer-created" : "status.customer-updated"));
+                        return;
+                    }
                     clearForm();
-                    statusLabel.setText(text(customerId == null
+                    StatusLabelSupport.setSuccess(statusLabel, text(customerId == null
                             ? "status.customer-created" : "status.customer-updated"));
-                    searchCustomers();
-                }, message -> statusLabel.setText(message));
+                }, message -> {
+                    if (generation == operationGeneration
+                            && saveFormGeneration == formGeneration) {
+                        StatusLabelSupport.setError(statusLabel, message);
+                    }
+                });
     }
 
     @FXML
     private void cancelEdit() {
+        formGeneration++;
+        clearStatus();
+        hideDeletionBlockedAlert();
         clearForm();
     }
 
     private void loadCustomers() {
+        loadCustomers(true);
+    }
+
+    private void loadCustomers(boolean reportSyncStatus) {
+        hideDeletionBlockedAlert();
         String query = searchField.getText();
+        long generation = operationGeneration;
         taskRunner.execute(() -> customerService.search(query), messages, customers -> {
+            if (generation != operationGeneration) {
+                return;
+            }
             if (Objects.equals(query, searchField.getText())) {
                 customerTable.setItems(FXCollections.observableArrayList(customers));
-                statusLabel.setText(text("status.synced"));
+                if (reportSyncStatus) {
+                    StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
+                }
             }
-        }, message -> statusLabel.setText(message));
+        }, message -> {
+            if (generation == operationGeneration) {
+                StatusLabelSupport.setError(statusLabel, message);
+            }
+        });
     }
 
     private void searchCustomers() {
-        loadCustomers();
+        searchCustomers(true);
+    }
+
+    private void searchCustomers(boolean reportSyncStatus) {
+        loadCustomers(reportSyncStatus);
+    }
+
+    public void refreshCustomers() {
+        searchDebounce.stop();
+        hideDeletionBlockedAlert();
+        clearStatus();
+        invalidateOperations();
+        loadCustomers(false);
+    }
+
+    public void invalidateCustomerOperations() {
+        invalidateOperations();
+    }
+
+    public void invalidateOperations() {
+        operationGeneration++;
+        searchDebounce.stop();
+        hideDeletionBlockedAlert();
     }
 
     private void edit(CustomerRow customer) {
+        formGeneration++;
+        clearStatus();
+        hideDeletionBlockedAlert();
         editingCustomerId = customer.id();
         nameField.setText(customer.fullName());
         phoneField.setText(customer.phone());
@@ -132,22 +207,48 @@ public class CustomerController implements Initializable {
     }
 
     private void confirmDelete(CustomerRow customer) {
-        if (!UiTaskRunner.confirm(format("dialog.confirm-delete-customer", customer.fullName()),
-                messages)) {
-            return;
-        }
-        taskRunner.execute(() -> {
-            customerService.delete(customer.id());
-            return null;
-        }, messages, ignored -> {
-            if (customer.id().equals(editingCustomerId)) {
-                clearForm();
-            }
-            statusLabel.setText(text("status.customer-deleted"));
-            searchCustomers();
-            UiTaskRunner.showInformation(text("dialog.deleted-header"),
-                    text("status.customer-deleted"), messages);
-        }, message -> statusLabel.setText(message));
+        hideDeletionBlockedAlert();
+        long generation = operationGeneration;
+        taskRunner.executeQuiet(() -> customerService.getDeletionStatus(customer.id()),
+                messages,
+                status -> {
+                    if (generation != operationGeneration) {
+                        return;
+                    }
+                    if (status.hasEnvironments() || status.hasProjects()) {
+                        showDeletionBlockedAlert();
+                        return;
+                    }
+                    if (!UiTaskRunner.confirm(
+                            format("dialog.confirm-delete-customer", customer.fullName()),
+                            messages)) {
+                        return;
+                    }
+                    long deleteGeneration = operationGeneration;
+                    taskRunner.executeQuiet(() -> {
+                        customerService.delete(customer.id());
+                        return null;
+                    }, messages, ignored -> {
+                        if (deleteGeneration != operationGeneration) {
+                            return;
+                        }
+                        if (customer.id().equals(editingCustomerId)) {
+                            clearForm();
+                        }
+                        StatusLabelSupport.setSuccess(statusLabel,
+                                text("status.customer-deleted"));
+                        searchCustomers(false);
+                    }, message -> {
+                        if (deleteGeneration == operationGeneration) {
+                            StatusLabelSupport.setError(statusLabel, message);
+                        }
+                    });
+                },
+                message -> {
+                    if (generation == operationGeneration) {
+                        StatusLabelSupport.setError(statusLabel, message);
+                    }
+                });
     }
 
     private <T> TableCell<T, Void> createActionsCell(
@@ -215,6 +316,23 @@ public class CustomerController implements Initializable {
                 || (!isBlank(email) && !email.trim().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")));
     }
 
+    private void showDeletionBlockedAlert() {
+        deletionBlockedAlert.setVisible(true);
+        deletionBlockedAlert.setManaged(true);
+    }
+
+    @FXML
+    private void hideDeletionBlockedAlert() {
+        deletionBlockedAlert.setVisible(false);
+        deletionBlockedAlert.setManaged(false);
+    }
+
+    private void invalidateFormAfterUserEdit(String oldValue, String newValue) {
+        if (!Objects.equals(oldValue, newValue)) {
+            formGeneration++;
+        }
+    }
+
     private void clearForm() {
         editingCustomerId = null;
         nameField.clear();
@@ -224,6 +342,12 @@ public class CustomerController implements Initializable {
         saveButton.setText(text("customer.register-button"));
         cancelButton.setVisible(false);
         cancelButton.setManaged(false);
+        validate();
+    }
+
+    private void clearStatus() {
+        StatusLabelSupport.clearStatus(statusLabel);
+        statusLabel.setText("");
     }
 
     private String text(String key) {

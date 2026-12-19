@@ -8,6 +8,8 @@ import java.util.List;
 
 public interface ProjectEnvironmentRepository
         extends JpaRepository<ProjectEnvironmentEntity, String> {
+    boolean existsByCustomerId(String customerId);
+
     @EntityGraph(attributePaths = "customer")
     List<ProjectEnvironmentEntity> findAllByCustomerId(String customerId);
 

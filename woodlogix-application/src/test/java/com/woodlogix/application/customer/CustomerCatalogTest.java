@@ -52,6 +52,22 @@ class CustomerCatalogTest {
     }
 
     @Test
+    void reportsDeletionStatusByCustomerId() {
+        var fixture = new Fixture();
+        fixture.deletionStatus = new CustomerDeletionStatus(true, false);
+
+        assertEquals(new CustomerDeletionStatus(true, false),
+                fixture.catalog.getDeletionStatus("id"));
+        assertEquals(List.of("read", "exists", "deletion-status"), fixture.events);
+
+        fixture.events.clear();
+        fixture.exists = false;
+        assertThrows(CustomerNotFoundException.class,
+                () -> fixture.catalog.getDeletionStatus("missing"));
+        assertEquals(List.of("read", "exists"), fixture.events);
+    }
+
+    @Test
     void readsTrimTermsAndFallBackToFindAllWhenBlank() {
         var fixture = new Fixture();
         for (String blank : new String[]{null, "", "  "}) {
@@ -96,6 +112,7 @@ class CustomerCatalogTest {
         final CustomerCatalog catalog = new CustomerCatalog(this, this, this);
         final IllegalStateException failure = new IllegalStateException("failure");
         boolean exists = true;
+        CustomerDeletionStatus deletionStatus = new CustomerDeletionStatus(false, false);
         String fail;
 
         void record(String event) {
@@ -116,6 +133,10 @@ class CustomerCatalogTest {
         public List<CustomerRow> searchByAnyField(String term) { record("any:" + term); return List.of(); }
         public List<CustomerRow> searchByName(String name) { record("name:" + name); return List.of(); }
         public boolean exists(String id) { record("exists"); return exists; }
+        public CustomerDeletionStatus findDeletionStatus(String id) {
+            record("deletion-status");
+            return deletionStatus;
+        }
         public void deleteAndFlush(String id) { record("delete"); }
         public void customerChanged() { record("notify"); }
         public void execute(Runnable operation) { record("write"); operation.run(); }

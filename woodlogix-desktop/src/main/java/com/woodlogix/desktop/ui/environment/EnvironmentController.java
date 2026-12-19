@@ -7,6 +7,7 @@ import com.woodlogix.application.environment.EnvironmentRow;
 import com.woodlogix.desktop.service.RemoteEnvironmentService;
 import com.woodlogix.desktop.ui.RoomTypeLabels;
 import com.woodlogix.desktop.ui.UiTaskRunner;
+import com.woodlogix.desktop.ui.StatusLabelSupport;
 import javafx.animation.PauseTransition;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -26,6 +27,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 import org.springframework.stereotype.Component;
 import javafx.util.Duration;
@@ -55,11 +57,19 @@ public class EnvironmentController implements Initializable {
     private String editingCustomerId;
     private boolean initialized;
     private boolean selectingCustomer;
+    private long formGeneration;
+    private long editGeneration;
+    private long environmentLoadGeneration;
+    private long customerLoadGeneration;
+    private long operationGeneration;
 
     @FXML private Label statusLabel;
     @FXML private ComboBox<CustomerRow> customerComboBox;
     @FXML private FlowPane roomOptions;
+    @FXML private VBox roomsStep;
     @FXML private TextField customRoomField;
+    @FXML private VBox customRoomEntry;
+    @FXML private Button addCustomRoomButton;
     @FXML private Button saveButton;
     @FXML private Button cancelButton;
     @FXML private Label validationLabel;
@@ -106,17 +116,25 @@ public class EnvironmentController implements Initializable {
         customerSearchDebounce.setOnFinished(event -> searchCustomers());
         customerComboBox.valueProperty().addListener((observable, oldValue, newValue) -> {
             if (!selectingCustomer && !sameCustomer(oldValue, newValue)) {
+                formGeneration++;
                 editingCustomerId = null;
                 clearRoomSelection();
                 removeCustomRoomCheckBoxes();
                 customRoomField.clear();
-                saveButton.setText(text("environment.register-button"));
+                hideCustomRoomEntry();
+                saveButton.setText(text("environment.add-button"));
                 cancelButton.setVisible(false);
                 cancelButton.setManaged(false);
             }
             validate();
         });
-        customRoomField.textProperty().addListener((observable, oldValue, newValue) -> validate());
+        customRoomField.textProperty().addListener((observable, oldValue, newValue) -> {
+            if (!Objects.equals(oldValue, newValue)) {
+                formGeneration++;
+            }
+            validate();
+        });
+        addCustomRoomButton.setOnAction(event -> showCustomRoomEntry());
         typesColumn.setCellValueFactory(cell ->
                 new ReadOnlyObjectWrapper<>(cell.getValue().environmentTypes()));
         typesColumn.setCellFactory(column -> createEnvironmentTypesCell());
@@ -127,7 +145,10 @@ public class EnvironmentController implements Initializable {
         environmentTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         actionsColumn.setMinWidth(88.0);
         actionsColumn.setPrefWidth(100.0);
+        environmentTable.setFixedCellSize(74.0);
+        updateEnvironmentTableHeight();
         initializeRoomTypes();
+        saveButton.setText(text("environment.add-button"));
         loadCustomers();
         loadEnvironments();
         validate();
@@ -141,43 +162,78 @@ public class EnvironmentController implements Initializable {
         String customRoom = blankToNull(customRoomField.getText());
         if (customer == null || (editingCustomerId == null
                 && selectedTypes.isEmpty() && customRoom == null)) {
-            UiTaskRunner.showInformation(text("dialog.error-header"),
+            UiTaskRunner.showError(text("dialog.error-header"),
                     text(customer == null ? "error.environment-required" : "error.environment-type"),
                     messages);
             return;
         }
 
         String customerId = customer.id();
+        long saveFormGeneration = formGeneration;
+        long saveOperationGeneration = ++operationGeneration;
         if (editingCustomerId == null) {
             taskRunner.execute(() -> environmentService.createForCustomer(
                             customerId, selectedTypes, customRoom),
                     messages, created -> {
-                        clearForm();
-                        statusLabel.setText(text(created.isEmpty()
-                                ? "status.environment-no-new-rooms" : "status.environment-created"));
-                        loadEnvironments();
-                    }, message -> statusLabel.setText(message));
+                        if (saveOperationGeneration != operationGeneration) {
+                            return;
+                        }
+                        loadEnvironments(false);
+                        StatusLabelSupport.setStatus(statusLabel,
+                                text(created.isEmpty()
+                                        ? "status.environment-no-new-rooms" : "status.environment-created"),
+                                created.isEmpty() ? StatusLabelSupport.WARNING_STYLE
+                                        : StatusLabelSupport.SUCCESS_STYLE);
+                        if (saveFormGeneration == formGeneration) {
+                            clearForm();
+                        }
+                    }, message -> {
+                        if (saveOperationGeneration == operationGeneration) {
+                            StatusLabelSupport.setError(statusLabel, message);
+                        }
+                    });
             return;
         }
         List<String> environmentTypes = selectedEnvironmentTypes();
         taskRunner.execute(() -> environmentService.replaceCustomerEnvironments(
                         customerId, environmentTypes),
                 messages, updated -> {
-                    clearForm();
-                    statusLabel.setText(text("status.environment-updated"));
-                    loadEnvironments();
-                }, message -> statusLabel.setText(message));
+                    if (saveOperationGeneration != operationGeneration) {
+                        return;
+                    }
+                    loadEnvironments(false);
+                    StatusLabelSupport.setSuccess(statusLabel,
+                            text("status.environment-updated"));
+                    if (saveFormGeneration == formGeneration) {
+                        clearForm();
+                    }
+                }, message -> {
+                    if (saveOperationGeneration == operationGeneration) {
+                        StatusLabelSupport.setError(statusLabel, message);
+                    }
+                });
     }
 
     @FXML
     private void cancelEdit() {
+        editGeneration++;
+        formGeneration++;
+        clearStatus();
         clearForm();
     }
 
     private void initializeRoomTypes() {
         for (RoomType type : RoomType.values()) {
             CheckBox checkBox = new CheckBox(text(RoomTypeLabels.messageKey(type)));
-            checkBox.selectedProperty().addListener((observable, oldValue, newValue) -> validate());
+            checkBox.setAccessibleText(text(RoomTypeLabels.messageKey(type)));
+            checkBox.setFocusTraversable(true);
+            checkBox.getStyleClass().add("environment-room-option");
+            checkBox.selectedProperty().addListener((observable, oldValue, newValue) -> {
+                if (!Objects.equals(oldValue, newValue)) {
+                    formGeneration++;
+                }
+                validate();
+            });
             roomTypeCheckBoxes.put(type, checkBox);
             roomOptions.getChildren().add(checkBox);
         }
@@ -185,22 +241,33 @@ public class EnvironmentController implements Initializable {
 
     private void searchCustomers() {
         String query = customerComboBox.getEditor().getText();
+        long generation = ++customerLoadGeneration;
         taskRunner.execute(() -> customerService.findByName(query), messages, customers -> {
-            if (Objects.equals(query, customerComboBox.getEditor().getText())) {
+            if (generation == customerLoadGeneration
+                    && Objects.equals(query, customerComboBox.getEditor().getText())) {
+                selectingCustomer = true;
                 customerComboBox.setItems(FXCollections.observableArrayList(customers));
+                selectingCustomer = false;
                 if (!customers.isEmpty()) {
                     customerComboBox.show();
                 }
             }
-        }, message -> statusLabel.setText(message));
+        }, message -> {
+            if (generation == customerLoadGeneration) {
+                StatusLabelSupport.setError(statusLabel, message);
+            }
+        });
     }
 
     private void loadCustomers() {
         String query = customerComboBox.getEditor().getText();
         String selectedCustomerId = customerComboBox.getValue() == null
                 ? null : customerComboBox.getValue().id();
+        long generation = ++customerLoadGeneration;
         taskRunner.execute(() -> customerService.findByName(query), messages, customers -> {
-            if (Objects.equals(query, customerComboBox.getEditor().getText())) {
+            if (generation == customerLoadGeneration
+                    && Objects.equals(query, customerComboBox.getEditor().getText())) {
+                selectingCustomer = true;
                 customerComboBox.setItems(FXCollections.observableArrayList(customers));
                 if (selectedCustomerId != null) {
                     customers.stream()
@@ -208,12 +275,25 @@ public class EnvironmentController implements Initializable {
                             .findFirst()
                             .ifPresent(customer -> selectCustomer(customer, customer.fullName()));
                 }
+                selectingCustomer = false;
             }
-        }, message -> statusLabel.setText(message));
+        }, message -> {
+            if (generation == customerLoadGeneration) {
+                StatusLabelSupport.setError(statusLabel, message);
+            }
+        });
     }
 
     private void loadEnvironments() {
+        loadEnvironments(true);
+    }
+
+    private void loadEnvironments(boolean reportSyncStatus) {
+        long generation = ++environmentLoadGeneration;
         taskRunner.execute(environmentService::findAll, messages, environments -> {
+            if (generation != environmentLoadGeneration) {
+                return;
+            }
             Map<String, List<EnvironmentRow>> grouped = environments.stream()
                     .collect(Collectors.groupingBy(EnvironmentRow::customerId,
                             LinkedHashMap::new, Collectors.toList()));
@@ -224,12 +304,37 @@ public class EnvironmentController implements Initializable {
                             customerEnvironments.stream().map(EnvironmentRow::type).toList()))
                     .toList();
             environmentTable.setItems(FXCollections.observableArrayList(rows));
-            statusLabel.setText(text("status.synced"));
-        }, message -> statusLabel.setText(message));
+            updateEnvironmentTableHeight();
+            if (reportSyncStatus) {
+                StatusLabelSupport.setSuccess(statusLabel, text("status.synced"));
+            }
+        }, message -> {
+            if (generation == environmentLoadGeneration) {
+                StatusLabelSupport.setError(statusLabel, message);
+            }
+        });
+    }
+
+    private void updateEnvironmentTableHeight() {
+        int rowCount = environmentTable.getItems().size();
+        double height = rowCount == 0
+                ? 180.0
+                : Math.max(74.0, 36.0 + rowCount * 74.0);
+        environmentTable.setPrefHeight(height);
     }
 
     private void edit(EnvironmentCustomerRow customerEnvironments) {
+        editGeneration++;
+        formGeneration++;
+        clearStatus();
+        long generation = editGeneration;
+        long editFormGeneration = formGeneration;
         taskRunner.execute(customerService::findAll, messages, customers -> {
+            if (generation != editGeneration
+                    || editFormGeneration != formGeneration) {
+                return;
+            }
+            formGeneration++;
             customerComboBox.setItems(FXCollections.observableArrayList(customers));
             CustomerRow customer = customers.stream()
                     .filter(candidate -> candidate.id().equals(customerEnvironments.customerId()))
@@ -240,6 +345,7 @@ public class EnvironmentController implements Initializable {
             }
             clearRoomSelection();
             removeCustomRoomCheckBoxes();
+            hideCustomRoomEntry();
             for (String roomType : customerEnvironments.environmentTypes()) {
                 RoomTypeLabels.find(roomType, messages).ifPresentOrElse(type ->
                                 roomTypeCheckBoxes.get(type).setSelected(true),
@@ -249,7 +355,11 @@ public class EnvironmentController implements Initializable {
             cancelButton.setVisible(true);
             cancelButton.setManaged(true);
             validate();
-        }, message -> statusLabel.setText(message));
+        }, message -> {
+            if (generation == editGeneration) {
+                StatusLabelSupport.setError(statusLabel, message);
+            }
+        });
     }
 
     private TableCell<EnvironmentCustomerRow, List<String>> createEnvironmentTypesCell() {
@@ -291,16 +401,26 @@ public class EnvironmentController implements Initializable {
                 customer.customerName()), messages)) {
             return;
         }
+        long deleteFormGeneration = formGeneration;
+        long deleteOperationGeneration = ++operationGeneration;
         taskRunner.execute(() -> {
             environmentService.deleteAllByCustomer(customer.customerId());
             return null;
         }, messages, ignored -> {
-            if (customer.customerId().equals(editingCustomerId)) {
+            if (deleteOperationGeneration != operationGeneration) {
+                return;
+            }
+            if (customer.customerId().equals(editingCustomerId)
+                    && deleteFormGeneration == formGeneration) {
                 clearForm();
             }
-            statusLabel.setText(text("status.customer-environments-deleted"));
-            loadEnvironments();
-        }, message -> statusLabel.setText(message));
+            StatusLabelSupport.setSuccess(statusLabel, text("status.customer-environments-deleted"));
+            loadEnvironments(false);
+        }, message -> {
+            if (deleteOperationGeneration == operationGeneration) {
+                StatusLabelSupport.setError(statusLabel, message);
+            }
+        });
     }
 
     private TableCell<EnvironmentCustomerRow, Void> createActionsCell(
@@ -362,9 +482,23 @@ public class EnvironmentController implements Initializable {
     }
 
     private void validate() {
-        validationLabel.setText("");
-        validationLabel.setVisible(false);
-        validationLabel.setManaged(false);
+        String message = "";
+        boolean hasCustomer = customerComboBox.getValue() != null;
+        roomsStep.setDisable(!hasCustomer);
+        roomsStep.getStyleClass().remove("environment-step-disabled");
+        if (!hasCustomer) {
+            roomsStep.getStyleClass().add("environment-step-disabled");
+        }
+        addCustomRoomButton.setDisable(!hasCustomer);
+        if (customerComboBox.getValue() == null) {
+            message = text("validation.environment-customer");
+        } else if (editingCustomerId == null
+                && selectedEnvironmentTypes().isEmpty()) {
+            message = text("validation.environment-type");
+        }
+        validationLabel.setText(message);
+        validationLabel.setVisible(!message.isEmpty());
+        validationLabel.setManaged(!message.isEmpty());
         saveButton.setDisable(customerComboBox.getValue() == null
                 || (editingCustomerId == null && selectedEnvironmentTypes().isEmpty()));
     }
@@ -380,12 +514,33 @@ public class EnvironmentController implements Initializable {
         clearRoomSelection();
         removeCustomRoomCheckBoxes();
         customRoomField.clear();
+        hideCustomRoomEntry();
         customerComboBox.getSelectionModel().clearSelection();
         customerComboBox.getEditor().clear();
-        saveButton.setText(text("environment.register-button"));
+        saveButton.setText(text("environment.add-button"));
         cancelButton.setVisible(false);
         cancelButton.setManaged(false);
         validate();
+    }
+
+    public void refreshCustomers() {
+        customerSearchDebounce.stop();
+        clearStatus();
+        loadCustomers();
+        loadEnvironments(false);
+    }
+
+    public void invalidateOperations() {
+        operationGeneration++;
+        editGeneration++;
+        customerLoadGeneration++;
+        environmentLoadGeneration++;
+        customerSearchDebounce.stop();
+    }
+
+    private void clearStatus() {
+        StatusLabelSupport.clearStatus(statusLabel);
+        statusLabel.setText("");
     }
 
     private String text(String key) {
@@ -402,6 +557,7 @@ public class EnvironmentController implements Initializable {
                 && selectedCustomer.fullName().equals(query))) {
             return;
         }
+        formGeneration++;
         customerComboBox.getSelectionModel().clearSelection();
         if (query == null || query.isBlank()) {
             customerSearchDebounce.stop();
@@ -420,12 +576,34 @@ public class EnvironmentController implements Initializable {
     private void addCustomRoomCheckBox(String roomType, boolean selected) {
         CheckBox checkBox = customRoomCheckBoxes.computeIfAbsent(roomType, type -> {
             CheckBox customCheckBox = new CheckBox(type);
+            customCheckBox.setAccessibleText(type);
+            customCheckBox.setFocusTraversable(true);
+            customCheckBox.getStyleClass().add("environment-room-option");
             customCheckBox.selectedProperty().addListener(
-                    (observable, oldValue, newValue) -> validate());
+                    (observable, oldValue, newValue) -> {
+                        if (!Objects.equals(oldValue, newValue)) {
+                            formGeneration++;
+                        }
+                        validate();
+                    });
             roomOptions.getChildren().add(customCheckBox);
             return customCheckBox;
         });
         checkBox.setSelected(selected);
+    }
+
+    private void showCustomRoomEntry() {
+        if (customerComboBox.getValue() == null) {
+            return;
+        }
+        customRoomEntry.setVisible(true);
+        customRoomEntry.setManaged(true);
+        customRoomField.requestFocus();
+    }
+
+    private void hideCustomRoomEntry() {
+        customRoomEntry.setVisible(false);
+        customRoomEntry.setManaged(false);
     }
 
     private void removeCustomRoomCheckBoxes() {

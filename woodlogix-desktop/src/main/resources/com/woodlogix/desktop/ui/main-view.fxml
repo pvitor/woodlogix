@@ -20,7 +20,6 @@
             </padding>
             <VBox spacing="3.0" styleClass="brand-block">
                 <Label text="%app.brand" styleClass="brand-title"/>
-                <Label text="%app.subtitle" styleClass="sidebar-subtitle" wrapText="true"/>
             </VBox>
             <VBox spacing="16.0" styleClass="navigation-list" VBox.vgrow="ALWAYS">
                 <VBox spacing="5.0" styleClass="navigation-group">

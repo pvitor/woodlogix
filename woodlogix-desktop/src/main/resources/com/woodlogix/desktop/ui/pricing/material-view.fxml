@@ -12,10 +12,6 @@
     <padding>
         <Insets bottom="28.0" left="28.0" right="28.0" top="26.0"/>
     </padding>
-    <VBox spacing="4.0">
-        <Label text="%materials.section" styleClass="section-title"/>
-        <Label text="%materials.subtitle" styleClass="subtitle"/>
-    </VBox>
     <TabPane fx:id="catalogTabs" styleClass="catalog-tabs" VBox.vgrow="ALWAYS"
              tabClosingPolicy="UNAVAILABLE">
         <tabs>
@@ -24,8 +20,6 @@
                     <VBox spacing="10.0" styleClass="form-card catalog-form-panel">
                         <VBox spacing="4.0">
                             <Label text="%materials.sheet-form" styleClass="card-title"/>
-                            <Label text="%materials.sheet-form-hint"
-                                   styleClass="panel-hint" wrapText="true"/>
                         </VBox>
                         <VBox fx:id="materialForm" spacing="9.0"/>
                     </VBox>
@@ -45,8 +39,6 @@
                     <VBox spacing="10.0" styleClass="form-card catalog-form-panel">
                         <VBox spacing="4.0">
                             <Label text="%materials.edgebanding-form" styleClass="card-title"/>
-                            <Label text="%materials.edgebanding-form-hint"
-                                   styleClass="panel-hint" wrapText="true"/>
                         </VBox>
                         <VBox fx:id="edgeBandingForm" spacing="9.0"/>
                     </VBox>
@@ -66,8 +58,6 @@
                     <VBox spacing="10.0" styleClass="form-card catalog-form-panel">
                         <VBox spacing="4.0">
                             <Label text="%materials.hardware-form" styleClass="card-title"/>
-                            <Label text="%materials.hardware-form-hint"
-                                   styleClass="panel-hint" wrapText="true"/>
                         </VBox>
                         <VBox fx:id="hardwareForm" spacing="9.0"/>
                     </VBox>

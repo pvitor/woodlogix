@@ -13,10 +13,12 @@ import com.woodlogix.desktop.ui.JavaFxTestSupport;
 import com.woodlogix.desktop.ui.UiTaskRunner;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -133,6 +135,95 @@ class KanbanControllerHttpTest {
 
         verify(pipeline).move("server-project", SalesStage.NEGOTIATION);
         verify(pdf).export(PROJECT, destination);
+    }
+
+    @Test
+    void stageComboInitializationAndSameStageDoNotMoveProject() throws Exception {
+        RemoteSalesPipelineService pipeline = mock(RemoteSalesPipelineService.class);
+        KanbanController controller = loadController(mock(CustomerService.class),
+                mock(RemoteEnvironmentService.class), pipeline,
+                mock(ProposalPdfService.class));
+
+        Node card = fx(() -> ReflectionTestUtils.invokeMethod(
+                controller, "createProjectCard", PROJECT));
+        ComboBox<SalesStage> stageCombo = stageCombo(card);
+
+        assertEquals(SalesStage.CONTACT, stageCombo.getValue());
+        assertEquals(5, stageCombo.getItems().size());
+        assertTrue(stageCombo.isFocusTraversable());
+        assertTrue(!stageCombo.getAccessibleText().isBlank());
+        fx(() -> {
+            stageCombo.getSelectionModel().select(SalesStage.CONTACT);
+            return null;
+        });
+
+        verify(pipeline, org.mockito.Mockito.never())
+                .move(org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void stageComboMovesProjectAndPreservesSuccessFeedback() throws Exception {
+        RemoteSalesPipelineService pipeline = mock(RemoteSalesPipelineService.class);
+        when(pipeline.findPipeline()).thenReturn(Map.of(SalesStage.CONTACT, List.of(PROJECT)));
+        KanbanController controller = loadController(mock(CustomerService.class),
+                mock(RemoteEnvironmentService.class), pipeline,
+                mock(ProposalPdfService.class));
+        Node card = fx(() -> ReflectionTestUtils.invokeMethod(
+                controller, "createProjectCard", PROJECT));
+        ComboBox<SalesStage> stageCombo = stageCombo(card);
+
+        fx(() -> {
+            stageCombo.getSelectionModel().select(SalesStage.NEGOTIATION);
+            return null;
+        });
+
+        verify(pipeline).move("server-project", SalesStage.NEGOTIATION);
+        verify(pipeline, org.mockito.Mockito.atLeastOnce()).findPipeline();
+        assertEquals("Data synchronized with the local database.", status(controller).getText());
+    }
+
+    @Test
+    void stageComboRollsBackToPersistedStageWhenMoveFails() throws Exception {
+        DeferredUiTaskRunner runner = new DeferredUiTaskRunner();
+        RemoteSalesPipelineService pipeline = mock(RemoteSalesPipelineService.class);
+        KanbanController controller = loadController(mock(CustomerService.class),
+                mock(RemoteEnvironmentService.class), pipeline,
+                mock(ProposalPdfService.class), runner);
+        Node card = fx(() -> ReflectionTestUtils.invokeMethod(
+                controller, "createProjectCard", PROJECT));
+        ComboBox<SalesStage> stageCombo = stageCombo(card);
+
+        fx(() -> {
+            stageCombo.getSelectionModel().select(SalesStage.CLOSED);
+            return null;
+        });
+        fx(() -> {
+            runner.failLast("server unavailable");
+            return null;
+        });
+
+        assertEquals(SalesStage.CONTACT, stageCombo.getValue());
+        assertEquals("server unavailable", status(controller).getText());
+    }
+
+    @Test
+    void comboInteractionDoesNotStartCardDrag() throws Exception {
+        KanbanController controller = loadController(mock(CustomerService.class),
+                mock(RemoteEnvironmentService.class),
+                mock(RemoteSalesPipelineService.class),
+                mock(ProposalPdfService.class));
+        Node card = fx(() -> ReflectionTestUtils.invokeMethod(
+                controller, "createProjectCard", PROJECT));
+        ComboBox<SalesStage> stageCombo = stageCombo(card);
+
+        Boolean inside = fx(() -> (Boolean) ReflectionTestUtils.invokeMethod(
+                controller, "isInsideComboBox", stageCombo, stageCombo));
+        Boolean outside = fx(() -> (Boolean) ReflectionTestUtils.invokeMethod(
+                controller, "isInsideComboBox", card, stageCombo));
+
+        assertTrue(inside);
+        assertTrue(!outside);
     }
 
     @Test
@@ -291,6 +382,17 @@ class KanbanControllerHttpTest {
 
     private static HBox columns(KanbanController controller) {
         return (HBox) ReflectionTestUtils.getField(controller, "kanbanColumns");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ComboBox<SalesStage> stageCombo(Node card) {
+        VBox projectCard = (VBox) card;
+        return (ComboBox<SalesStage>) projectCard.getChildren().stream()
+                .filter(child -> child instanceof ComboBox)
+                .map(child -> (ComboBox<SalesStage>) child)
+                .filter(combo -> combo.getItems().size() == SalesStage.values().length)
+                .findFirst()
+                .orElseThrow();
     }
 
     private static Label status(KanbanController controller) {
