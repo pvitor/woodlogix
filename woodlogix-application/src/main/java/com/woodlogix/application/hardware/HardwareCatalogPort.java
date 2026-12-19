@@ -9,4 +9,9 @@ public interface HardwareCatalogPort {
     Optional<HardwareRow> update(String id, HardwareInput input);
 
     List<HardwareRow> findAllByName();
+
+    default boolean exists(String id) {
+        return findAllByName().stream()
+                .anyMatch(row -> row.id().equals(id));
+    }
 }
