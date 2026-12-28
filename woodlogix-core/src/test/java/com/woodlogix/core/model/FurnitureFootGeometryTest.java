@@ -119,6 +119,58 @@ class FurnitureFootGeometryTest {
     }
 
     @Test
+    void rejectsIncorrectLeftExternalSetback() {
+        assertThrows(IllegalArgumentException.class,
+                () -> geometry(List.of(
+                        assembly(FurnitureCorner.FRONT_LEFT,
+                                "18", "100", "50", "100",
+                                "49", "99", "50", "100"),
+                        assembly(FurnitureCorner.FRONT_RIGHT, "1100", "50"),
+                        assembly(FurnitureCorner.REAR_LEFT, "18", "450"),
+                        assembly(FurnitureCorner.REAR_RIGHT, "1100", "450"))));
+    }
+
+    @Test
+    void rejectsIncorrectRightExternalSetback() {
+        assertThrows(IllegalArgumentException.class,
+                () -> geometry(List.of(
+                        assembly(FurnitureCorner.FRONT_LEFT, "18", "50"),
+                        assembly(FurnitureCorner.FRONT_RIGHT,
+                                "1100", "1182", "50", "100",
+                                "1101", "1151", "50", "100"),
+                        assembly(FurnitureCorner.REAR_LEFT, "18", "450"),
+                        assembly(FurnitureCorner.REAR_RIGHT, "1100", "450"))));
+    }
+
+    @Test
+    void rejectsIncorrectFrontExternalSetback() {
+        assertThrows(IllegalArgumentException.class,
+                () -> geometry(List.of(
+                        assembly(FurnitureCorner.FRONT_LEFT,
+                                "18", "100", "49", "99",
+                                "50", "100", "49", "99"),
+                        assembly(FurnitureCorner.FRONT_RIGHT,
+                                "1100", "1182", "49", "99",
+                                "1100", "1150", "49", "99"),
+                        assembly(FurnitureCorner.REAR_LEFT, "18", "450"),
+                        assembly(FurnitureCorner.REAR_RIGHT, "1100", "450"))));
+    }
+
+    @Test
+    void rejectsIncorrectRearExternalSetback() {
+        assertThrows(IllegalArgumentException.class,
+                () -> geometry(List.of(
+                        assembly(FurnitureCorner.FRONT_LEFT, "18", "50"),
+                        assembly(FurnitureCorner.FRONT_RIGHT, "1100", "50"),
+                        assembly(FurnitureCorner.REAR_LEFT,
+                                "18", "100", "451", "501",
+                                "50", "100", "451", "501"),
+                        assembly(FurnitureCorner.REAR_RIGHT,
+                                "1100", "1182", "451", "501",
+                                "1100", "1150", "451", "501"))));
+    }
+
+    @Test
     void validatesBlockPlacementAboveBaseAndSymmetry() {
         FurnitureFootGeometry geometry = geometry(List.of(
                 assembly(FurnitureCorner.FRONT_LEFT, "18", "50"),
@@ -173,6 +225,29 @@ class FurnitureFootGeometryTest {
         return assembly(corner, blockX, blockY);
     }
 
+    private FurnitureFootAssembly assembly(
+            FurnitureCorner corner,
+            String blockMinX,
+            String blockMaxX,
+            String blockMinY,
+            String blockMaxY,
+            String footMinX,
+            String footMaxX,
+            String footMinY,
+            String footMaxY) {
+        return new FurnitureFootAssembly(
+                foot(corner,
+                        new BigDecimal(footMinX),
+                        new BigDecimal(footMinY),
+                        new BigDecimal(footMaxX),
+                        new BigDecimal(footMaxY)),
+                block(corner,
+                        new BigDecimal(blockMinX),
+                        new BigDecimal(blockMinY),
+                        new BigDecimal(blockMaxX),
+                        new BigDecimal(blockMaxY)));
+    }
+
     private FurnitureFootPlacement foot(
             FurnitureCorner corner,
             BigDecimal minimumX,
@@ -188,6 +263,23 @@ class FurnitureFootGeometryTest {
                 new BigDecimal("100"));
     }
 
+    private FurnitureFootPlacement foot(
+            FurnitureCorner corner,
+            BigDecimal minimumX,
+            BigDecimal minimumY,
+            BigDecimal maximumX,
+            BigDecimal maximumY) {
+        return new FurnitureFootPlacement(
+                corner,
+                footSpecification,
+                minimumX,
+                maximumX,
+                minimumY,
+                maximumY,
+                BigDecimal.ZERO,
+                new BigDecimal("100"));
+    }
+
     private FurnitureBlockPlacement block(
             FurnitureCorner corner,
             BigDecimal minimumX,
@@ -199,6 +291,23 @@ class FurnitureFootGeometryTest {
                 minimumX.add(new BigDecimal("82")),
                 minimumY,
                 minimumY.add(new BigDecimal("50")),
+                new BigDecimal("118"),
+                new BigDecimal("154"));
+    }
+
+    private FurnitureBlockPlacement block(
+            FurnitureCorner corner,
+            BigDecimal minimumX,
+            BigDecimal minimumY,
+            BigDecimal maximumX,
+            BigDecimal maximumY) {
+        return new FurnitureBlockPlacement(
+                corner,
+                blockSpecification,
+                minimumX,
+                maximumX,
+                minimumY,
+                maximumY,
                 new BigDecimal("118"),
                 new BigDecimal("154"));
     }

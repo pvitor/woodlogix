@@ -70,6 +70,7 @@ public final class FurnitureFootGeometry {
         for (FurnitureFootAssembly assembly : assemblies) {
             validateInsideFurniture(assembly);
             validateSideContact(assembly);
+            validateFootSetback(assembly);
             if (assembly.getFoot().getMinimumZmm().compareTo(BigDecimal.ZERO) != 0
                     || assembly.getFoot().getMaximumZmm().compareTo(
                     baseUpperFaceMm.subtract(baseThicknessMm)) != 0) {
@@ -87,6 +88,7 @@ public final class FurnitureFootGeometry {
                         "Block must remain above the foot and base assembly");
             }
         }
+
         validateSymmetry();
         BigDecimal rearBlockEdge = assemblies.stream()
                 .filter(assembly -> assembly.getCorner()
@@ -132,6 +134,46 @@ public final class FurnitureFootGeometry {
                 .compareTo(externalWidthMm.subtract(sideThicknessMm)) != 0) {
             throw new IllegalArgumentException(
                     "Right block must touch the internal face of the right side");
+        }
+    }
+
+    private void validateFootSetback(FurnitureFootAssembly assembly) {
+        BigDecimal expectedSetback =
+                footSpecification.getExternalSetbackMm();
+        FurnitureFootPlacement foot = assembly.getFoot();
+        switch (assembly.getCorner()) {
+            case FRONT_LEFT:
+                if (foot.getMinimumXmm().compareTo(expectedSetback) != 0
+                    || foot.getMinimumYmm().compareTo(expectedSetback) != 0) {
+                    throw new IllegalArgumentException(
+                        "Left frontal foot setback must match externalSetbackMm");
+                }
+                break;
+            case FRONT_RIGHT:
+                if (externalWidthMm.subtract(foot.getMaximumXmm())
+                    .compareTo(expectedSetback) != 0
+                    || foot.getMinimumYmm().compareTo(expectedSetback) != 0) {
+                    throw new IllegalArgumentException(
+                        "Right frontal foot setback must match externalSetbackMm");
+                }
+                break;
+            case REAR_LEFT:
+                if (foot.getMinimumXmm().compareTo(expectedSetback) != 0
+                    || externalDepthMm.subtract(foot.getMaximumYmm())
+                    .compareTo(expectedSetback) != 0) {
+                    throw new IllegalArgumentException(
+                        "Left rear foot setback must match externalSetbackMm");
+                }
+                break;
+            case REAR_RIGHT:
+                if (externalWidthMm.subtract(foot.getMaximumXmm())
+                    .compareTo(expectedSetback) != 0
+                    || externalDepthMm.subtract(foot.getMaximumYmm())
+                    .compareTo(expectedSetback) != 0) {
+                    throw new IllegalArgumentException(
+                        "Right rear foot setback must match externalSetbackMm");
+                }
+                break;
         }
     }
 

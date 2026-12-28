@@ -91,11 +91,12 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                 calculateWidthBetweenSides(configuration);
         BigDecimal sideThickness = BigDecimal.valueOf(
                 mdf18Material.getThicknessMm());
+        BigDecimal baseThickness = new BigDecimal("18");
         FixedShelfPosition fixedShelfPosition =
                 FixedShelfPosition.calculate(
                         configuration.getBodyHeightMm(),
                         sideThickness,
-                        sideThickness,
+                        baseThickness,
                         sideThickness);
         BackPanelChannelGeometry channelGeometry =
                 new BackPanelChannelGeometry(
@@ -122,7 +123,7 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                                         : mdf6Material.getThicknessMm()),
                         channelGeometry);
         FurnitureFootGeometry footGeometry = resolveFootGeometry(
-                configuration, sideThickness, backPanelGeometry);
+                configuration, sideThickness, baseThickness, backPanelGeometry);
 
         Workpiece leftSide = new Workpiece(
                 "balcao-01-left-side",
@@ -263,6 +264,7 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
     private FurnitureFootGeometry resolveFootGeometry(
             FurnitureConfiguration configuration,
             BigDecimal sideThickness,
+            BigDecimal baseThickness,
             BackPanelGeometry backPanelGeometry) {
         FurnitureFootSpecification footSpecification =
                 new FurnitureFootSpecification(
@@ -278,7 +280,7 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                         new BigDecimal("50"),
                         new BigDecimal("36"));
         BigDecimal baseUpperFace = configuration.getFootHeightMm()
-                .add(sideThickness);
+                .add(baseThickness);
         BigDecimal footRightX = configuration.getExternalWidthMm()
                 .subtract(footSpecification.getExternalSetbackMm())
                 .subtract(footSpecification.getWidthMm());
@@ -346,7 +348,7 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                 configuration.getExternalWidthMm(),
                 configuration.getExternalDepthMm(),
                 sideThickness,
-                sideThickness,
+                baseThickness,
                 baseUpperFace,
                 grooveFrontEdge);
     }
