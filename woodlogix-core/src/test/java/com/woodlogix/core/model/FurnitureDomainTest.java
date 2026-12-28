@@ -70,17 +70,65 @@ class FurnitureDomainTest {
     }
 
     @Test
-    void resolvesOnlyTheNominalSidePanelGeometry() {
+    void resolvesTheFourMainReferencePanels() {
         ResolvedFurnitureConfiguration resolved = resolveReference();
 
-        assertEquals(1, resolved.getWorkpieces().size());
-        Workpiece sidePanels = resolved.getWorkpieces().get(0);
-        assertEquals("Laterais - geometria preliminar", sidePanels.getName());
-        assertEquals(800.0, sidePanels.getLengthMm(), 0.000001);
-        assertEquals(550.0, sidePanels.getWidthMm(), 0.000001);
-        assertEquals(2, sidePanels.getQuantity());
-        assertEquals("mdf-18", sidePanels.getMaterial().getId());
+        assertEquals(4, resolved.getWorkpieces().size());
+
+        Workpiece leftSide = workpiece(resolved, "balcao-01-left-side");
+        assertEquals("Lateral esquerda", leftSide.getName());
+        assertEquals(800.0, leftSide.getLengthMm(), 0.000001);
+        assertEquals(550.0, leftSide.getWidthMm(), 0.000001);
+        assertEquals(1, leftSide.getQuantity());
+
+        Workpiece rightSide = workpiece(resolved, "balcao-01-right-side");
+        assertEquals("Lateral direita", rightSide.getName());
+        assertEquals(800.0, rightSide.getLengthMm(), 0.000001);
+        assertEquals(550.0, rightSide.getWidthMm(), 0.000001);
+        assertEquals(1, rightSide.getQuantity());
+
+        Workpiece top = workpiece(resolved, "balcao-01-top");
+        assertEquals("Tampo", top.getName());
+        assertEquals(1164.0, top.getLengthMm(), 0.000001);
+        assertEquals(550.0, top.getWidthMm(), 0.000001);
+        assertEquals(1, top.getQuantity());
+
+        Workpiece base = workpiece(resolved, "balcao-01-base");
+        assertEquals("Base", base.getName());
+        assertEquals(1164.0, base.getLengthMm(), 0.000001);
+        assertEquals(550.0, base.getWidthMm(), 0.000001);
+        assertEquals(1, base.getQuantity());
+
+        for (Workpiece piece : resolved.getWorkpieces()) {
+            assertEquals("mdf-18", piece.getMaterial().getId());
+            assertEquals("Branco", piece.getMaterial().getColor());
+            assertEquals(18.0, piece.getMaterial().getThicknessMm(), 0.000001);
+        }
         assertTrue(resolved.getHardwareUsages().isEmpty());
+    }
+
+    @Test
+    void derivesTopAndBaseWidthFromExternalWidthAndSideThickness() {
+        FurnitureConfiguration configuration = referenceConfiguration();
+        ResolvedFurnitureConfiguration resolved = resolveReference();
+
+        double derivedWidth = configuration.getExternalWidthMm().doubleValue()
+                - 2 * mdf18.getThicknessMm();
+        Workpiece top = workpiece(resolved, "balcao-01-top");
+        Workpiece base = workpiece(resolved, "balcao-01-base");
+
+        assertEquals(1164.0, derivedWidth, 0.000001);
+        assertEquals(derivedWidth, top.getLengthMm(), 0.000001);
+        assertEquals(derivedWidth, base.getLengthMm(), 0.000001);
+    }
+
+    @Test
+    void doesNotGeneratePendingUnimplementedPieces() {
+        ResolvedFurnitureConfiguration resolved = resolveReference();
+
+        assertTrue(resolved.getWorkpieces().stream()
+                .noneMatch(piece -> piece.getName().toLowerCase()
+                        .matches(".*(porta|prateleira|fundo|pe|pé|reforço|dobradiça|puxador|parafuso).*")));
     }
 
     @Test
@@ -105,6 +153,10 @@ class FurnitureDomainTest {
                 FurniturePendingData.PANEL_JOINERY_AND_REINFORCEMENTS));
         assertTrue(resolved.getPendingTechnicalData().contains(
                 FurniturePendingData.EDGE_BANDING_SELECTION));
+        assertTrue(resolved.getPendingTechnicalData().contains(
+                FurniturePendingData.PULL_HANDLES));
+        assertTrue(resolved.getPendingTechnicalData().contains(
+                FurniturePendingData.FASTENERS_AND_HARDWARE));
         assertTrue(resolved.getAssumptions().stream()
                 .anyMatch(text -> text.contains("não estão liberadas")));
     }
@@ -206,6 +258,15 @@ class FurnitureDomainTest {
                 template,
                 preliminaryVersion,
                 referenceConfiguration());
+    }
+
+    private Workpiece workpiece(
+            ResolvedFurnitureConfiguration resolved,
+            String id) {
+        return resolved.getWorkpieces().stream()
+                .filter(piece -> piece.getId().equals(id))
+                .findFirst()
+                .orElseThrow();
     }
 
     private FurnitureConfiguration referenceConfiguration() {

@@ -334,7 +334,7 @@ Essa fase poderá corrigir problemas funcionais bloqueantes que sejam confirmado
 
 #### Fase 2 — Evolução funcional
 
-- Implementada no `woodlogix-core` a primeira estrutura de domínio puro para móveis: `FurnitureTemplate`, `FurnitureTemplateVersion`, `FurnitureConfiguration`, `ResolvedFurnitureConfiguration`, `FurnitureRuleSet` e o resolvedor preliminar `Balcao01FurnitureRuleSet`. A resolução reutiliza `Workpiece` e `HardwareUsage`, registra a versão das regras e dados técnicos pendentes, mantém o resultado não liberado para fabricação e não cria persistência, API ou interface.
+- Implementada no `woodlogix-core` a primeira estrutura de domínio puro para móveis: `FurnitureTemplate`, `FurnitureTemplateVersion`, `FurnitureConfiguration`, `ResolvedFurnitureConfiguration`, `FurnitureRuleSet` e o resolvedor preliminar `Balcao01FurnitureRuleSet`. A resolução reutiliza `Workpiece` e `HardwareUsage`, registra a versão das regras e dados técnicos pendentes, mantém o resultado não liberado para fabricação e não cria persistência, API ou interface. O resolvedor preliminar do Balcão 01 gera laterais esquerda/direita de 800 × 550 mm e deriva tampo/base de 1164 × 550 mm pela largura externa menos duas espessuras de MDF18 branco.
 - Planejar e implementar um Catálogo de Produtos com modelos reutilizáveis de mesas, cadeiras, armários, estantes e demais produtos definidos futuramente.
 - Planejar dimensões padrão e dimensões configuráveis.
 - Representar componentes e peças que compõem cada produto.

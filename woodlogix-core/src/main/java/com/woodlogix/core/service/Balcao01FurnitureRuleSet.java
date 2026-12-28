@@ -24,6 +24,11 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
             throw new IllegalArgumentException(
                     "mdf18Material must have 18 mm thickness");
         }
+        if (!"Branco".equalsIgnoreCase(mdf18Material.getColor())
+                && !"White".equalsIgnoreCase(mdf18Material.getColor())) {
+            throw new IllegalArgumentException(
+                    "mdf18Material must use the white finish");
+        }
     }
 
     @Override
@@ -50,12 +55,51 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
 
         double bodyHeight = configuration.getBodyHeightMm().doubleValue();
         double externalDepth = configuration.getExternalDepthMm().doubleValue();
-        Workpiece preliminarySidePanels = new Workpiece(
-                "balcao-01-preliminary-side-panels",
-                "Laterais - geometria preliminar",
+        double panelWidthBetweenSides =
+                calculateWidthBetweenSides(configuration);
+
+        Workpiece leftSide = new Workpiece(
+                "balcao-01-left-side",
+                "Lateral esquerda",
                 bodyHeight,
                 externalDepth,
-                2,
+                1,
+                mdf18Material,
+                null,
+                false,
+                false,
+                false,
+                false);
+        Workpiece rightSide = new Workpiece(
+                "balcao-01-right-side",
+                "Lateral direita",
+                bodyHeight,
+                externalDepth,
+                1,
+                mdf18Material,
+                null,
+                false,
+                false,
+                false,
+                false);
+        Workpiece top = new Workpiece(
+                "balcao-01-top",
+                "Tampo",
+                panelWidthBetweenSides,
+                externalDepth,
+                1,
+                mdf18Material,
+                null,
+                false,
+                false,
+                false,
+                false);
+        Workpiece base = new Workpiece(
+                "balcao-01-base",
+                "Base",
+                panelWidthBetweenSides,
+                externalDepth,
+                1,
                 mdf18Material,
                 null,
                 false,
@@ -67,7 +111,7 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                 template,
                 templateVersion,
                 configuration,
-                List.of(preliminarySidePanels),
+                List.of(leftSide, rightSide, top, base),
                 List.of(),
                 List.of(
                         FurniturePendingData.PANEL_JOINERY_AND_REINFORCEMENTS,
@@ -76,12 +120,27 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                         FurniturePendingData.FIXED_SHELF_SUPPORT_AND_LOAD,
                         FurniturePendingData.BACK_PANEL_AND_CHANNEL_GEOMETRY,
                         FurniturePendingData.FOOT_SIZE_AND_FIXATION,
+                        FurniturePendingData.PULL_HANDLES,
+                        FurniturePendingData.FASTENERS_AND_HARDWARE,
                         FurniturePendingData.EDGE_BANDING_SELECTION),
                 List.of(
-                        "Geometria lateral preliminar: corpo 800 mm por profundidade externa 550 mm.",
+                        "Geometria principal preliminar: laterais 800 x 550 mm e tampo/base 1164 x 550 mm.",
                         "A composição externa 900 mm é mantida como 800 mm de corpo mais 100 mm de pés.",
                         "Peças, furações e ferragens não estão liberadas para fabricação."),
                 false);
+    }
+
+    private double calculateWidthBetweenSides(
+            FurnitureConfiguration configuration) {
+        BigDecimal sideThickness = BigDecimal.valueOf(
+                mdf18Material.getThicknessMm());
+        BigDecimal panelWidth = configuration.getExternalWidthMm()
+                .subtract(sideThickness.multiply(BigDecimal.valueOf(2)));
+        if (panelWidth.signum() <= 0) {
+            throw new IllegalArgumentException(
+                    "Width between sides must be positive");
+        }
+        return panelWidth.doubleValue();
     }
 
     private static void validateReferenceDimensions(
