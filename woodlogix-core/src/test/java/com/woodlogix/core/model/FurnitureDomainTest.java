@@ -128,25 +128,51 @@ class FurnitureDomainTest {
     @Test
     void representsCentralShelfPositionWithCalculatedFreeSpaces() {
         ResolvedFurnitureConfiguration resolved = resolveReference();
+        FixedShelfPosition position = resolved.getFixedShelfPosition();
 
-        BigDecimal internalHeight =
-                referenceConfiguration().getBodyHeightMm()
-                        .subtract(BigDecimal.valueOf(18)
-                                .multiply(BigDecimal.valueOf(2)));
-        BigDecimal shelfThickness = BigDecimal.valueOf(18);
-        BigDecimal freeSpace =
-                internalHeight.subtract(shelfThickness)
-                        .divide(BigDecimal.valueOf(2));
-        BigDecimal shelfCenterHeight =
-                freeSpace.add(shelfThickness.divide(BigDecimal.valueOf(2)));
+        assertNotNull(position);
+        assertEquals(
+                VerticalPositionReference.TOP_OF_INTERNAL_BASE,
+                position.getReference());
+        assertEquals(new BigDecimal("373"), position.getLowerFaceMm());
+        assertEquals(new BigDecimal("391"), position.getUpperFaceMm());
+        assertEquals(new BigDecimal("382"), position.getCenterMm());
 
-        assertEquals(new BigDecimal("764"), internalHeight);
-        assertEquals(new BigDecimal("373"), freeSpace);
-        assertEquals(new BigDecimal("382"), shelfCenterHeight);
         assertTrue(resolved.getAssumptions().stream()
                 .anyMatch(text -> text.contains("373")));
         assertTrue(resolved.getAssumptions().stream()
+                .anyMatch(text -> text.contains("391")));
+        assertTrue(resolved.getAssumptions().stream()
                 .anyMatch(text -> text.contains("382")));
+        assertTrue(resolved.getAssumptions().stream()
+                .anyMatch(text -> text.contains(
+                        "face superior da base interna")));
+    }
+
+    @Test
+    void derivesShelfPositionFromTopBaseAndShelfThickness() {
+        FixedShelfPosition position = FixedShelfPosition.calculate(
+                new BigDecimal("800"),
+                new BigDecimal("18"),
+                new BigDecimal("18"),
+                new BigDecimal("18"));
+
+        assertEquals(new BigDecimal("764"),
+                new BigDecimal("800").subtract(new BigDecimal("18"))
+                        .subtract(new BigDecimal("18")));
+        assertEquals(new BigDecimal("373"), position.getLowerFaceMm());
+        assertEquals(new BigDecimal("391"), position.getUpperFaceMm());
+        assertEquals(new BigDecimal("382"), position.getCenterMm());
+    }
+
+    @Test
+    void rejectsInconsistentFixedShelfPositionFaces() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new FixedShelfPosition(
+                        VerticalPositionReference.TOP_OF_INTERNAL_BASE,
+                        new BigDecimal("373"),
+                        new BigDecimal("390"),
+                        new BigDecimal("382")));
     }
 
     @Test
@@ -201,6 +227,9 @@ class FurnitureDomainTest {
                 FurniturePendingData.FASTENERS_AND_HARDWARE));
         assertTrue(resolved.getAssumptions().stream()
                 .anyMatch(text -> text.contains("não estão liberadas")));
+        assertTrue(resolved.getAssumptions().stream()
+                .anyMatch(text -> text.contains("Profundidade da prateleira")
+                        && text.contains("provisoriamente")));
     }
 
     @Test

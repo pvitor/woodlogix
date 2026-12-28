@@ -7,6 +7,7 @@ import com.woodlogix.core.model.FurnitureTemplateVersion;
 import com.woodlogix.core.model.Material;
 import com.woodlogix.core.model.ResolvedFurnitureConfiguration;
 import com.woodlogix.core.model.Workpiece;
+import com.woodlogix.core.model.FixedShelfPosition;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -59,16 +60,12 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                 calculateWidthBetweenSides(configuration);
         BigDecimal sideThickness = BigDecimal.valueOf(
                 mdf18Material.getThicknessMm());
-        BigDecimal internalHeight =
-                configuration.getBodyHeightMm()
-                        .subtract(sideThickness.multiply(BigDecimal.valueOf(2)));
-        BigDecimal shelfThickness = sideThickness;
-        BigDecimal freeSpaceAboveAndBelow =
-                internalHeight.subtract(shelfThickness).divide(
-                        BigDecimal.valueOf(2));
-        BigDecimal shelfCenterHeight =
-                freeSpaceAboveAndBelow
-                        .add(shelfThickness.divide(BigDecimal.valueOf(2)));
+        FixedShelfPosition fixedShelfPosition =
+                FixedShelfPosition.calculate(
+                        configuration.getBodyHeightMm(),
+                        sideThickness,
+                        sideThickness,
+                        sideThickness);
 
         Workpiece leftSide = new Workpiece(
                 "balcao-01-left-side",
@@ -149,12 +146,15 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                         FurniturePendingData.EDGE_BANDING_SELECTION),
                 List.of(
                         "Geometria principal preliminar: laterais 800 x 550 mm e tampo/base 1164 x 550 mm.",
-                        "Prateleira fixa centralizada provisoriamente em " + shelfCenterHeight + " mm da base interna.",
-                        "Espaço livre interno provisório acima e abaixo da prateleira: " + freeSpaceAboveAndBelow + " mm.",
+                        "Prateleira fixa centralizada: face inferior " + fixedShelfPosition.getLowerFaceMm()
+                                + " mm, face superior " + fixedShelfPosition.getUpperFaceMm()
+                                + " mm, centro " + fixedShelfPosition.getCenterMm()
+                                + " mm, medidos a partir da face superior da base interna.",
                         "Profundidade da prateleira mantida provisoriamente em " + externalDepth + " mm; fundo, ranhura e folga traseira ainda não definidos.",
                         "A composição externa 900 mm é mantida como 800 mm de corpo mais 100 mm de pés.",
                         "Peças, furações e ferragens não estão liberadas para fabricação."),
-                false);
+                false,
+                fixedShelfPosition);
     }
 
     private double calculateWidthBetweenSides(

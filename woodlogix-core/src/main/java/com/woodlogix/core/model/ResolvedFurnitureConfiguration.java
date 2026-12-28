@@ -16,6 +16,7 @@ public final class ResolvedFurnitureConfiguration {
     private final List<FurniturePendingData> pendingTechnicalData;
     private final List<String> assumptions;
     private final boolean manufacturingReady;
+    private final FixedShelfPosition fixedShelfPosition;
 
     public ResolvedFurnitureConfiguration(
             FurnitureTemplate template,
@@ -26,6 +27,28 @@ public final class ResolvedFurnitureConfiguration {
             List<FurniturePendingData> pendingTechnicalData,
             List<String> assumptions,
             boolean manufacturingReady) {
+        this(
+                template,
+                templateVersion,
+                configuration,
+                workpieces,
+                hardwareUsages,
+                pendingTechnicalData,
+                assumptions,
+                manufacturingReady,
+                null);
+    }
+
+    public ResolvedFurnitureConfiguration(
+            FurnitureTemplate template,
+            FurnitureTemplateVersion templateVersion,
+            FurnitureConfiguration configuration,
+            List<Workpiece> workpieces,
+            List<HardwareUsage> hardwareUsages,
+            List<FurniturePendingData> pendingTechnicalData,
+            List<String> assumptions,
+            boolean manufacturingReady,
+            FixedShelfPosition fixedShelfPosition) {
         this.template = Objects.requireNonNull(template, "template must not be null");
         this.templateVersion = Objects.requireNonNull(
                 templateVersion, "templateVersion must not be null");
@@ -48,6 +71,7 @@ public final class ResolvedFurnitureConfiguration {
                 templateVersion.isManufacturingApproved()
                         && this.pendingTechnicalData.isEmpty()
                         && manufacturingReady;
+        this.fixedShelfPosition = fixedShelfPosition;
     }
 
     private static List<Workpiece> copyWorkpieces(List<Workpiece> source) {
