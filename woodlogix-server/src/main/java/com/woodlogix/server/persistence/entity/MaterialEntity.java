@@ -49,7 +49,7 @@ public class MaterialEntity {
 
     @Column(name = "price_per_sheet", nullable = false, precision = 15, scale = 2)
     @NotNull
-    @DecimalMin("0.0")
+    @DecimalMin(value = "0.0", inclusive = false)
     private BigDecimal pricePerSheet;
 
     public MaterialEntity(

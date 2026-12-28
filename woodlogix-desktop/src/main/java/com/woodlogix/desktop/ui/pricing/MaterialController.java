@@ -195,7 +195,10 @@ public class MaterialController implements Initializable {
                 "materials.sheet-size", item -> format(item.lengthMm()) + " × "
                         + format(item.widthMm()));
         TableColumn<MaterialRow, String> price = column(
-                "materials.sheet-price", item -> currency(item.pricePerSheet()));
+                "materials.sheet-price",
+                item -> item.pricePerSheet().signum() <= 0
+                        ? text("pricing.material-price-pending")
+                        : currency(item.pricePerSheet()));
         TableColumn<MaterialRow, Void> actions = actionColumn(
                 this::editMaterial, this::deleteMaterial);
         materialTable.getColumns().setAll(name, color, thickness, dimensions, price, actions);
@@ -288,7 +291,7 @@ public class MaterialController implements Initializable {
         if (isBlank(materialNameField.getText()) || isBlank(materialColorField.getText())
                 || thickness == null || length == null || width == null || price == null
                 || thickness.signum() <= 0 || length.signum() <= 0 || width.signum() <= 0
-                || price.signum() < 0) {
+                || price.signum() <= 0) {
             showValidation("validation.material-required");
             return;
         }

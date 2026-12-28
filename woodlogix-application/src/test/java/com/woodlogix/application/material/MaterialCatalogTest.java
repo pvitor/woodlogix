@@ -28,14 +28,16 @@ class MaterialCatalogTest {
         }
         assertThrows(NullPointerException.class, () -> input("N", "C", ONE, ONE, ONE, null));
         assertThrows(IllegalArgumentException.class, () -> input("N", "C", ONE, ONE, ONE, ONE.negate()));
-        assertEquals(BigDecimal.ZERO, input(" N ", " C ", ONE, ONE, ONE, BigDecimal.ZERO).pricePerSheet());
+        assertThrows(IllegalArgumentException.class,
+                () -> input("N", "C", ONE, ONE, ONE, BigDecimal.ZERO));
+        assertEquals(ONE, input(" N ", " C ", ONE, ONE, ONE, ONE).pricePerSheet());
         assertEquals(" N ", input(" N ", " C ", ONE, ONE, ONE, ONE).name());
     }
 
     @Test
     void createsUpdatesAndListsThroughProperTransactions() {
         var fixture = new Fixture();
-        var input = input("N", "C", ONE, ONE, ONE, BigDecimal.ZERO);
+        var input = input("N", "C", ONE, ONE, ONE, ONE);
         assertEquals("id", fixture.catalog.create(input).id());
         assertEquals("id", fixture.catalog.update("id", input).id());
         var expected = List.of(row("A", "A", "C", ONE), row("B", "A", "C", BigDecimal.TEN),

@@ -12,8 +12,8 @@ public record MaterialInput(String name, String color, BigDecimal thicknessMm,
         requirePositive(lengthMm, "lengthMm");
         requirePositive(widthMm, "widthMm");
         Objects.requireNonNull(pricePerSheet, "pricePerSheet must not be null");
-        if (pricePerSheet.signum() < 0) {
-            throw new IllegalArgumentException("pricePerSheet must not be negative");
+        if (pricePerSheet.signum() <= 0) {
+            throw new IllegalArgumentException("pricePerSheet must be positive");
         }
     }
 

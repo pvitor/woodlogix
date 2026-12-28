@@ -43,6 +43,10 @@ Implemente o objetivo informado pelo usuário dentro do escopo autorizado.
 
 ## 4. Implementação
 - Reutilize componentes, helpers, serviços, DTOs, mappers, fixtures e padrões já existentes.
+- Avalie Lombok por padrão em todas as novas classes Java e em alterações diretamente relacionadas. Use getters, setters, construtores ou builders somente quando preservarem exatamente construtores, validações, invariantes, encapsulamento e contratos existentes.
+- Não use `@Data` indiscriminadamente. Não gere setters em objetos imutáveis. Não substitua construtores validados ou com inicialização especial por construtores gerados sem preservar a lógica.
+- Mantenha construtores manuais e documente a exceção quando houver validação, sobrecargas, coerção, inicialização especial ou requisitos específicos de JPA/JavaFX.
+- Não adicione dependência Lombok duplicada; Lombok já está configurado nos módulos aplicáveis.
 - Faça alterações mínimas, coerentes e limitadas ao requisito.
 - Respeite os limites Core, Application, Server e Desktop definidos nas instruções do projeto.
 - Respeite o agente específico do módulo afetado e as instruções de testes.

@@ -117,6 +117,31 @@ class PricingControllerMaterialTest {
     }
 
     @Test
+    void clearsProjectSummaryWhenMaterialPriceIsZero() throws Exception {
+        MaterialRow pending = new MaterialRow(
+                "material-zero", "MDF pending", "White",
+                bd("18"), bd("2750"), bd("1840"), BigDecimal.ZERO);
+        fx(() -> {
+            ReflectionTestUtils.setField(controller, "materials", List.of(pending));
+            materialCombo().getItems().setAll(pending);
+            materialCombo().getSelectionModel().select(pending);
+            fillForm();
+            ReflectionTestUtils.invokeMethod(controller, "saveWorkpiece");
+            return null;
+        });
+
+        Label baseCost = (Label) ReflectionTestUtils.getField(
+                controller, "baseCostLabel");
+        Label suggestedPrice = (Label) ReflectionTestUtils.getField(
+                controller, "suggestedPriceLabel");
+        assertEquals("—", baseCost.getText());
+        assertEquals("—", suggestedPrice.getText());
+        assertTrue(statusLabel().getText().toLowerCase(Locale.ROOT)
+                .contains("cost") || statusLabel().getText().toLowerCase(Locale.ROOT)
+                .contains("custo"));
+    }
+
+    @Test
     void draftStatusMovesThroughPendingSavingSuccessAndFailure() throws Exception {
         ControlledUiTaskRunner controlled = new ControlledUiTaskRunner();
         loadControllerWithRunner(controlled);

@@ -51,9 +51,13 @@ Antes de preparar prompts ou implementar uma tarefa, consultar a documentação 
 | Jackson | Serialização dos DTOs de transporte; gerenciado pelo BOM Spring Boot no Server e também no Desktop. |
 | MapStruct | Geração em compilação dos mapeadores HTTP no Server e Desktop; versão `1.5.5.Final`, sem geração/reflexão de mapeamento em runtime. |
 | JUnit 5, Mockito e Spring Boot Test | Testes unitários e de integração existentes. |
-| Lombok | Redução pontual de código repetitivo. |
+| Lombok | Padrão preferencial sempre que tecnicamente adequado para reduzir código repetitivo em todos os módulos Java, sem substituir validações, invariantes ou requisitos de framework. |
 
 As versões estão declaradas no `pom.xml` raiz e nos POMs dos módulos.
+
+### Diretriz permanente de Lombok
+
+Novas classes e refatorações Java devem avaliar Lombok por padrão. Lombok é adequado para reduzir boilerplate quando as anotações preservarem exatamente os construtores, validações, setters, imutabilidade, identidade e requisitos de JPA ou JavaFX da classe. `@Data` não deve ser aplicado indiscriminadamente. Construtores manuais permanecem obrigatórios, ou devem ser mantidos por justificativa técnica, quando houver lógica, validações, sobrecargas ou inicialização especial. Nenhuma configuração Maven adicional é necessária.
 
 ## 3. Arquitetura
 
@@ -335,6 +339,7 @@ Essa fase poderá corrigir problemas funcionais bloqueantes que sejam confirmado
 #### Fase 2 — Evolução funcional
 
 - Implementada no `woodlogix-core` a primeira estrutura de domínio puro para móveis: `FurnitureTemplate`, `FurnitureTemplateVersion`, `FurnitureConfiguration`, `ResolvedFurnitureConfiguration`, `FurnitureRuleSet` e o resolvedor preliminar `Balcao01FurnitureRuleSet`. A resolução reutiliza `Workpiece` e `HardwareUsage`, registra a versão das regras e dados técnicos pendentes, mantém o resultado não liberado para fabricação e não cria persistência, API ou interface. O resolvedor preliminar do Balcão 01 gera laterais esquerda/direita de 800 × 550 mm, deriva tampo/base de 1164 × 550 mm pela largura externa menos duas espessuras de MDF18 branco, gera uma prateleira fixa centralizada provisoriamente em profundidade externa de 550 mm e representa o fundo MDF6 nominalmente em 1164 × 764 mm. A posição vertical da prateleira é estruturada por `FixedShelfPosition` com face inferior 373 mm, face superior 391 mm e centro 382 mm. Ranhuras 6,5 × 8 mm com recuo 15 mm são registradas preliminarmente para lateral esquerda, lateral direita, tampo e base; cantos, folgas e profundidade útil da prateleira permanecem pendentes. MDF6 não é criado artificialmente: sem material informado, não existe peça de fundo para custo e a pendência técnica é explicitada.
+- Preços por chapa iguais a zero foram definidos como preço não informado: novos cadastros e atualizações exigem preço positivo, materiais antigos com zero continuam carregáveis sem migração e `PricingEngine` bloqueia custos totais aparentando estar concluídos. Os resumos Desktop e o PDF avulso devem indicar custo pendente em vez de apresentar zero como custo conhecido.
 - Planejar e implementar um Catálogo de Produtos com modelos reutilizáveis de mesas, cadeiras, armários, estantes e demais produtos definidos futuramente.
 - Planejar dimensões padrão e dimensões configuráveis.
 - Representar componentes e peças que compõem cada produto.

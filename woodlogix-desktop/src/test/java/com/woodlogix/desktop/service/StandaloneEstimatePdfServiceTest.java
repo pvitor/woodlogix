@@ -4,6 +4,7 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import com.woodlogix.core.model.MaterialPricePendingException;
 
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -60,6 +61,48 @@ class StandaloneEstimatePdfServiceTest {
             assertTrue(text.contains("Preço sugerido"));
             assertTrue(text.contains("R$"));
         }
+    }
+
+    @Test
+    void refusesPdfWhenMaterialPriceIsPending() {
+        StandaloneEstimatePdfService service =
+                new StandaloneEstimatePdfService(Locale.US);
+        StandaloneEstimatePdfSnapshot original = snapshot();
+        StandaloneEstimatePdfSnapshot.Line line = original.lines().get(0);
+        StandaloneEstimatePdfSnapshot pendingSnapshot = new StandaloneEstimatePdfSnapshot(
+                original.customerName(),
+                original.wasteFactor(),
+                original.estimatedHours(),
+                original.hourlyRate(),
+                original.machineRate(),
+                original.profitMargin(),
+                original.expiresOn(),
+                List.of(new StandaloneEstimatePdfSnapshot.Line(
+                        line.name(),
+                        line.lengthMm(),
+                        line.widthMm(),
+                        line.quantity(),
+                        line.materialId(),
+                        line.materialName(),
+                        line.materialColor(),
+                        line.materialThicknessMm(),
+                        line.sheetLengthMm(),
+                        line.sheetWidthMm(),
+                        BigDecimal.ZERO,
+                        line.edgeBandingId(),
+                        line.edgeBandingName(),
+                        line.edgeBandingWidthMm(),
+                        line.edgeBandingPricePerMeter(),
+                        line.edgeTop(),
+                        line.edgeBottom(),
+                        line.edgeLeft(),
+                        line.edgeRight())),
+                original.hardwares());
+        Path destination = temporaryDirectory.resolve("pending-material.pdf");
+
+        assertThrows(MaterialPricePendingException.class,
+                () -> service.export(pendingSnapshot, destination));
+        assertTrue(Files.notExists(destination));
     }
 
     @Test

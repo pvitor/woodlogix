@@ -68,6 +68,13 @@
 - Não registre dados pessoais, tokens, senhas ou outros dados sensíveis.
 
 ## Modelos e Lombok
-- Use Lombok apenas para reduzir código repetitivo, com anotações explícitas e compatíveis com Java 17.
-- Não use `@Data` indiscriminadamente em entidades ou modelos imutáveis.
-- Prefira construtores explícitos ou Lombok mínimo quando necessário para preservar validações e invariantes.
+- Lombok é o padrão preferencial sempre que reduzir boilerplate de forma tecnicamente adequada em qualquer módulo Java do WoodLogix.
+- Avalie Lombok em novas classes e refatorações. Use `@Getter`, `@Setter`, `@RequiredArgsConstructor`, `@AllArgsConstructor`, `@NoArgsConstructor`, `@Builder` e `@EqualsAndHashCode` apenas quando a anotação reproduzir exatamente o contrato e o comportamento necessários.
+- Não use `@Data` indiscriminadamente.
+- Preserve validações de construtores e setters, invariantes, encapsulamento, imutabilidade, identidade de entidades e requisitos específicos de JPA e JavaFX.
+- Evite construtores manuais repetitivos substituíveis por Lombok quando a geração não introduzir lógica. Mantenha construtores manuais ou sobrecargas explícitas quando houver validação, inicialização especial, coerção de dados ou compatibilidade demonstrada.
+- Para `@Setter`, use apenas em propriedades que já sejam mutáveis. Não gere setters em objetos de domínio imutáveis ou em campos controlados por métodos de negócio.
+- Para `@Builder`, use apenas quando houver benefício concreto de legibilidade e a construção não puder ocultar validações ou estados inválidos.
+- Para `@EqualsAndHashCode`, exclua entidades JPA ou agregados cuja identidade não possa ser representada pela igualdade gerada. Não troque identidade de domínio por igualdade estrutural sem justificativa.
+- Se optar por código manual, justifique a decisão no diff ou na revisão técnica pela presença de validações, invariantes, overloads, identidade ou requisitos de framework.
+- Lombok já está configurado e gerenciado no projeto; não adicione dependências duplicadas nem altere a configuração Maven sem autorização.

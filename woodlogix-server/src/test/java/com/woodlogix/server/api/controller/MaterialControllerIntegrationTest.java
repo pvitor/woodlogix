@@ -160,25 +160,45 @@ class MaterialControllerIntegrationTest {
     }
 
     @Test
-    void acceptsAndPersistsZeroPrice() throws Exception {
-        MaterialRequest request = materialRequest(
-                "MDF", "Natural", "18.00", "2750.00", "1840.00", "0");
+    void loadsPreviouslyPersistedZeroPriceWithoutChangingIt() throws Exception {
+        jdbcTemplate.update(
+                "INSERT INTO materials "
+                        + "(id, name, color, thickness_mm, length_mm, width_mm, price_per_sheet) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "old-zero-material",
+                "MDF antigo",
+                "White",
+                new BigDecimal("18"),
+                new BigDecimal("2750"),
+                new BigDecimal("1840"),
+                BigDecimal.ZERO);
 
-        MvcResult result = mockMvc.perform(post("/api/v1/materials")
-                        .contentType(APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsBytes(request)))
-                .andExpect(status().isCreated())
-                .andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON))
+        MvcResult result = mockMvc.perform(get("/api/v1/materials")
+                        .accept(APPLICATION_JSON))
+                .andExpect(status().isOk())
                 .andReturn();
+        List<MaterialResponse> materials = objectMapper.readValue(
+                result.getResponse().getContentAsString(),
+                new TypeReference<List<MaterialResponse>>() {});
 
-        MaterialResponse response = objectMapper.readValue(
-                result.getResponse().getContentAsString(), MaterialResponse.class);
-        assertEquals(0, response.pricePerSheet().compareTo(BigDecimal.ZERO));
-        MaterialRow persisted = materialCatalog.findAll().stream()
-                .filter(material -> material.id().equals(response.id()))
+        MaterialResponse oldMaterial = materials.stream()
+                .filter(material -> "old-zero-material".equals(material.id()))
                 .findFirst()
                 .orElseThrow();
-        assertEquals(0, persisted.pricePerSheet().compareTo(BigDecimal.ZERO));
+        assertEquals(0, oldMaterial.pricePerSheet().compareTo(BigDecimal.ZERO));
+    }
+
+    @Test
+    void rejectsAndDoesNotPersistZeroPrice() throws Exception {
+        MaterialRequest request = materialRequest(
+                "MDF", "Natural", "18.00", "2750.00", "1840.00", "0");
+        int existingMaterials = materialCatalog.findAll().size();
+        mockMvc.perform(post("/api/v1/materials")
+                        .contentType(APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON));
+        assertEquals(existingMaterials, materialCatalog.findAll().size());
     }
 
     @Test
@@ -359,6 +379,7 @@ class MaterialControllerIntegrationTest {
                 materialRequest("MDF", "White", "0", "2750", "1840", "120"),
                 materialRequest("MDF", "White", "18", "0", "1840", "120"),
                 materialRequest("MDF", "White", "18", "2750", "0", "120"),
+                materialRequest("MDF", "White", "18", "2750", "1840", "0"),
                 materialRequest("MDF", "White", "18", "2750", "1840", "-0.01")
         );
         ApiErrorResponse expectedError = new ApiErrorResponse(
@@ -392,6 +413,7 @@ class MaterialControllerIntegrationTest {
                 materialRequest("MDF", "White", "0", "2750", "1840", "120"),
                 materialRequest("MDF", "White", "18", "0", "1840", "120"),
                 materialRequest("MDF", "White", "18", "2750", "0", "120"),
+                materialRequest("MDF", "White", "18", "2750", "1840", "0"),
                 materialRequest("MDF", "White", "18", "2750", "1840", "-0.01")
         );
         ApiErrorResponse expectedError = new ApiErrorResponse(

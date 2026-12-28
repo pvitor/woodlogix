@@ -4,6 +4,7 @@ import com.woodlogix.core.model.EdgeBanding;
 import com.woodlogix.core.model.Hardware;
 import com.woodlogix.core.model.HardwareUsage;
 import com.woodlogix.core.model.Material;
+import com.woodlogix.core.model.MaterialPricePendingException;
 import com.woodlogix.core.model.Workpiece;
 import com.woodlogix.core.service.PricingEngine;
 import com.woodlogix.application.edgebanding.EdgeBandingRow;
@@ -392,8 +393,13 @@ public class PricingController implements Initializable {
             clearForm();
             saveDraft();
             updateSummary();
-            StatusLabelSupport.setSuccess(statusLabel, text(editing == null
-                    ? "status.workpiece-created" : "status.workpiece-updated"));
+            if (hasPendingMaterialPriceInWorkpieces()) {
+                StatusLabelSupport.setWarning(statusLabel,
+                        text("pricing.material-price-pending"));
+            } else {
+                StatusLabelSupport.setSuccess(statusLabel, text(editing == null
+                        ? "status.workpiece-created" : "status.workpiece-updated"));
+            }
             return;
         }
 
@@ -417,8 +423,13 @@ public class PricingController implements Initializable {
                     clearForm();
                     saveDraft();
                     updateSummary();
-                    StatusLabelSupport.setSuccess(statusLabel, text(editing == null
-                            ? "status.workpiece-created" : "status.workpiece-updated"));
+                    if (hasPendingMaterialPriceInWorkpieces()) {
+                        StatusLabelSupport.setWarning(statusLabel,
+                                text("pricing.material-price-pending"));
+                    } else {
+                        StatusLabelSupport.setSuccess(statusLabel, text(editing == null
+                                ? "status.workpiece-created" : "status.workpiece-updated"));
+                    }
                 }, message -> StatusLabelSupport.setError(statusLabel, message));
     }
 
@@ -1243,7 +1254,13 @@ public class PricingController implements Initializable {
             workpieceTable.getItems().remove(workpiece);
             saveDraft();
             updateSummary();
-            StatusLabelSupport.setSuccess(statusLabel, text("status.workpiece-deleted"));
+            if (hasPendingMaterialPriceInWorkpieces()) {
+                StatusLabelSupport.setWarning(statusLabel,
+                        text("pricing.material-price-pending"));
+            } else {
+                StatusLabelSupport.setSuccess(statusLabel,
+                        text("status.workpiece-deleted"));
+            }
             return;
         }
         StatusLabelSupport.setWarning(statusLabel, text("error.workpiece-delete-unavailable"));
@@ -1290,6 +1307,10 @@ public class PricingController implements Initializable {
             baseCostLabel.setText(currency(baseCost));
             suggestedPriceLabel.setText(currency(suggestedPrice));
             profitLabel.setText(currency(suggestedPrice - baseCost));
+        } catch (MaterialPricePendingException exception) {
+            clearTotals();
+            StatusLabelSupport.setWarning(statusLabel,
+                    text("pricing.material-price-pending"));
         } catch (IllegalArgumentException exception) {
             clearTotals();
             StatusLabelSupport.setError(statusLabel, text("error.pricing-input"));
@@ -1543,6 +1564,13 @@ public class PricingController implements Initializable {
         addWorkpieceButton.setText(text("pricing.add-workpiece"));
         cancelEditButton.setVisible(false);
         cancelEditButton.setManaged(false);
+    }
+
+    private boolean hasPendingMaterialPriceInWorkpieces() {
+        return workpieceTable.getItems().stream().anyMatch(workpiece ->
+                workpiece.getMaterial() == null
+                        || workpiece.getMaterial().pricePerSheet() == null
+                        || workpiece.getMaterial().pricePerSheet().signum() <= 0);
     }
 
     private void clearTotals() {

@@ -55,6 +55,12 @@ Execute somente a refatoração autorizada pelo usuário, preservando integralme
 
 ## 6. Execução
 - Faça alterações estruturais mínimas que mantenham os pontos públicos observáveis.
+- Avalie Lombok por padrão como opção para remover boilerplate em getters, setters seguros, construtores simples e serviços com dependências finais.
+- Use `@Getter`, `@Setter`, `@RequiredArgsConstructor`, `@AllArgsConstructor`, `@NoArgsConstructor`, `@Builder` e `@EqualsAndHashCode` somente quando o resultado técnico preservar contratos, validações, identidade e imutabilidade.
+- Não use `@Data` indiscriminadamente, não gere setters em campos controlados pelo domínio e não substitua construtores validados por construtores automáticos.
+- Para JPA e JavaFX, preserve requisitos de instância protegida, construtores observados pelo framework, identidade da entidade e ciclo de vida do componente.
+- Se Lombok não reduzir boilerplate sem risco ou for incompatível com validações e contratos, mantenha código manual e registre a justificativa técnica no diff ou no relatório.
+- Não adicione dependências Lombok duplicadas nem execute uma refatoração geral de todas as classes.
 - Evite refatorações oportunistas fora da área justificada.
 - Preserve nomes, contratos e dependências existentes quando não forem parte do problema confirmado.
 - Não introduza dependências, arquivos ou ferramentas adicionais sem necessidade demonstrada.

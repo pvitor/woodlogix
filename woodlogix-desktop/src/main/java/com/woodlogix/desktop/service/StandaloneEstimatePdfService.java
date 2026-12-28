@@ -5,6 +5,7 @@ import com.woodlogix.core.model.Hardware;
 import com.woodlogix.core.model.HardwareUsage;
 import com.woodlogix.core.model.Material;
 import com.woodlogix.core.model.Workpiece;
+import com.woodlogix.core.model.MaterialPricePendingException;
 import com.woodlogix.core.service.PricingEngine;
 import com.woodlogix.desktop.config.ConfigLoader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -68,13 +69,13 @@ public class StandaloneEstimatePdfService {
     ) throws IOException {
         Objects.requireNonNull(snapshot, "snapshot must not be null");
         Objects.requireNonNull(destination, "destination must not be null");
+        Calculation calculation = calculate(snapshot);
         Path absolutePath = destination.toAbsolutePath().normalize();
         Path parent = absolutePath.getParent();
         if (parent != null) {
             Files.createDirectories(parent);
         }
 
-        Calculation calculation = calculate(snapshot);
         try (PDDocument document = new PDDocument()) {
             try (PdfWriter writer = new PdfWriter(document)) {
             writer.write(text("standalone.pdf.title"), 18, true);

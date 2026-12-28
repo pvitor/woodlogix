@@ -60,6 +60,10 @@ public class Material {
         this.pricePerSheet = requireNonNegative(pricePerSheet, "pricePerSheet");
     }
 
+    public boolean isPricePending() {
+        return Double.compare(pricePerSheet, 0.0) == 0;
+    }
+
     public double getAreaSquareMeters() {
         return lengthMm * widthMm / 1_000_000.0;
     }

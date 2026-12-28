@@ -35,6 +35,11 @@ description: Desenvolve e revisa a interface desktop JavaFX do WoodLogix, inclui
 - Não armazene dados persistentes diretamente no Desktop.
 - Não introduza clientes HTTP diferentes dos padrões existentes sem necessidade demonstrada.
 - Siga as versões Java, JavaFX e Spring Boot configuradas no Maven.
+- Avalie Lombok por padrão para reduzir boilerplate em DTOs, modelos de apresentação, snapshots e classes simples do Desktop.
+- Use `@Getter`, `@Setter`, `@RequiredArgsConstructor`, `@AllArgsConstructor`, `@NoArgsConstructor`, `@Builder` e `@EqualsAndHashCode` somente quando preservarem o contrato, a visibilidade e o ciclo de vida JavaFX necessários.
+- Não use `@Data` indiscriminadamente. Não gere setters em modelos imutáveis ou em campos cujo estado seja controlado pelo controlador. Preserve construtores manuais quando houver inicialização especial, callbacks, identidade local ou validações.
+- Para serviços e controladores, `@RequiredArgsConstructor` pode ser adequado para dependências finais simples; não o use para substituir inicializações ou regras de apresentação existentes.
+- Não adicione dependências Lombok duplicadas; Lombok já está configurado no módulo Desktop.
 
 ## UI/UX e design de interfaces JavaFX
 - Priorize hierarquia visual pelas tarefas reais da tela: identifique claramente título, dados principais, ações principais e ações secundárias.

@@ -57,6 +57,9 @@ class StandaloneEstimateControllerTest {
     private static final MaterialRow MATERIAL = new MaterialRow(
             "material-1", "MDF", "White", new BigDecimal("15"),
             new BigDecimal("2750"), new BigDecimal("1830"), new BigDecimal("350"));
+    private static final MaterialRow ZERO_PRICE_MATERIAL = new MaterialRow(
+            "material-zero", "MDF pending", "White", new BigDecimal("15"),
+            new BigDecimal("2750"), new BigDecimal("1830"), BigDecimal.ZERO);
     private static final EdgeBandingRow EDGE = new EdgeBandingRow(
             "edge-1", "PVC White", new BigDecimal("22"), new BigDecimal("4.50"));
     private static final HardwareRow HARDWARE = new HardwareRow(
@@ -359,6 +362,35 @@ class StandaloneEstimateControllerTest {
     }
 
     @Test
+    void clearsSummaryAndBlocksPdfWhenMaterialPriceIsPending() throws Exception {
+        Fixture fixture = fixture(List.of(), ZERO_PRICE_MATERIAL);
+        StandaloneEstimateController controller = fixture.controller();
+
+        fx(() -> {
+            addLine(controller, "Pending panel", ZERO_PRICE_MATERIAL);
+            return null;
+        });
+
+        Label baseCostLabel = (Label) ReflectionTestUtils.getField(
+                controller, "baseCostLabel");
+        Label suggestedPriceLabel = (Label) ReflectionTestUtils.getField(
+                controller, "suggestedPriceLabel");
+        assertEquals("-", baseCostLabel.getText());
+        assertEquals("-", suggestedPriceLabel.getText());
+        assertTrue(status(controller).getText().contains("cost per sheet")
+                || status(controller).getText().contains("custo por chapa")
+                || status(controller).getText().toLowerCase(Locale.ROOT)
+                        .contains("pendente"));
+
+        fx(() -> {
+            controller.exportPdf(Path.of("target", "pending-material.pdf"));
+            return null;
+        });
+        verify(fixture.pdf(), org.mockito.Mockito.never())
+                .export(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void exportsInMemorySnapshotAndReportsFileFailures() throws Exception {
         Fixture fixture = fixture(List.of(existing()));
         StandaloneEstimateController controller = fixture.controller();
@@ -389,6 +421,13 @@ class StandaloneEstimateControllerTest {
     }
 
     private static Fixture fixture(List<StandaloneEstimateData> valid) {
+        return fixture(valid, MATERIAL);
+    }
+
+    private static Fixture fixture(
+            List<StandaloneEstimateData> valid,
+            MaterialRow material
+    ) {
         RemoteStandaloneEstimateService estimates =
                 mock(RemoteStandaloneEstimateService.class);
         RemoteMaterialService materials = mock(RemoteMaterialService.class);
@@ -396,7 +435,7 @@ class StandaloneEstimateControllerTest {
         RemoteHardwareService hardwares = mock(RemoteHardwareService.class);
         StandaloneEstimatePdfService pdf = mock(StandaloneEstimatePdfService.class);
         when(estimates.findAllValid()).thenReturn(valid);
-        when(materials.findAll()).thenReturn(List.of(MATERIAL));
+        when(materials.findAll()).thenReturn(List.of(material));
         when(edgeBandings.findAll()).thenReturn(List.of(EDGE));
         when(hardwares.findAll()).thenReturn(List.of(HARDWARE));
         return new Fixture(estimates, materials, edgeBandings, hardwares, pdf);
@@ -456,11 +495,19 @@ class StandaloneEstimateControllerTest {
             StandaloneEstimateController controller,
             String name
     ) {
+        addLine(controller, name, MATERIAL);
+    }
+
+    private static void addLine(
+            StandaloneEstimateController controller,
+            String name,
+            MaterialRow material
+    ) {
         textField(controller, "nameField").setText(name);
         textField(controller, "lengthField").setText("600");
         textField(controller, "widthField").setText("400");
         textField(controller, "quantityField").setText("1");
-        materialCombo(controller).getSelectionModel().select(MATERIAL);
+        materialCombo(controller).getSelectionModel().select(material);
         ReflectionTestUtils.invokeMethod(controller, "saveWorkpiece");
     }
 

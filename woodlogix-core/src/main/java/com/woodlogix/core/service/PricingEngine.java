@@ -3,12 +3,14 @@ package com.woodlogix.core.service;
 import com.woodlogix.core.model.EdgeBanding;
 import com.woodlogix.core.model.HardwareUsage;
 import com.woodlogix.core.model.Material;
+import com.woodlogix.core.model.MaterialPricePendingException;
 import com.woodlogix.core.model.Workpiece;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.ArrayList;
 
 public class PricingEngine {
     private static final double NO_WASTE_FACTOR_PERCENTAGE = 0;
@@ -20,6 +22,7 @@ public class PricingEngine {
         requirePercentage(wasteFactorPercentage, "wasteFactorPercentage", false);
         Map<MaterialKey, MaterialConsumption> consumptionByMaterial =
                 groupWorkpiecesByMaterial(workpieces);
+        requireKnownMaterialPrices(consumptionByMaterial);
         double totalCost = 0;
         for (MaterialConsumption consumption : consumptionByMaterial.values()) {
             long sheetCount = calculateSheets(consumption, wasteFactorPercentage);
@@ -63,6 +66,19 @@ public class PricingEngine {
                 * (1 + wasteFactorPercentage / 100.0);
         return (long) Math.ceil(
                 areaWithWaste / consumption.material.getAreaSquareMeters());
+    }
+
+    private void requireKnownMaterialPrices(
+            Map<MaterialKey, MaterialConsumption> consumptionByMaterial) {
+        List<String> pendingMaterialIds = new ArrayList<>();
+        for (MaterialConsumption consumption : consumptionByMaterial.values()) {
+            if (consumption.material.isPricePending()) {
+                pendingMaterialIds.add(consumption.material.getId());
+            }
+        }
+        if (!pendingMaterialIds.isEmpty()) {
+            throw new MaterialPricePendingException(pendingMaterialIds);
+        }
     }
 
     public double calculateEdgeBandingCost(List<Workpiece> workpieces) {

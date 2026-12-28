@@ -7,6 +7,7 @@ import com.woodlogix.core.model.EdgeBanding;
 import com.woodlogix.core.model.Hardware;
 import com.woodlogix.core.model.HardwareUsage;
 import com.woodlogix.core.model.Material;
+import com.woodlogix.core.model.MaterialPricePendingException;
 import com.woodlogix.core.model.Workpiece;
 import com.woodlogix.core.service.PricingEngine;
 import com.woodlogix.desktop.service.RemoteEdgeBandingService;
@@ -378,6 +379,11 @@ public class StandaloneEstimateController implements Initializable {
             showValidation("standalone.validation.invalid");
             return;
         }
+        if (hasPendingMaterialPrice(snapshot)) {
+            StatusLabelSupport.setWarning(statusLabel,
+                    text("pricing.material-price-pending"));
+            return;
+        }
         FileChooser chooser = new FileChooser();
         chooser.setTitle(text("standalone.pdf.save-title"));
         chooser.setInitialFileName(safeFileName(
@@ -398,6 +404,11 @@ public class StandaloneEstimateController implements Initializable {
         StandaloneEstimatePdfSnapshot snapshot = buildPdfSnapshot();
         if (snapshot == null) {
             showValidation("standalone.validation.invalid");
+            return;
+        }
+        if (hasPendingMaterialPrice(snapshot)) {
+            StatusLabelSupport.setWarning(statusLabel,
+                    text("pricing.material-price-pending"));
             return;
         }
         exportPdf(snapshot, destination);
@@ -460,9 +471,14 @@ public class StandaloneEstimateController implements Initializable {
         clearWorkpieceForm();
         updateSummary();
         updateActionState();
-        StatusLabelSupport.setSuccess(statusLabel, text(
-                editing == null ? "standalone.status.line-added"
-                        : "standalone.status.line-updated"));
+        if (hasPendingMaterialPriceInWorkpieces()) {
+            StatusLabelSupport.setWarning(statusLabel,
+                    text("pricing.material-price-pending"));
+        } else {
+            StatusLabelSupport.setSuccess(statusLabel, text(
+                    editing == null ? "standalone.status.line-added"
+                            : "standalone.status.line-updated"));
+        }
     }
 
     @FXML
@@ -804,8 +820,13 @@ public class StandaloneEstimateController implements Initializable {
         }
         updateSummary();
         updateActionState();
-        StatusLabelSupport.setSuccess(statusLabel,
-                text("standalone.status.line-removed"));
+        if (hasPendingMaterialPriceInWorkpieces()) {
+            StatusLabelSupport.setWarning(statusLabel,
+                    text("pricing.material-price-pending"));
+        } else {
+            StatusLabelSupport.setSuccess(statusLabel,
+                    text("standalone.status.line-removed"));
+        }
     }
 
     private void renderHardwareSummary() {
@@ -956,9 +977,27 @@ public class StandaloneEstimateController implements Initializable {
             baseCostLabel.setText(currency(baseCost));
             suggestedPriceLabel.setText(currency(suggested));
             profitLabel.setText(currency(suggested - baseCost));
+        } catch (MaterialPricePendingException exception) {
+            clearTotals();
+            StatusLabelSupport.setWarning(statusLabel,
+                    text("pricing.material-price-pending"));
         } catch (RuntimeException exception) {
             clearTotals();
         }
+    }
+
+    private boolean hasPendingMaterialPrice(
+            StandaloneEstimatePdfSnapshot snapshot) {
+        return snapshot.lines().stream().anyMatch(line ->
+                line.pricePerSheet() == null
+                        || line.pricePerSheet().signum() <= 0);
+    }
+
+    private boolean hasPendingMaterialPriceInWorkpieces() {
+        return workpieceTable.getItems().stream().anyMatch(line ->
+                line.getMaterial() == null
+                        || line.getMaterial().pricePerSheet() == null
+                        || line.getMaterial().pricePerSheet().signum() <= 0);
     }
 
     private void clearTotals() {

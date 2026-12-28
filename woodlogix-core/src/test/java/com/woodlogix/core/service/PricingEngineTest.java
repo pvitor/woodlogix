@@ -4,6 +4,7 @@ import com.woodlogix.core.model.EdgeBanding;
 import com.woodlogix.core.model.Hardware;
 import com.woodlogix.core.model.HardwareUsage;
 import com.woodlogix.core.model.Material;
+import com.woodlogix.core.model.MaterialPricePendingException;
 import com.woodlogix.core.model.Workpiece;
 import org.junit.jupiter.api.Test;
 
@@ -80,6 +81,81 @@ class PricingEngineTest {
         assertThrows(IllegalArgumentException.class, () ->
                 pricingEngine.calculateTotalProjectCost(
                         List.of(), List.of(), 0, 0, 0, 100));
+    }
+
+    @Test
+    void rejectsSheetCostWhenMaterialPriceIsZero() {
+        Workpiece workpiece = workpiece("panel", standardMdf,
+                null, 1000, 500, 1,
+                false, false, false, false);
+        workpiece.setMaterial(new Material(
+                "mdf-zero",
+                "MDF pending",
+                "White",
+                18,
+                2750,
+                1840,
+                0));
+
+        MaterialPricePendingException exception =
+                assertThrows(MaterialPricePendingException.class,
+                        () -> pricingEngine.calculateSheetConsumption(
+                                List.of(workpiece), 0));
+
+        assertEquals(List.of("mdf-zero"), exception.getMaterialIds());
+        assertEquals(1, pricingEngine.calculateSheetCount(List.of(workpiece), 0));
+    }
+
+    @Test
+    void rejectsCostWhenOneOfSeveralMaterialsIsPending() {
+        Material positive = new Material(
+                "mdf-positive",
+                "MDF positive",
+                "White",
+                18,
+                2750,
+                1840,
+                200);
+        Material pending = new Material(
+                "mdf-pending",
+                "MDF pending",
+                "Natural",
+                6,
+                2750,
+                1840,
+                0);
+        Workpiece first = workpiece("first", positive, null,
+                1000, 500, 1, false, false, false, false);
+        Workpiece second = workpiece("second", pending, null,
+                1000, 500, 1, false, false, false, false);
+
+        MaterialPricePendingException exception =
+                assertThrows(MaterialPricePendingException.class,
+                        () -> pricingEngine.calculateTotalProjectCost(
+                                List.of(first, second), List.of(),
+                                0, 0, 0, 20, 0));
+
+        assertEquals(List.of("mdf-pending"), exception.getMaterialIds());
+    }
+
+    @Test
+    void allowsPositiveMaterialPriceAndRejectsNegativeMaterialPrice() {
+        Workpiece workpiece = workpiece("panel", standardMdf,
+                null, 1000, 500, 1,
+                false, false, false, false);
+
+        assertEquals(200,
+                pricingEngine.calculateSheetConsumption(List.of(workpiece), 0),
+                0.000001);
+        assertThrows(IllegalArgumentException.class,
+                () -> new Material(
+                        "negative",
+                        "MDF negative",
+                        "White",
+                        18,
+                        2750,
+                        1840,
+                        -1));
     }
 
     @Test

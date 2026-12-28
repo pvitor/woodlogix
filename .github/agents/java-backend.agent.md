@@ -52,6 +52,10 @@ description: Implementa e revisa Core, Application e Server do WoodLogix sem con
 - Testes HTTP do Server devem verificar status, JSON, validações e integridade referencial com os padrões existentes.
 - `LocalServerLifecycle` pertence aos testes de integração do módulo Desktop e pode combinar o lifecycle, porta temporária e banco temporário.
 - Testes do módulo Server devem usar a infraestrutura de testes própria do Server, como contexto Spring, propriedades temporárias e banco SQLite temporário, sem dependência do módulo Desktop.
-- Use Lombok com parcimônia (`@Getter`, construtores e outras anotações explícitas); não use `@Data` em modelos imutáveis.
+- Avalie Lombok por padrão para reduzir boilerplate em Core, Application e Server. Prefira `@Getter`, `@Setter` somente em propriedades mutáveis, `@RequiredArgsConstructor` para dependências finais simples, `@NoArgsConstructor` protegido em entidades JPA e `@EqualsAndHashCode` apenas quando a identidade da classe permitir essa semântica.
+- Use `@AllArgsConstructor` e `@Builder` somente quando forem tecnicamente adequados e não ocultarem validações ou estados inválidos. Não use `@Data` indiscriminadamente.
+- Preserve construtores validados e com sobrecargas ou inicialização especial como código manual. Justifique a exceção quando Lombok não puder substituí-los sem alterar contratos ou invariantes.
+- Não gere setters em agregados ou modelos imutáveis. Em JPA, preserve construtores protegidos, identidade própria, relacionamentos e necessidades de proxy.
+- Não adicione dependências Lombok duplicadas; a configuração já existe nos módulos aplicáveis.
 - Execute o menor teste Maven que cobre a mudança e prefira modo offline quando as dependências estiverem disponíveis.
 - Não registre dados pessoais ou credenciais em logs.
