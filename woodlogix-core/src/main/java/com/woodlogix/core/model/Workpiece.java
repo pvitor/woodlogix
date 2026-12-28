@@ -1,7 +1,10 @@
 package com.woodlogix.core.model;
 
+import lombok.Getter;
+
 import java.util.Objects;
 
+@Getter
 public class Workpiece {
     private String id;
     private String name;
@@ -41,40 +44,20 @@ public class Workpiece {
         setEdgeRight(edgeRight);
     }
 
-    public String getId() {
-        return id;
-    }
-
     public void setId(String id) {
         this.id = requireText(id, "id");
-    }
-
-    public String getName() {
-        return name;
     }
 
     public void setName(String name) {
         this.name = requireText(name, "name");
     }
 
-    public double getLengthMm() {
-        return lengthMm;
-    }
-
     public void setLengthMm(double lengthMm) {
         this.lengthMm = requirePositive(lengthMm, "lengthMm");
     }
 
-    public double getWidthMm() {
-        return widthMm;
-    }
-
     public void setWidthMm(double widthMm) {
         this.widthMm = requirePositive(widthMm, "widthMm");
-    }
-
-    public int getQuantity() {
-        return quantity;
     }
 
     public void setQuantity(int quantity) {
@@ -84,48 +67,24 @@ public class Workpiece {
         this.quantity = quantity;
     }
 
-    public Material getMaterial() {
-        return material;
-    }
-
     public void setMaterial(Material material) {
         this.material = Objects.requireNonNull(material, "material must not be null");
-    }
-
-    public EdgeBanding getEdgeBanding() {
-        return edgeBanding;
     }
 
     public void setEdgeBanding(EdgeBanding edgeBanding) {
         this.edgeBanding = edgeBanding;
     }
 
-    public boolean isEdgeTop() {
-        return edgeTop;
-    }
-
     public void setEdgeTop(boolean edgeTop) {
         this.edgeTop = edgeTop;
-    }
-
-    public boolean isEdgeBottom() {
-        return edgeBottom;
     }
 
     public void setEdgeBottom(boolean edgeBottom) {
         this.edgeBottom = edgeBottom;
     }
 
-    public boolean isEdgeLeft() {
-        return edgeLeft;
-    }
-
     public void setEdgeLeft(boolean edgeLeft) {
         this.edgeLeft = edgeLeft;
-    }
-
-    public boolean isEdgeRight() {
-        return edgeRight;
     }
 
     public void setEdgeRight(boolean edgeRight) {

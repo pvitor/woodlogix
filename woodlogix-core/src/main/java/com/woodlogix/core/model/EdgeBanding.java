@@ -1,7 +1,10 @@
 package com.woodlogix.core.model;
 
+import lombok.Getter;
+
 import java.util.Objects;
 
+@Getter
 public class EdgeBanding {
     private String id;
     private String name;
@@ -15,24 +18,12 @@ public class EdgeBanding {
         setPricePerLinearMeter(pricePerLinearMeter);
     }
 
-    public String getId() {
-        return id;
-    }
-
     public void setId(String id) {
         this.id = requireText(id, "id");
     }
 
-    public String getName() {
-        return name;
-    }
-
     public void setName(String name) {
         this.name = requireText(name, "name");
-    }
-
-    public double getWidthMm() {
-        return widthMm;
     }
 
     public void setWidthMm(double widthMm) {
@@ -40,10 +31,6 @@ public class EdgeBanding {
             throw new IllegalArgumentException("widthMm must be a positive finite number");
         }
         this.widthMm = widthMm;
-    }
-
-    public double getPricePerLinearMeter() {
-        return pricePerLinearMeter;
     }
 
     public void setPricePerLinearMeter(double pricePerLinearMeter) {

@@ -1,7 +1,10 @@
 package com.woodlogix.core.model;
 
+import lombok.Getter;
+
 import java.util.Objects;
 
+@Getter
 public class Hardware {
     private String id;
     private String name;
@@ -15,32 +18,16 @@ public class Hardware {
         setUnitPrice(unitPrice);
     }
 
-    public String getId() {
-        return id;
-    }
-
     public void setId(String id) {
         this.id = requireText(id, "id");
-    }
-
-    public String getName() {
-        return name;
     }
 
     public void setName(String name) {
         this.name = requireText(name, "name");
     }
 
-    public String getUnit() {
-        return unit;
-    }
-
     public void setUnit(String unit) {
         this.unit = requireText(unit, "unit");
-    }
-
-    public double getUnitPrice() {
-        return unitPrice;
     }
 
     public void setUnitPrice(double unitPrice) {

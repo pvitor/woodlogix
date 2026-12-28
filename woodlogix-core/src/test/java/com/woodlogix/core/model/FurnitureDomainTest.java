@@ -73,7 +73,7 @@ class FurnitureDomainTest {
     void resolvesTheFourMainReferencePanels() {
         ResolvedFurnitureConfiguration resolved = resolveReference();
 
-        assertEquals(4, resolved.getWorkpieces().size());
+        assertEquals(5, resolved.getWorkpieces().size());
 
         Workpiece leftSide = workpiece(resolved, "balcao-01-left-side");
         assertEquals("Lateral esquerda", leftSide.getName());
@@ -108,6 +108,48 @@ class FurnitureDomainTest {
     }
 
     @Test
+    void resolvesExactlyOneFixedCentralShelf() {
+        ResolvedFurnitureConfiguration resolved = resolveReference();
+        List<Workpiece> shelves = resolved.getWorkpieces().stream()
+                .filter(piece -> "balcao-01-fixed-shelf".equals(piece.getId()))
+                .toList();
+
+        assertEquals(1, shelves.size());
+        Workpiece shelf = shelves.get(0);
+        assertEquals("Prateleira fixa", shelf.getName());
+        assertEquals(1, shelf.getQuantity());
+        assertEquals(1164.0, shelf.getLengthMm(), 0.000001);
+        assertEquals(550.0, shelf.getWidthMm(), 0.000001);
+        assertEquals("mdf-18", shelf.getMaterial().getId());
+        assertEquals("Branco", shelf.getMaterial().getColor());
+        assertEquals(18.0, shelf.getMaterial().getThicknessMm(), 0.000001);
+    }
+
+    @Test
+    void representsCentralShelfPositionWithCalculatedFreeSpaces() {
+        ResolvedFurnitureConfiguration resolved = resolveReference();
+
+        BigDecimal internalHeight =
+                referenceConfiguration().getBodyHeightMm()
+                        .subtract(BigDecimal.valueOf(18)
+                                .multiply(BigDecimal.valueOf(2)));
+        BigDecimal shelfThickness = BigDecimal.valueOf(18);
+        BigDecimal freeSpace =
+                internalHeight.subtract(shelfThickness)
+                        .divide(BigDecimal.valueOf(2));
+        BigDecimal shelfCenterHeight =
+                freeSpace.add(shelfThickness.divide(BigDecimal.valueOf(2)));
+
+        assertEquals(new BigDecimal("764"), internalHeight);
+        assertEquals(new BigDecimal("373"), freeSpace);
+        assertEquals(new BigDecimal("382"), shelfCenterHeight);
+        assertTrue(resolved.getAssumptions().stream()
+                .anyMatch(text -> text.contains("373")));
+        assertTrue(resolved.getAssumptions().stream()
+                .anyMatch(text -> text.contains("382")));
+    }
+
+    @Test
     void derivesTopAndBaseWidthFromExternalWidthAndSideThickness() {
         FurnitureConfiguration configuration = referenceConfiguration();
         ResolvedFurnitureConfiguration resolved = resolveReference();
@@ -128,7 +170,7 @@ class FurnitureDomainTest {
 
         assertTrue(resolved.getWorkpieces().stream()
                 .noneMatch(piece -> piece.getName().toLowerCase()
-                        .matches(".*(porta|prateleira|fundo|pe|pé|reforço|dobradiça|puxador|parafuso).*")));
+                        .matches(".*(porta|fundo|pe|pé|reforço|dobradiça|puxador|parafuso).*")));
     }
 
     @Test

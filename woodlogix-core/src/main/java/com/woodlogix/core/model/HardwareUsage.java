@@ -1,7 +1,10 @@
 package com.woodlogix.core.model;
 
+import lombok.Getter;
+
 import java.util.Objects;
 
+@Getter
 public class HardwareUsage {
     private Hardware hardware;
     private int quantity;
@@ -11,16 +14,8 @@ public class HardwareUsage {
         setQuantity(quantity);
     }
 
-    public Hardware getHardware() {
-        return hardware;
-    }
-
     public void setHardware(Hardware hardware) {
         this.hardware = Objects.requireNonNull(hardware, "hardware must not be null");
-    }
-
-    public int getQuantity() {
-        return quantity;
     }
 
     public void setQuantity(int quantity) {

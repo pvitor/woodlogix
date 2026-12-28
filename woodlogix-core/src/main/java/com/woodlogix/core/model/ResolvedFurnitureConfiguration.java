@@ -1,9 +1,12 @@
 package com.woodlogix.core.model;
 
+import lombok.Getter;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+@Getter
 public final class ResolvedFurnitureConfiguration {
     private final FurnitureTemplate template;
     private final FurnitureTemplateVersion templateVersion;
@@ -45,38 +48,6 @@ public final class ResolvedFurnitureConfiguration {
                 templateVersion.isManufacturingApproved()
                         && this.pendingTechnicalData.isEmpty()
                         && manufacturingReady;
-    }
-
-    public FurnitureTemplate getTemplate() {
-        return template;
-    }
-
-    public FurnitureTemplateVersion getTemplateVersion() {
-        return templateVersion;
-    }
-
-    public FurnitureConfiguration getConfiguration() {
-        return configuration;
-    }
-
-    public List<Workpiece> getWorkpieces() {
-        return workpieces;
-    }
-
-    public List<HardwareUsage> getHardwareUsages() {
-        return hardwareUsages;
-    }
-
-    public List<FurniturePendingData> getPendingTechnicalData() {
-        return pendingTechnicalData;
-    }
-
-    public List<String> getAssumptions() {
-        return assumptions;
-    }
-
-    public boolean isManufacturingReady() {
-        return manufacturingReady;
     }
 
     private static List<Workpiece> copyWorkpieces(List<Workpiece> source) {

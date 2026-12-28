@@ -1,11 +1,15 @@
 package com.woodlogix.desktop.ui.standalone;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+
 import com.woodlogix.application.edgebanding.EdgeBandingRow;
 import com.woodlogix.application.material.MaterialRow;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
+@Getter(AccessLevel.PACKAGE)
 final class StandaloneEstimateLineModel {
     private final String localId;
     private final String lineId;
@@ -82,51 +86,4 @@ final class StandaloneEstimateLineModel {
         this.localId = localId;
     }
 
-    String getLocalId() {
-        return localId;
-    }
-
-    String getLineId() {
-        return lineId;
-    }
-
-    String getName() {
-        return name;
-    }
-
-    BigDecimal getLengthMm() {
-        return lengthMm;
-    }
-
-    BigDecimal getWidthMm() {
-        return widthMm;
-    }
-
-    int getQuantity() {
-        return quantity;
-    }
-
-    MaterialRow getMaterial() {
-        return material;
-    }
-
-    EdgeBandingRow getEdgeBanding() {
-        return edgeBanding;
-    }
-
-    boolean isEdgeTop() {
-        return edgeTop;
-    }
-
-    boolean isEdgeBottom() {
-        return edgeBottom;
-    }
-
-    boolean isEdgeLeft() {
-        return edgeLeft;
-    }
-
-    boolean isEdgeRight() {
-        return edgeRight;
-    }
 }

@@ -57,6 +57,18 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
         double externalDepth = configuration.getExternalDepthMm().doubleValue();
         double panelWidthBetweenSides =
                 calculateWidthBetweenSides(configuration);
+        BigDecimal sideThickness = BigDecimal.valueOf(
+                mdf18Material.getThicknessMm());
+        BigDecimal internalHeight =
+                configuration.getBodyHeightMm()
+                        .subtract(sideThickness.multiply(BigDecimal.valueOf(2)));
+        BigDecimal shelfThickness = sideThickness;
+        BigDecimal freeSpaceAboveAndBelow =
+                internalHeight.subtract(shelfThickness).divide(
+                        BigDecimal.valueOf(2));
+        BigDecimal shelfCenterHeight =
+                freeSpaceAboveAndBelow
+                        .add(shelfThickness.divide(BigDecimal.valueOf(2)));
 
         Workpiece leftSide = new Workpiece(
                 "balcao-01-left-side",
@@ -106,12 +118,24 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                 false,
                 false,
                 false);
+        Workpiece fixedShelf = new Workpiece(
+                "balcao-01-fixed-shelf",
+                "Prateleira fixa",
+                panelWidthBetweenSides,
+                externalDepth,
+                1,
+                mdf18Material,
+                null,
+                false,
+                false,
+                false,
+                false);
 
         return new ResolvedFurnitureConfiguration(
                 template,
                 templateVersion,
                 configuration,
-                List.of(leftSide, rightSide, top, base),
+                List.of(leftSide, rightSide, top, base, fixedShelf),
                 List.of(),
                 List.of(
                         FurniturePendingData.PANEL_JOINERY_AND_REINFORCEMENTS,
@@ -125,6 +149,9 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                         FurniturePendingData.EDGE_BANDING_SELECTION),
                 List.of(
                         "Geometria principal preliminar: laterais 800 x 550 mm e tampo/base 1164 x 550 mm.",
+                        "Prateleira fixa centralizada provisoriamente em " + shelfCenterHeight + " mm da base interna.",
+                        "Espaço livre interno provisório acima e abaixo da prateleira: " + freeSpaceAboveAndBelow + " mm.",
+                        "Profundidade da prateleira mantida provisoriamente em " + externalDepth + " mm; fundo, ranhura e folga traseira ainda não definidos.",
                         "A composição externa 900 mm é mantida como 800 mm de corpo mais 100 mm de pés.",
                         "Peças, furações e ferragens não estão liberadas para fabricação."),
                 false);

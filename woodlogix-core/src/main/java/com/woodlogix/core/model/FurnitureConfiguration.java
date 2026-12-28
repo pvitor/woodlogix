@@ -1,8 +1,11 @@
 package com.woodlogix.core.model;
 
+import lombok.Getter;
+
 import java.math.BigDecimal;
 import java.util.Objects;
 
+@Getter
 public final class FurnitureConfiguration {
     private final BigDecimal externalWidthMm;
     private final BigDecimal externalDepthMm;
@@ -45,38 +48,6 @@ public final class FurnitureConfiguration {
             throw new IllegalArgumentException(
                     "bodyHeightMm plus footHeightMm must equal externalHeightMm");
         }
-    }
-
-    public BigDecimal getExternalWidthMm() {
-        return externalWidthMm;
-    }
-
-    public BigDecimal getExternalDepthMm() {
-        return externalDepthMm;
-    }
-
-    public BigDecimal getExternalHeightMm() {
-        return externalHeightMm;
-    }
-
-    public BigDecimal getBodyHeightMm() {
-        return bodyHeightMm;
-    }
-
-    public BigDecimal getFootHeightMm() {
-        return footHeightMm;
-    }
-
-    public int getDoorCount() {
-        return doorCount;
-    }
-
-    public int getFixedShelfCount() {
-        return fixedShelfCount;
-    }
-
-    public BigDecimal getBackThicknessMm() {
-        return backThicknessMm;
     }
 
     private static BigDecimal requirePositive(BigDecimal value, String field) {

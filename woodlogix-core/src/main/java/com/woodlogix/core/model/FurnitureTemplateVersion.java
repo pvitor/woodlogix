@@ -1,7 +1,10 @@
 package com.woodlogix.core.model;
 
+import lombok.Getter;
+
 import java.util.Objects;
 
+@Getter
 public final class FurnitureTemplateVersion {
     private final FurnitureTemplateVersionId versionId;
     private final FurnitureTemplateId templateId;
@@ -22,26 +25,6 @@ public final class FurnitureTemplateVersion {
         this.versionCode = requireText(versionCode, "versionCode");
         this.ruleSetId = requireText(ruleSetId, "ruleSetId");
         this.manufacturingApproved = manufacturingApproved;
-    }
-
-    public FurnitureTemplateVersionId getVersionId() {
-        return versionId;
-    }
-
-    public FurnitureTemplateId getTemplateId() {
-        return templateId;
-    }
-
-    public String getVersionCode() {
-        return versionCode;
-    }
-
-    public String getRuleSetId() {
-        return ruleSetId;
-    }
-
-    public boolean isManufacturingApproved() {
-        return manufacturingApproved;
     }
 
     public boolean isPreliminary() {

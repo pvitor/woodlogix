@@ -1,7 +1,10 @@
 package com.woodlogix.core.model;
 
+import lombok.Getter;
+
 import java.util.Objects;
 
+@Getter
 public class Material {
     private String id;
     private String name;
@@ -29,56 +32,28 @@ public class Material {
         setPricePerSheet(pricePerSheet);
     }
 
-    public String getId() {
-        return id;
-    }
-
     public void setId(String id) {
         this.id = requireText(id, "id");
-    }
-
-    public String getName() {
-        return name;
     }
 
     public void setName(String name) {
         this.name = requireText(name, "name");
     }
 
-    public String getColor() {
-        return color;
-    }
-
     public void setColor(String color) {
         this.color = requireText(color, "color");
-    }
-
-    public double getThicknessMm() {
-        return thicknessMm;
     }
 
     public void setThicknessMm(double thicknessMm) {
         this.thicknessMm = requirePositive(thicknessMm, "thicknessMm");
     }
 
-    public double getLengthMm() {
-        return lengthMm;
-    }
-
     public void setLengthMm(double lengthMm) {
         this.lengthMm = requirePositive(lengthMm, "lengthMm");
     }
 
-    public double getWidthMm() {
-        return widthMm;
-    }
-
     public void setWidthMm(double widthMm) {
         this.widthMm = requirePositive(widthMm, "widthMm");
-    }
-
-    public double getPricePerSheet() {
-        return pricePerSheet;
     }
 
     public void setPricePerSheet(double pricePerSheet) {
