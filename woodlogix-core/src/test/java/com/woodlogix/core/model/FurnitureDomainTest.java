@@ -33,6 +33,14 @@ class FurnitureDomainTest {
             2750,
             1840,
             200);
+    private final Material mdf6 = new Material(
+            "mdf-6",
+            "MDF 6 mm",
+            "Branco",
+            6,
+            2750,
+            1840,
+            120);
 
     @Test
     void createsValidReferenceConfiguration() {
@@ -73,7 +81,7 @@ class FurnitureDomainTest {
     void resolvesTheFourMainReferencePanels() {
         ResolvedFurnitureConfiguration resolved = resolveReference();
 
-        assertEquals(5, resolved.getWorkpieces().size());
+        assertEquals(6, resolved.getWorkpieces().size());
 
         Workpiece leftSide = workpiece(resolved, "balcao-01-left-side");
         assertEquals("Lateral esquerda", leftSide.getName());
@@ -99,7 +107,9 @@ class FurnitureDomainTest {
         assertEquals(550.0, base.getWidthMm(), 0.000001);
         assertEquals(1, base.getQuantity());
 
-        for (Workpiece piece : resolved.getWorkpieces()) {
+        for (Workpiece piece : resolved.getWorkpieces().stream()
+                .filter(piece -> !"balcao-01-back-panel".equals(piece.getId()))
+                .toList()) {
             assertEquals("mdf-18", piece.getMaterial().getId());
             assertEquals("Branco", piece.getMaterial().getColor());
             assertEquals(18.0, piece.getMaterial().getThicknessMm(), 0.000001);
@@ -123,6 +133,58 @@ class FurnitureDomainTest {
         assertEquals("mdf-18", shelf.getMaterial().getId());
         assertEquals("Branco", shelf.getMaterial().getColor());
         assertEquals(18.0, shelf.getMaterial().getThicknessMm(), 0.000001);
+    }
+
+    @Test
+    void resolvesPreliminaryBackPanelAndChannelGeometry() {
+        ResolvedFurnitureConfiguration resolved = resolveReference();
+        BackPanelGeometry backGeometry = resolved.getBackPanelGeometry();
+        Workpiece backPanel = workpiece(resolved, "balcao-01-back-panel");
+
+        assertNotNull(backGeometry);
+        assertEquals(new BigDecimal("1164"),
+                backGeometry.getNominalWidthMm());
+        assertEquals(new BigDecimal("764"),
+                backGeometry.getNominalHeightMm());
+        assertEquals(new BigDecimal("6"),
+                backGeometry.getNominalThicknessMm());
+        assertFalse(backGeometry.isFinalCutDimensionsApproved());
+        assertTrue(backGeometry.isFixedShelfDepthRelationshipPending());
+
+        assertEquals("mdf-6", backPanel.getMaterial().getId());
+        assertEquals("Branco", backPanel.getMaterial().getColor());
+        assertEquals(6.0, backPanel.getMaterial().getThicknessMm(), 0.000001);
+        assertEquals(1164.0, backPanel.getLengthMm(), 0.000001);
+        assertEquals(764.0, backPanel.getWidthMm(), 0.000001);
+        assertEquals(1, backPanel.getQuantity());
+
+        BackPanelChannelGeometry channel =
+                backGeometry.getChannelGeometry();
+        assertEquals(new BigDecimal("6.5"),
+                channel.getNominalWidthMm());
+        assertEquals(new BigDecimal("8"),
+                channel.getNominalDepthMm());
+        assertEquals(new BigDecimal("15"),
+                channel.getRearEdgeOffsetMm());
+        assertEquals(
+                BackPanelChannelReference
+                        .NEAREST_CHANNEL_EDGE_FROM_REAR_EDGE,
+                channel.getOffsetReference());
+        assertEquals(4, channel.getGrooveCount());
+    }
+
+    @Test
+    void preservesFixedShelfDepthRelationshipAsPending() {
+        ResolvedFurnitureConfiguration resolved = resolveReference();
+        Workpiece shelf = workpiece(resolved, "balcao-01-fixed-shelf");
+
+        assertEquals(550.0, shelf.getWidthMm(), 0.000001);
+        assertTrue(resolved.getBackPanelGeometry()
+                .isFixedShelfDepthRelationshipPending());
+        assertTrue(resolved.getAssumptions().stream()
+                .anyMatch(text -> text.contains(
+                        "Profundidade da prateleira")
+                        && text.contains("provisoriamente")));
     }
 
     @Test
@@ -196,7 +258,7 @@ class FurnitureDomainTest {
 
         assertTrue(resolved.getWorkpieces().stream()
                 .noneMatch(piece -> piece.getName().toLowerCase()
-                        .matches(".*(porta|fundo|pe|pé|reforço|dobradiça|puxador|parafuso).*")));
+                        .matches(".*(porta|pe|pé|reforço|dobradiça|puxador|parafuso).*")));
     }
 
     @Test
@@ -325,7 +387,7 @@ class FurnitureDomainTest {
     }
 
     private ResolvedFurnitureConfiguration resolveReference() {
-        return new Balcao01FurnitureRuleSet(mdf18).resolve(
+        return new Balcao01FurnitureRuleSet(mdf18, mdf6).resolve(
                 template,
                 preliminaryVersion,
                 referenceConfiguration());

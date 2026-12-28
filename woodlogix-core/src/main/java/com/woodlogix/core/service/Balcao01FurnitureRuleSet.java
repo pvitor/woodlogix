@@ -8,6 +8,9 @@ import com.woodlogix.core.model.Material;
 import com.woodlogix.core.model.ResolvedFurnitureConfiguration;
 import com.woodlogix.core.model.Workpiece;
 import com.woodlogix.core.model.FixedShelfPosition;
+import com.woodlogix.core.model.BackPanelChannelGeometry;
+import com.woodlogix.core.model.BackPanelChannelReference;
+import com.woodlogix.core.model.BackPanelGeometry;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -17,10 +20,19 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
     public static final String RULE_SET_ID = "BALCAO-01-PREVIEW-1";
 
     private final Material mdf18Material;
+    private final Material mdf6Material;
 
     public Balcao01FurnitureRuleSet(Material mdf18Material) {
+        this(mdf18Material, createProvisionalMdf6(mdf18Material));
+    }
+
+    public Balcao01FurnitureRuleSet(
+            Material mdf18Material,
+            Material mdf6Material) {
         this.mdf18Material = Objects.requireNonNull(
                 mdf18Material, "mdf18Material must not be null");
+        this.mdf6Material = Objects.requireNonNull(
+                mdf6Material, "mdf6Material must not be null");
         if (Double.compare(mdf18Material.getThicknessMm(), 18.0) != 0) {
             throw new IllegalArgumentException(
                     "mdf18Material must have 18 mm thickness");
@@ -29,6 +41,15 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                 && !"White".equalsIgnoreCase(mdf18Material.getColor())) {
             throw new IllegalArgumentException(
                     "mdf18Material must use the white finish");
+        }
+        if (Double.compare(mdf6Material.getThicknessMm(), 6.0) != 0) {
+            throw new IllegalArgumentException(
+                    "mdf6Material must have 6 mm thickness");
+        }
+        if (!"Branco".equalsIgnoreCase(mdf6Material.getColor())
+                && !"White".equalsIgnoreCase(mdf6Material.getColor())) {
+            throw new IllegalArgumentException(
+                    "mdf6Material must use the white finish");
         }
     }
 
@@ -66,6 +87,22 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                         sideThickness,
                         sideThickness,
                         sideThickness);
+        BackPanelChannelGeometry channelGeometry =
+                new BackPanelChannelGeometry(
+                        new BigDecimal("6.5"),
+                        new BigDecimal("8"),
+                        new BigDecimal("15"),
+                        BackPanelChannelReference
+                                .NEAREST_CHANNEL_EDGE_FROM_REAR_EDGE,
+                        4);
+        BackPanelGeometry backPanelGeometry =
+                new BackPanelGeometry(
+                        BigDecimal.valueOf(panelWidthBetweenSides),
+                        configuration.getBodyHeightMm()
+                                .subtract(sideThickness.multiply(
+                                        BigDecimal.valueOf(2))),
+                        BigDecimal.valueOf(mdf6Material.getThicknessMm()),
+                        channelGeometry);
 
         Workpiece leftSide = new Workpiece(
                 "balcao-01-left-side",
@@ -127,12 +164,24 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                 false,
                 false,
                 false);
+        Workpiece backPanel = new Workpiece(
+                "balcao-01-back-panel",
+                "Fundo MDF6 - nominal",
+                backPanelGeometry.getNominalWidthMm().doubleValue(),
+                backPanelGeometry.getNominalHeightMm().doubleValue(),
+                1,
+                mdf6Material,
+                null,
+                false,
+                false,
+                false,
+                false);
 
         return new ResolvedFurnitureConfiguration(
                 template,
                 templateVersion,
                 configuration,
-                List.of(leftSide, rightSide, top, base, fixedShelf),
+                List.of(leftSide, rightSide, top, base, fixedShelf, backPanel),
                 List.of(),
                 List.of(
                         FurniturePendingData.PANEL_JOINERY_AND_REINFORCEMENTS,
@@ -151,10 +200,13 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                                 + " mm, centro " + fixedShelfPosition.getCenterMm()
                                 + " mm, medidos a partir da face superior da base interna.",
                         "Profundidade da prateleira mantida provisoriamente em " + externalDepth + " mm; fundo, ranhura e folga traseira ainda não definidos.",
+                        "Fundo nominal 1164 x 764 mm em MDF6; medidas de corte não aprovadas até validar cantos, folgas e montagem das ranhuras.",
+                        "Ranhuras nominalmente 6,5 mm de largura x 8 mm de profundidade; 15 mm medidos da borda traseira até a borda mais próxima da ranhura.",
                         "A composição externa 900 mm é mantida como 800 mm de corpo mais 100 mm de pés.",
                         "Peças, furações e ferragens não estão liberadas para fabricação."),
                 false,
-                fixedShelfPosition);
+                fixedShelfPosition,
+                backPanelGeometry);
     }
 
     private double calculateWidthBetweenSides(
@@ -168,6 +220,17 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                     "Width between sides must be positive");
         }
         return panelWidth.doubleValue();
+    }
+
+    private static Material createProvisionalMdf6(Material mdf18Material) {
+        return new Material(
+                "mdf-6-white",
+                "MDF 6 mm - provisório",
+                "Branco",
+                6,
+                mdf18Material.getLengthMm(),
+                mdf18Material.getWidthMm(),
+                0);
     }
 
     private static void validateReferenceDimensions(
