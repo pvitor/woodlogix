@@ -12,6 +12,13 @@ import com.woodlogix.core.model.BackPanelChannelGeometry;
 import com.woodlogix.core.model.BackPanelChannelReference;
 import com.woodlogix.core.model.BackPanelChannelComponent;
 import com.woodlogix.core.model.BackPanelGeometry;
+import com.woodlogix.core.model.FurnitureBlockPlacement;
+import com.woodlogix.core.model.FurnitureBlockSpecification;
+import com.woodlogix.core.model.FurnitureCorner;
+import com.woodlogix.core.model.FurnitureFootAssembly;
+import com.woodlogix.core.model.FurnitureFootGeometry;
+import com.woodlogix.core.model.FurnitureFootPlacement;
+import com.woodlogix.core.model.FurnitureFootSpecification;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -114,6 +121,8 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                                         ? 6
                                         : mdf6Material.getThicknessMm()),
                         channelGeometry);
+        FurnitureFootGeometry footGeometry = resolveFootGeometry(
+                configuration, sideThickness, backPanelGeometry);
 
         Workpiece leftSide = new Workpiece(
                 "balcao-01-left-side",
@@ -198,6 +207,11 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                 FurniturePendingData.FIXED_SHELF_SUPPORT_AND_LOAD,
                 FurniturePendingData.BACK_PANEL_AND_CHANNEL_GEOMETRY,
                 FurniturePendingData.FOOT_SIZE_AND_FIXATION,
+                FurniturePendingData.FOOT_FASTENERS_AND_PILOT_HOLES,
+                FurniturePendingData.FOOT_ADHESIVE,
+                FurniturePendingData.WOOD_SPECIES_AND_MOISTURE,
+                FurniturePendingData.LOWER_DOOR_HARDWARE_VALIDATION,
+                FurniturePendingData.PHYSICAL_LOAD_TEST,
                 FurniturePendingData.PULL_HANDLES,
                 FurniturePendingData.FASTENERS_AND_HARDWARE,
                 FurniturePendingData.EDGE_BANDING_SELECTION));
@@ -221,6 +235,7 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                         "Profundidade da prateleira mantida provisoriamente em " + externalDepth + " mm; fundo, ranhura e folga traseira ainda não definidos.",
                         "Fundo nominal 1164 x 764 mm em MDF6; medidas de corte não aprovadas até validar cantos, folgas e montagem das ranhuras.",
                         "Ranhuras nominalmente 6,5 mm de largura x 8 mm de profundidade; 15 mm medidos da borda traseira até a borda mais próxima da ranhura.",
+                        "Geometria preliminar dos pés: quatro pés 50 x 50 x 100 mm, quatro blocos 82 x 50 x 36 mm sobre a face superior da base e encostados nas laterais.",
                         mdf6Material == null
                                 ? "Material MDF6 não informado; fundo sem chapa cadastrada e custo completo indisponível."
                                 : "Material MDF6 informado e validado; custo ainda depende das dimensões comerciais e do preço da chapa.",
@@ -228,7 +243,8 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                         "Peças, furações e ferragens não estão liberadas para fabricação."),
                 false,
                 fixedShelfPosition,
-                backPanelGeometry);
+                backPanelGeometry,
+                footGeometry);
     }
 
     private double calculateWidthBetweenSides(
@@ -242,6 +258,127 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                     "Width between sides must be positive");
         }
         return panelWidth.doubleValue();
+    }
+
+    private FurnitureFootGeometry resolveFootGeometry(
+            FurnitureConfiguration configuration,
+            BigDecimal sideThickness,
+            BackPanelGeometry backPanelGeometry) {
+        FurnitureFootSpecification footSpecification =
+                new FurnitureFootSpecification(
+                        new BigDecimal("50"),
+                        new BigDecimal("50"),
+                        configuration.getFootHeightMm(),
+                        new BigDecimal("50"));
+        FurnitureBlockSpecification blockSpecification =
+                new FurnitureBlockSpecification(
+                        footSpecification.getExternalSetbackMm()
+                                .add(footSpecification.getWidthMm())
+                                .subtract(sideThickness),
+                        new BigDecimal("50"),
+                        new BigDecimal("36"));
+        BigDecimal baseUpperFace = configuration.getFootHeightMm()
+                .add(sideThickness);
+        BigDecimal footRightX = configuration.getExternalWidthMm()
+                .subtract(footSpecification.getExternalSetbackMm())
+                .subtract(footSpecification.getWidthMm());
+        BigDecimal rearFootY = configuration.getExternalDepthMm()
+                .subtract(footSpecification.getExternalSetbackMm())
+                .subtract(footSpecification.getDepthMm());
+        BigDecimal blockRightX = configuration.getExternalWidthMm()
+                .subtract(sideThickness)
+                .subtract(blockSpecification.getWidthMm());
+
+        BigDecimal footLeftX = footSpecification.getExternalSetbackMm();
+        BigDecimal frontFootY = footSpecification.getExternalSetbackMm();
+        BigDecimal leftBlockX = sideThickness;
+        BigDecimal frontBlockY = frontFootY;
+        BigDecimal rearBlockY = rearFootY;
+
+        List<FurnitureFootAssembly> assemblies = List.of(
+                createFootAssembly(
+                        FurnitureCorner.FRONT_LEFT,
+                        footSpecification,
+                        blockSpecification,
+                        footLeftX,
+                        frontFootY,
+                        leftBlockX,
+                        frontBlockY,
+                        baseUpperFace),
+                createFootAssembly(
+                        FurnitureCorner.FRONT_RIGHT,
+                        footSpecification,
+                        blockSpecification,
+                        footRightX,
+                        frontFootY,
+                        blockRightX,
+                        frontBlockY,
+                        baseUpperFace),
+                createFootAssembly(
+                        FurnitureCorner.REAR_LEFT,
+                        footSpecification,
+                        blockSpecification,
+                        footLeftX,
+                        rearFootY,
+                        leftBlockX,
+                        rearBlockY,
+                        baseUpperFace),
+                createFootAssembly(
+                        FurnitureCorner.REAR_RIGHT,
+                        footSpecification,
+                        blockSpecification,
+                        footRightX,
+                        rearFootY,
+                        blockRightX,
+                        rearBlockY,
+                        baseUpperFace));
+
+        BigDecimal grooveNearestEdge = configuration.getExternalDepthMm()
+                .subtract(backPanelGeometry.getChannelGeometry()
+                        .getRearEdgeOffsetMm());
+        BigDecimal grooveFrontEdge = grooveNearestEdge
+                .subtract(backPanelGeometry.getChannelGeometry()
+                        .getNominalWidthMm());
+        return new FurnitureFootGeometry(
+                footSpecification,
+                blockSpecification,
+                assemblies,
+                configuration.getExternalWidthMm(),
+                configuration.getExternalDepthMm(),
+                sideThickness,
+                sideThickness,
+                baseUpperFace,
+                grooveFrontEdge);
+    }
+
+    private FurnitureFootAssembly createFootAssembly(
+            FurnitureCorner corner,
+            FurnitureFootSpecification footSpecification,
+            FurnitureBlockSpecification blockSpecification,
+            BigDecimal footX,
+            BigDecimal footY,
+            BigDecimal blockX,
+            BigDecimal blockY,
+            BigDecimal baseUpperFace) {
+        FurnitureFootPlacement foot = new FurnitureFootPlacement(
+                corner,
+                footSpecification,
+                footX,
+                footX.add(footSpecification.getWidthMm()),
+                footY,
+                footY.add(footSpecification.getDepthMm()),
+                BigDecimal.ZERO,
+                footSpecification.getHeightMm());
+        FurnitureBlockPlacement block = new FurnitureBlockPlacement(
+                corner,
+                blockSpecification,
+                blockX,
+                blockX.add(blockSpecification.getWidthMm()),
+                blockY,
+                blockY.add(blockSpecification.getDepthMm()),
+                baseUpperFace,
+                baseUpperFace.add(blockSpecification.getHeightMm()));
+        return new FurnitureFootAssembly(foot, block);
     }
 
     private static void validateReferenceDimensions(

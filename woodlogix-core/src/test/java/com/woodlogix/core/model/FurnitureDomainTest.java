@@ -136,6 +136,44 @@ class FurnitureDomainTest {
     }
 
     @Test
+    void resolvesFourSymmetricFeetAndReinforcementBlocks() {
+        ResolvedFurnitureConfiguration resolved = resolveReference();
+        FurnitureFootGeometry geometry = resolved.getFootGeometry();
+
+        assertNotNull(geometry);
+        assertEquals(4, geometry.getAssemblies().size());
+        assertDecimal("28.5", geometry.getRearGrooveClearanceMm());
+        assertDecimal("118", geometry.getBaseUpperFaceMm());
+        assertDecimal("50", geometry.getFootSpecification().getWidthMm());
+        assertDecimal("50", geometry.getFootSpecification().getDepthMm());
+        assertDecimal("100", geometry.getFootSpecification().getHeightMm());
+        assertDecimal("82", geometry.getBlockSpecification().getWidthMm());
+        assertDecimal("50", geometry.getBlockSpecification().getDepthMm());
+        assertDecimal("36", geometry.getBlockSpecification().getHeightMm());
+        assertEquals(0, resolved.getConfiguration().getBodyHeightMm()
+                .add(geometry.getFootSpecification().getHeightMm())
+                .compareTo(resolved.getConfiguration().getExternalHeightMm()));
+        assertDecimal("337",
+                new BigDecimal("118")
+                        .add(resolved.getFixedShelfPosition().getLowerFaceMm())
+                        .subtract(new BigDecimal("154")));
+
+        assertAssembly(geometry, FurnitureCorner.FRONT_LEFT,
+                "50", "100", "50", "100",
+                "18", "100", "50", "100");
+        assertAssembly(geometry, FurnitureCorner.FRONT_RIGHT,
+                "1100", "1150", "50", "100",
+                "1100", "1182", "50", "100");
+        assertAssembly(geometry, FurnitureCorner.REAR_LEFT,
+                "50", "100", "450", "500",
+                "18", "100", "450", "500");
+        assertAssembly(geometry, FurnitureCorner.REAR_RIGHT,
+                "1100", "1150", "450", "500",
+                "1100", "1182", "450", "500");
+        assertFalse(resolved.isManufacturingReady());
+    }
+
+    @Test
     void resolvesPreliminaryBackPanelAndChannelGeometry() {
         ResolvedFurnitureConfiguration resolved = resolveReference();
         BackPanelGeometry backGeometry = resolved.getBackPanelGeometry();
@@ -339,6 +377,16 @@ class FurnitureDomainTest {
                 FurniturePendingData.PULL_HANDLES));
         assertTrue(resolved.getPendingTechnicalData().contains(
                 FurniturePendingData.FASTENERS_AND_HARDWARE));
+        assertTrue(resolved.getPendingTechnicalData().contains(
+                FurniturePendingData.FOOT_FASTENERS_AND_PILOT_HOLES));
+        assertTrue(resolved.getPendingTechnicalData().contains(
+                FurniturePendingData.FOOT_ADHESIVE));
+        assertTrue(resolved.getPendingTechnicalData().contains(
+                FurniturePendingData.WOOD_SPECIES_AND_MOISTURE));
+        assertTrue(resolved.getPendingTechnicalData().contains(
+                FurniturePendingData.LOWER_DOOR_HARDWARE_VALIDATION));
+        assertTrue(resolved.getPendingTechnicalData().contains(
+                FurniturePendingData.PHYSICAL_LOAD_TEST));
         assertTrue(resolved.getAssumptions().stream()
                 .anyMatch(text -> text.contains("não estão liberadas")));
         assertTrue(resolved.getAssumptions().stream()
@@ -443,6 +491,37 @@ class FurnitureDomainTest {
                 template,
                 preliminaryVersion,
                 referenceConfiguration());
+    }
+
+    private void assertAssembly(
+            FurnitureFootGeometry geometry,
+            FurnitureCorner corner,
+            String footMinX,
+            String footMaxX,
+            String footMinY,
+            String footMaxY,
+            String blockMinX,
+            String blockMaxX,
+            String blockMinY,
+            String blockMaxY) {
+        FurnitureFootAssembly assembly = geometry.getAssemblies().stream()
+                .filter(item -> item.getCorner() == corner)
+                .findFirst()
+                .orElseThrow();
+        assertDecimal(footMinX, assembly.getFoot().getMinimumXmm());
+        assertDecimal(footMaxX, assembly.getFoot().getMaximumXmm());
+        assertDecimal(footMinY, assembly.getFoot().getMinimumYmm());
+        assertDecimal(footMaxY, assembly.getFoot().getMaximumYmm());
+        assertDecimal(blockMinX, assembly.getBlock().getMinimumXmm());
+        assertDecimal(blockMaxX, assembly.getBlock().getMaximumXmm());
+        assertDecimal(blockMinY, assembly.getBlock().getMinimumYmm());
+        assertDecimal(blockMaxY, assembly.getBlock().getMaximumYmm());
+        assertDecimal("118", assembly.getBlock().getMinimumZmm());
+        assertDecimal("154", assembly.getBlock().getMaximumZmm());
+    }
+
+    private void assertDecimal(String expected, BigDecimal actual) {
+        assertEquals(0, new BigDecimal(expected).compareTo(actual));
     }
 
     private Workpiece workpiece(
