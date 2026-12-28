@@ -89,6 +89,8 @@ class FurnitureDomainTest {
 
         assertFalse(resolved.isManufacturingReady());
         assertFalse(resolved.getTemplateVersion().isManufacturingApproved());
+        assertFalse(resolved.getPendingTechnicalData().contains(
+                FurniturePendingData.EXTERNAL_HEIGHT_COMPOSITION));
         assertTrue(resolved.getPendingTechnicalData().contains(
                 FurniturePendingData.DOOR_DIMENSIONS_AND_OPENING));
         assertTrue(resolved.getPendingTechnicalData().contains(
@@ -99,8 +101,35 @@ class FurnitureDomainTest {
                 FurniturePendingData.BACK_PANEL_AND_CHANNEL_GEOMETRY));
         assertTrue(resolved.getPendingTechnicalData().contains(
                 FurniturePendingData.FOOT_SIZE_AND_FIXATION));
+        assertTrue(resolved.getPendingTechnicalData().contains(
+                FurniturePendingData.PANEL_JOINERY_AND_REINFORCEMENTS));
+        assertTrue(resolved.getPendingTechnicalData().contains(
+                FurniturePendingData.EDGE_BANDING_SELECTION));
         assertTrue(resolved.getAssumptions().stream()
                 .anyMatch(text -> text.contains("não estão liberadas")));
+    }
+
+    @Test
+    void manufacturingReadyRequiresApprovedVersionNoPendingDataAndFavorableResolution() {
+        FurnitureTemplateVersion approvedVersion =
+                approvedVersion("template-balcao-01-approved");
+
+        ResolvedFurnitureConfiguration unapproved =
+                resolvedWith(preliminaryVersion, List.of(), true);
+        ResolvedFurnitureConfiguration approvedWithPending =
+                resolvedWith(
+                        approvedVersion,
+                        List.of(FurniturePendingData.DOOR_DIMENSIONS_AND_OPENING),
+                        true);
+        ResolvedFurnitureConfiguration unfavorable =
+                resolvedWith(approvedVersion, List.of(), false);
+        ResolvedFurnitureConfiguration favorable =
+                resolvedWith(approvedVersion, List.of(), true);
+
+        assertFalse(unapproved.isManufacturingReady());
+        assertFalse(approvedWithPending.isManufacturingReady());
+        assertFalse(unfavorable.isManufacturingReady());
+        assertTrue(favorable.isManufacturingReady());
     }
 
     @Test
@@ -189,5 +218,29 @@ class FurnitureDomainTest {
                 2,
                 1,
                 new BigDecimal("6"));
+    }
+
+    private FurnitureTemplateVersion approvedVersion(String versionId) {
+        return new FurnitureTemplateVersion(
+                new FurnitureTemplateVersionId(versionId),
+                template.getTemplateId(),
+                "approved",
+                Balcao01FurnitureRuleSet.RULE_SET_ID,
+                true);
+    }
+
+    private ResolvedFurnitureConfiguration resolvedWith(
+            FurnitureTemplateVersion version,
+            List<FurniturePendingData> pending,
+            boolean resolutionAllowed) {
+        return new ResolvedFurnitureConfiguration(
+                template,
+                version,
+                referenceConfiguration(),
+                List.of(),
+                List.of(),
+                pending,
+                List.of(),
+                resolutionAllowed);
     }
 }

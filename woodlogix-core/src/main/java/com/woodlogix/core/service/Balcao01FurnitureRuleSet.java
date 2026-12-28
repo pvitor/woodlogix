@@ -76,8 +76,7 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                         FurniturePendingData.FIXED_SHELF_SUPPORT_AND_LOAD,
                         FurniturePendingData.BACK_PANEL_AND_CHANNEL_GEOMETRY,
                         FurniturePendingData.FOOT_SIZE_AND_FIXATION,
-                        FurniturePendingData.EDGE_BANDING_SELECTION,
-                        FurniturePendingData.EXTERNAL_HEIGHT_COMPOSITION),
+                        FurniturePendingData.EDGE_BANDING_SELECTION),
                 List.of(
                         "Geometria lateral preliminar: corpo 800 mm por profundidade externa 550 mm.",
                         "A composição externa 900 mm é mantida como 800 mm de corpo mais 100 mm de pés.",

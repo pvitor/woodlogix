@@ -42,7 +42,9 @@ public final class ResolvedFurnitureConfiguration {
         Objects.requireNonNull(assumptions, "assumptions must not be null");
         this.assumptions = List.copyOf(assumptions);
         this.manufacturingReady =
-                templateVersion.isManufacturingApproved() && manufacturingReady;
+                templateVersion.isManufacturingApproved()
+                        && this.pendingTechnicalData.isEmpty()
+                        && manufacturingReady;
     }
 
     public FurnitureTemplate getTemplate() {
