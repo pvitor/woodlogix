@@ -171,6 +171,58 @@ class FurnitureDomainTest {
                         .NEAREST_CHANNEL_EDGE_FROM_REAR_EDGE,
                 channel.getOffsetReference());
         assertEquals(4, channel.getGrooveCount());
+        assertEquals(
+                List.of(
+                        BackPanelChannelComponent.LEFT_SIDE,
+                        BackPanelChannelComponent.RIGHT_SIDE,
+                        BackPanelChannelComponent.TOP,
+                        BackPanelChannelComponent.BASE),
+                channel.getGrooveComponents());
+    }
+
+    @Test
+    void absenceOfMdf6DoesNotCreateArtificialBackPanelOrCostPiece() {
+        ResolvedFurnitureConfiguration resolved =
+                new Balcao01FurnitureRuleSet(mdf18).resolve(
+                        template,
+                        preliminaryVersion,
+                        referenceConfiguration());
+
+        assertEquals(5, resolved.getWorkpieces().size());
+        assertTrue(resolved.getWorkpieces().stream()
+                .noneMatch(piece -> "balcao-01-back-panel".equals(piece.getId())));
+        assertTrue(resolved.getPendingTechnicalData().contains(
+                FurniturePendingData.MDF6_MATERIAL_REQUIRED));
+        assertTrue(resolved.getAssumptions().stream()
+                .anyMatch(text -> text.contains("Material MDF6 não informado")
+                        && text.contains("custo completo indisponível")));
+        assertFalse(resolved.isManufacturingReady());
+    }
+
+    @Test
+    void validatesOnlyMdf6WithSixMmAndWhiteFinish() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new Balcao01FurnitureRuleSet(
+                        mdf18,
+                        new Material(
+                                "mdf-6-invalid",
+                                "MDF 6 mm",
+                                "Branco",
+                                18,
+                                2750,
+                                1840,
+                                120)));
+        assertThrows(IllegalArgumentException.class,
+                () -> new Balcao01FurnitureRuleSet(
+                        mdf18,
+                        new Material(
+                                "mdf-6-invalid",
+                                "MDF 6 mm",
+                                "Madeira",
+                                6,
+                                2750,
+                                1840,
+                                120)));
     }
 
     @Test

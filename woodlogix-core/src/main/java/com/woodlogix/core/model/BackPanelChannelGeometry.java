@@ -3,6 +3,7 @@ package com.woodlogix.core.model;
 import lombok.Getter;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Objects;
 
 @Getter
@@ -12,6 +13,7 @@ public final class BackPanelChannelGeometry {
     private final BigDecimal rearEdgeOffsetMm;
     private final BackPanelChannelReference offsetReference;
     private final int grooveCount;
+    private final List<BackPanelChannelComponent> grooveComponents;
 
     public BackPanelChannelGeometry(
             BigDecimal nominalWidthMm,
@@ -19,6 +21,26 @@ public final class BackPanelChannelGeometry {
             BigDecimal rearEdgeOffsetMm,
             BackPanelChannelReference offsetReference,
             int grooveCount) {
+        this(
+                nominalWidthMm,
+                nominalDepthMm,
+                rearEdgeOffsetMm,
+                offsetReference,
+                grooveCount,
+                List.of(
+                BackPanelChannelComponent.LEFT_SIDE,
+                BackPanelChannelComponent.RIGHT_SIDE,
+                BackPanelChannelComponent.TOP,
+                BackPanelChannelComponent.BASE));
+    }
+
+    public BackPanelChannelGeometry(
+            BigDecimal nominalWidthMm,
+            BigDecimal nominalDepthMm,
+            BigDecimal rearEdgeOffsetMm,
+            BackPanelChannelReference offsetReference,
+            int grooveCount,
+            List<BackPanelChannelComponent> grooveComponents) {
         this.nominalWidthMm = requirePositive(
                 nominalWidthMm, "nominalWidthMm").stripTrailingZeros();
         this.nominalDepthMm = requirePositive(
@@ -29,9 +51,19 @@ public final class BackPanelChannelGeometry {
                 offsetReference, "offsetReference must not be null");
         if (grooveCount != 4) {
             throw new IllegalArgumentException(
-                    "The four corner grooves must be represented explicitly");
+                    "Four grooves must be represented explicitly");
+        }
+        Objects.requireNonNull(grooveComponents, "grooveComponents must not be null");
+        if (!grooveComponents.equals(List.of(
+                BackPanelChannelComponent.LEFT_SIDE,
+                BackPanelChannelComponent.RIGHT_SIDE,
+                BackPanelChannelComponent.TOP,
+                BackPanelChannelComponent.BASE))) {
+            throw new IllegalArgumentException(
+                    "Groove components must identify left side, right side, top and base");
         }
         this.grooveCount = grooveCount;
+        this.grooveComponents = List.copyOf(grooveComponents);
     }
 
     private static BigDecimal requirePositive(BigDecimal value, String field) {
