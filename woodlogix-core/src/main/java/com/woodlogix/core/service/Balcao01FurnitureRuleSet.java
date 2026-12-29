@@ -251,6 +251,9 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                         "Geometria preliminar das duas portas frontais: 597 x 796 mm por porta em MDF18 branco, com folgas externas, superior e inferior de 2 mm e folga central de 2 mm.",
                         "As portas são representadas como sobrepostas (overlay); essa montagem não foi validada pelo fabricante das dobradiças.",
                         "As dimensões de 597 x 796 mm são preliminares: corte final e validação da montagem sobreposta permanecem pendentes separadamente.",
+                        "Configuração técnica confirmada da dobradiça: Blum 71B3550, CLIP top BLUMOTION 110°, braço reto, fixação por parafusos, caneco 35 x 13 mm.",
+                        "Placa Blum 173L6100: espaçamento 0 mm, altura física 8,5 mm, altura nominal H 0 mm e ajuste vertical ±3 mm.",
+                        "Geometria de sobreposição: FD 11 mm, B 5 mm, OL = FD + B - H = 16 mm; folga mínima de referência 0,8 mm.",
                         "As três dobradiças por porta são apenas uma hipótese não validada; modelo, braço/calço, furos, quantidade e posições permanecem pendentes.",
                         "A interferência da dobradiça inferior com a base e os blocos frontais permanece pendente; não foram modeladas posições de furação.",
                         mdf6Material == null

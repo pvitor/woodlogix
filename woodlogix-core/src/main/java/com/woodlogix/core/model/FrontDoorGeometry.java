@@ -111,14 +111,31 @@ public final class FrontDoorGeometry {
                         material));
         this.hingePreparation = new FrontDoorHingePreparation(
                 new BigDecimal("35"),
+                new BigDecimal("13"),
                 true,
                 3,
                 FrontDoorHingePreparation.HingeCountStatus
-                        .HYPOTHESIS_NOT_VALIDATED,
+                        .PENDING_REAL_DOOR_WEIGHT,
+                FrontDoorHingePreparation.DoorWeightStatus
+                        .PENDING_REAL_DOOR_WEIGHT,
                 FrontDoorHingePreparation.HingePositionStatus
-                        .PENDING_TECHNICAL_DATA,
+                        .PENDING_VERTICAL_DISTRIBUTION,
                 FrontDoorHingePreparation.LowerHingeInterferenceStatus
-                        .PENDING_BASE_AND_BLOCK_VALIDATION);
+                        .PENDING_BASE_AND_BLOCK_VALIDATION,
+                FrontDoorHingePreparation.HoleReleaseStatus
+                        .PENDING_TECHNICAL_DATA,
+                FrontDoorHingePreparation.ManufacturingReleaseStatus
+                        .BLOCKED_BY_PENDING_DATA,
+                new BigDecimal("11"),
+                new BigDecimal("5"),
+                new BigDecimal("0"),
+                new BigDecimal("8.5"),
+                new BigDecimal("3"),
+                new BigDecimal("16"),
+                new BigDecimal("0.8"),
+                nominalThicknessMm,
+                false,
+                false);
     }
 
     private static BigDecimal requirePositive(

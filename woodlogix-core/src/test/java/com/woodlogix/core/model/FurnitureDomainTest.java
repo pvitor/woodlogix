@@ -178,20 +178,84 @@ class FurnitureDomainTest {
 
         FrontDoorHingePreparation hinges = geometry.getHingePreparation();
         assertDecimal("35", hinges.getCupDiameterMm());
+        assertDecimal("13", hinges.getCupDepthMm());
+        assertEquals(
+                FrontDoorHingePreparation.HingeCode.BLUM_71B3550,
+                hinges.getHingeCode());
+        assertEquals(
+                FrontDoorHingePreparation.MountingPlateCode.BLUM_173L6100,
+                hinges.getMountingPlateCode());
+        assertEquals(110, hinges.getOpeningAngleDegrees());
         assertTrue(hinges.isDamped());
         assertEquals(3, hinges.getHypothesisCountPerDoor());
+        assertDecimal("11", hinges.getFdMm());
+        assertDecimal("5", hinges.getBMm());
+        assertDecimal("0", hinges.getNominalHeightHMm());
+        assertDecimal("8.5", hinges.getPhysicalPlateHeightMm());
+        assertDecimal("3", hinges.getVerticalAdjustmentRangeMm());
+        assertDecimal("16", hinges.getNominalOverlayMm());
+        assertDecimal("0.8", hinges.getMinimumReferenceGapMm());
+        assertDecimal("18", hinges.getSupportedDoorThicknessMm());
+        assertFalse(hinges.isDrillingPositionsModeled());
+        assertFalse(hinges.isManufacturingReady());
         assertEquals(
                 FrontDoorHingePreparation.HingeCountStatus
-                        .HYPOTHESIS_NOT_VALIDATED,
+                        .PENDING_REAL_DOOR_WEIGHT,
                 hinges.getCountStatus());
         assertEquals(
+                FrontDoorHingePreparation.DoorWeightStatus
+                        .PENDING_REAL_DOOR_WEIGHT,
+                hinges.getDoorWeightStatus());
+        assertEquals(
                 FrontDoorHingePreparation.HingePositionStatus
-                        .PENDING_TECHNICAL_DATA,
+                        .PENDING_VERTICAL_DISTRIBUTION,
                 hinges.getPositionStatus());
         assertEquals(
                 FrontDoorHingePreparation.LowerHingeInterferenceStatus
                         .PENDING_BASE_AND_BLOCK_VALIDATION,
                 hinges.getLowerHingeInterferenceStatus());
+        assertEquals(
+                FrontDoorHingePreparation.HoleReleaseStatus
+                        .PENDING_TECHNICAL_DATA,
+                hinges.getHoleReleaseStatus());
+        assertEquals(
+                FrontDoorHingePreparation.ManufacturingReleaseStatus
+                        .BLOCKED_BY_PENDING_DATA,
+                hinges.getManufacturingReleaseStatus());
+    }
+
+    @Test
+    void rejectsDoorThicknessThatIsNotSupportedByHingeConfiguration() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new FrontDoorHingePreparation(
+                        new BigDecimal("35"),
+                        new BigDecimal("13"),
+                        true,
+                        3,
+                        FrontDoorHingePreparation.HingeCountStatus
+                                .PENDING_REAL_DOOR_WEIGHT,
+                        FrontDoorHingePreparation.DoorWeightStatus
+                                .PENDING_REAL_DOOR_WEIGHT,
+                        FrontDoorHingePreparation.HingePositionStatus
+                                .PENDING_VERTICAL_DISTRIBUTION,
+                        FrontDoorHingePreparation
+                                .LowerHingeInterferenceStatus
+                                .PENDING_BASE_AND_BLOCK_VALIDATION,
+                        FrontDoorHingePreparation.HoleReleaseStatus
+                                .PENDING_TECHNICAL_DATA,
+                        FrontDoorHingePreparation
+                                .ManufacturingReleaseStatus
+                                .BLOCKED_BY_PENDING_DATA,
+                        new BigDecimal("11"),
+                        new BigDecimal("5"),
+                        new BigDecimal("0"),
+                        new BigDecimal("8.5"),
+                        new BigDecimal("3"),
+                        new BigDecimal("16"),
+                        new BigDecimal("0.8"),
+                        new BigDecimal("16"),
+                        false,
+                        false));
     }
 
     @Test
