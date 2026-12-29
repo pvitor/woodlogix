@@ -213,7 +213,8 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
         }
         List<FurniturePendingData> pendingData = new ArrayList<>(List.of(
                 FurniturePendingData.PANEL_JOINERY_AND_REINFORCEMENTS,
-                FurniturePendingData.DOOR_DIMENSIONS_AND_OPENING,
+                FurniturePendingData.FINAL_FRONT_DOOR_CUT_DIMENSIONS,
+                FurniturePendingData.FRONT_DOOR_OVERLAY_MOUNTING_VALIDATION,
                 FurniturePendingData.HINGE_MODEL_AND_FIXINGS,
                 FurniturePendingData.FIXED_SHELF_SUPPORT_AND_LOAD,
                 FurniturePendingData.BACK_PANEL_AND_CHANNEL_GEOMETRY,
@@ -248,6 +249,8 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                         "Ranhuras nominalmente 6,5 mm de largura x 8 mm de profundidade; 15 mm medidos da borda traseira até a borda mais próxima da ranhura.",
                         "Geometria preliminar dos pés: quatro pés 50 x 50 x 100 mm, quatro blocos 82 x 50 x 36 mm sobre a face superior da base e encostados nas laterais.",
                         "Geometria preliminar das duas portas frontais: 597 x 796 mm por porta em MDF18 branco, com folgas externas, superior e inferior de 2 mm e folga central de 2 mm.",
+                        "As portas são representadas como sobrepostas (overlay); essa montagem não foi validada pelo fabricante das dobradiças.",
+                        "As dimensões de 597 x 796 mm são preliminares: corte final e validação da montagem sobreposta permanecem pendentes separadamente.",
                         "As três dobradiças por porta são apenas uma hipótese não validada; modelo, braço/calço, furos, quantidade e posições permanecem pendentes.",
                         "A interferência da dobradiça inferior com a base e os blocos frontais permanece pendente; não foram modeladas posições de furação.",
                         mdf6Material == null

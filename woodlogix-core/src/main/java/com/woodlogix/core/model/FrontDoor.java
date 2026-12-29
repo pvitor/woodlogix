@@ -1,11 +1,8 @@
 package com.woodlogix.core.model;
 
-import lombok.Getter;
-
 import java.math.BigDecimal;
 import java.util.Objects;
 
-@Getter
 public final class FrontDoor {
     private final String id;
     private final FrontDoorSide side;
@@ -34,13 +31,52 @@ public final class FrontDoor {
                 nominalHeightMm, "nominalHeightMm").stripTrailingZeros();
         this.nominalThicknessMm = requirePositive(
                 nominalThicknessMm, "nominalThicknessMm").stripTrailingZeros();
+        Material copiedMaterial = copyMaterial(Objects.requireNonNull(
+                material, "material must not be null"));
+        if (nominalThicknessMm.compareTo(
+                new BigDecimal(Double.toString(
+                        copiedMaterial.getThicknessMm())).stripTrailingZeros()) != 0) {
+            throw new IllegalArgumentException(
+                    "nominalThicknessMm must match material thickness");
+        }
         if (quantity != 1) {
             throw new IllegalArgumentException(
                     "A preliminary front door quantity must equal 1");
         }
         this.quantity = quantity;
-        this.material = copyMaterial(Objects.requireNonNull(
-                material, "material must not be null"));
+        this.material = copiedMaterial;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public FrontDoorSide getSide() {
+        return side;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public BigDecimal getNominalWidthMm() {
+        return nominalWidthMm;
+    }
+
+    public BigDecimal getNominalHeightMm() {
+        return nominalHeightMm;
+    }
+
+    public BigDecimal getNominalThicknessMm() {
+        return nominalThicknessMm;
+    }
+
+    public int getQuantity() {
+        return quantity;
+    }
+
+    public Material getMaterial() {
+        return copyMaterial(material);
     }
 
     private static Material copyMaterial(Material material) {

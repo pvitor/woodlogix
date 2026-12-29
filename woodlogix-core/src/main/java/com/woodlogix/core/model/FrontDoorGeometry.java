@@ -20,6 +20,8 @@ public final class FrontDoorGeometry {
     private final BigDecimal topGapMm;
     private final BigDecimal bottomGapMm;
     private final boolean finalCutDimensionsApproved;
+    private final FrontDoorMountingType mountingType;
+    private final FrontDoorMountingValidationStatus mountingValidationStatus;
     private final FrontDoorHingePreparation hingePreparation;
 
     public FrontDoorGeometry(
@@ -84,6 +86,10 @@ public final class FrontDoorGeometry {
         }
         this.nominalHeightMm = nominalHeight.stripTrailingZeros();
         this.finalCutDimensionsApproved = false;
+        this.mountingType = FrontDoorMountingType.OVERLAY;
+        this.mountingValidationStatus =
+                FrontDoorMountingValidationStatus
+                        .PENDING_MANUFACTURER_VALIDATION;
         this.doors = List.of(
                 new FrontDoor(
                         "balcao-01-door-left",

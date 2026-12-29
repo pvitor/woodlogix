@@ -150,6 +150,13 @@ class FurnitureDomainTest {
         assertDecimal("2", geometry.getTopGapMm());
         assertDecimal("2", geometry.getBottomGapMm());
         assertFalse(geometry.isFinalCutDimensionsApproved());
+        assertEquals(
+                FrontDoorMountingType.OVERLAY,
+                geometry.getMountingType());
+        assertEquals(
+                FrontDoorMountingValidationStatus
+                        .PENDING_MANUFACTURER_VALIDATION,
+                geometry.getMountingValidationStatus());
         assertEquals(2, geometry.getDoors().size());
 
         FrontDoor left = geometry.getDoors().stream()
@@ -236,6 +243,35 @@ class FurnitureDomainTest {
                                 2750,
                                 1840,
                                 200)));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FrontDoor(
+                        "balcao-01-door-invalid-thickness",
+                        FrontDoorSide.LEFT,
+                        "Porta frontal esquerda",
+                        new BigDecimal("597"),
+                        new BigDecimal("796"),
+                        new BigDecimal("16"),
+                        1,
+                        mdf18));
+    }
+
+    @Test
+    void protectsFrontDoorMaterialFromExternalMutation() {
+        FrontDoor door = resolveReference()
+                .getFrontDoorGeometry()
+                .getDoors()
+                .get(0);
+
+        Material returnedMaterial = door.getMaterial();
+        returnedMaterial.setName("MDF alterado externamente");
+        returnedMaterial.setColor("Madeira");
+        returnedMaterial.setThicknessMm(6);
+        returnedMaterial.setPricePerSheet(1);
+
+        assertEquals("MDF 18 mm", door.getMaterial().getName());
+        assertEquals("Branco", door.getMaterial().getColor());
+        assertEquals(18.0, door.getMaterial().getThicknessMm(), 0.000001);
+        assertEquals(200.0, door.getMaterial().getPricePerSheet(), 0.000001);
     }
 
     @Test
@@ -463,7 +499,9 @@ class FurnitureDomainTest {
         assertFalse(resolved.getPendingTechnicalData().contains(
                 FurniturePendingData.EXTERNAL_HEIGHT_COMPOSITION));
         assertTrue(resolved.getPendingTechnicalData().contains(
-                FurniturePendingData.DOOR_DIMENSIONS_AND_OPENING));
+                FurniturePendingData.FINAL_FRONT_DOOR_CUT_DIMENSIONS));
+        assertTrue(resolved.getPendingTechnicalData().contains(
+                FurniturePendingData.FRONT_DOOR_OVERLAY_MOUNTING_VALIDATION));
         assertTrue(resolved.getPendingTechnicalData().contains(
                 FurniturePendingData.HINGE_MODEL_AND_FIXINGS));
         assertTrue(resolved.getPendingTechnicalData().contains(
@@ -507,7 +545,11 @@ class FurnitureDomainTest {
         ResolvedFurnitureConfiguration approvedWithPending =
                 resolvedWith(
                         approvedVersion,
-                        List.of(FurniturePendingData.DOOR_DIMENSIONS_AND_OPENING),
+                        List.of(
+                                FurniturePendingData
+                                        .FINAL_FRONT_DOOR_CUT_DIMENSIONS,
+                                FurniturePendingData
+                                        .FRONT_DOOR_OVERLAY_MOUNTING_VALIDATION),
                         true);
         ResolvedFurnitureConfiguration unfavorable =
                 resolvedWith(approvedVersion, List.of(), false);
