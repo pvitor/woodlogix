@@ -56,10 +56,11 @@ public final class FrontDoorHingePreparation {
     private final BigDecimal bMm;
     private final BigDecimal nominalHeightHMm;
     private final BigDecimal physicalPlateHeightMm;
-    private final BigDecimal verticalAdjustmentRangeMm;
+    private final BigDecimal verticalAdjustmentMinimumMm;
+    private final BigDecimal verticalAdjustmentMaximumMm;
     private final BigDecimal nominalOverlayMm;
     private final BigDecimal minimumReferenceGapMm;
-    private final BigDecimal supportedDoorThicknessMm;
+    private final BigDecimal doorThicknessMm;
     private final boolean drillingPositionsModeled;
     private final boolean manufacturingReady;
 
@@ -78,10 +79,11 @@ public final class FrontDoorHingePreparation {
             BigDecimal bMm,
             BigDecimal nominalHeightHMm,
             BigDecimal physicalPlateHeightMm,
-            BigDecimal verticalAdjustmentRangeMm,
+            BigDecimal verticalAdjustmentMinimumMm,
+            BigDecimal verticalAdjustmentMaximumMm,
             BigDecimal nominalOverlayMm,
             BigDecimal minimumReferenceGapMm,
-            BigDecimal supportedDoorThicknessMm,
+            BigDecimal doorThicknessMm,
             boolean drillingPositionsModeled,
             boolean manufacturingReady) {
         this.hingeCode = HingeCode.BLUM_71B3550;
@@ -118,17 +120,20 @@ public final class FrontDoorHingePreparation {
         this.physicalPlateHeightMm = requirePositive(
                 physicalPlateHeightMm,
                 "physicalPlateHeightMm").stripTrailingZeros();
-        this.verticalAdjustmentRangeMm = requirePositive(
-                verticalAdjustmentRangeMm,
-                "verticalAdjustmentRangeMm").stripTrailingZeros();
+        this.verticalAdjustmentMinimumMm = requireNonPositive(
+                verticalAdjustmentMinimumMm,
+                "verticalAdjustmentMinimumMm").stripTrailingZeros();
+        this.verticalAdjustmentMaximumMm = requireNonNegative(
+                verticalAdjustmentMaximumMm,
+                "verticalAdjustmentMaximumMm").stripTrailingZeros();
         this.nominalOverlayMm = requirePositive(
                 nominalOverlayMm, "nominalOverlayMm").stripTrailingZeros();
         this.minimumReferenceGapMm = requirePositive(
                 minimumReferenceGapMm,
                 "minimumReferenceGapMm").stripTrailingZeros();
-        this.supportedDoorThicknessMm = requirePositive(
-                supportedDoorThicknessMm,
-                "supportedDoorThicknessMm").stripTrailingZeros();
+        this.doorThicknessMm = requirePositive(
+                doorThicknessMm,
+                "doorThicknessMm").stripTrailingZeros();
         this.drillingPositionsModeled = drillingPositionsModeled;
         this.manufacturingReady = manufacturingReady;
 
@@ -152,16 +157,17 @@ public final class FrontDoorHingePreparation {
         }
         if (physicalPlateHeightMm.compareTo(new BigDecimal("8.5")) != 0
                 || nominalHeightHMm.compareTo(BigDecimal.ZERO) != 0
-                || verticalAdjustmentRangeMm.compareTo(new BigDecimal("3")) != 0
+                || verticalAdjustmentMinimumMm.compareTo(new BigDecimal("-3")) != 0
+                || verticalAdjustmentMaximumMm.compareTo(new BigDecimal("3")) != 0
                 || bMm.compareTo(new BigDecimal("5")) != 0
                 || fdMm.compareTo(new BigDecimal("11")) != 0
                 || minimumReferenceGapMm.compareTo(new BigDecimal("0.8")) != 0) {
             throw new IllegalArgumentException(
                     "Configuration must match Blum 71B3550 and 173L6100 data");
         }
-        if (supportedDoorThicknessMm.compareTo(new BigDecimal("18")) != 0) {
+        if (doorThicknessMm.compareTo(new BigDecimal("18")) != 0) {
             throw new IllegalArgumentException(
-                    "Configuration supports MDF door thickness 18 mm");
+                    "Door thickness is incompatible with the configured 18 mm reference");
         }
         if (drillingPositionsModeled) {
             throw new IllegalArgumentException(
@@ -194,6 +200,17 @@ public final class FrontDoorHingePreparation {
         if (value.signum() < 0) {
             throw new IllegalArgumentException(
                     field + " must not be negative");
+        }
+        return value;
+    }
+
+    private static BigDecimal requireNonPositive(
+            BigDecimal value,
+            String field) {
+        Objects.requireNonNull(value, field + " must not be null");
+        if (value.signum() > 0) {
+            throw new IllegalArgumentException(
+                    field + " must not be positive");
         }
         return value;
     }

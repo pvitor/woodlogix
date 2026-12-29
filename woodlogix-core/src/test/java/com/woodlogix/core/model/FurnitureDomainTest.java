@@ -192,10 +192,11 @@ class FurnitureDomainTest {
         assertDecimal("5", hinges.getBMm());
         assertDecimal("0", hinges.getNominalHeightHMm());
         assertDecimal("8.5", hinges.getPhysicalPlateHeightMm());
-        assertDecimal("3", hinges.getVerticalAdjustmentRangeMm());
+        assertDecimal("-3", hinges.getVerticalAdjustmentMinimumMm());
+        assertDecimal("3", hinges.getVerticalAdjustmentMaximumMm());
         assertDecimal("16", hinges.getNominalOverlayMm());
         assertDecimal("0.8", hinges.getMinimumReferenceGapMm());
-        assertDecimal("18", hinges.getSupportedDoorThicknessMm());
+        assertDecimal("18", hinges.getDoorThicknessMm());
         assertFalse(hinges.isDrillingPositionsModeled());
         assertFalse(hinges.isManufacturingReady());
         assertEquals(
@@ -225,7 +226,7 @@ class FurnitureDomainTest {
     }
 
     @Test
-    void rejectsDoorThicknessThatIsNotSupportedByHingeConfiguration() {
+    void rejectsDoorThicknessIncompatibleWithConfiguredReference() {
         assertThrows(IllegalArgumentException.class,
                 () -> new FrontDoorHingePreparation(
                         new BigDecimal("35"),
@@ -250,6 +251,7 @@ class FurnitureDomainTest {
                         new BigDecimal("5"),
                         new BigDecimal("0"),
                         new BigDecimal("8.5"),
+                        new BigDecimal("-3"),
                         new BigDecimal("3"),
                         new BigDecimal("16"),
                         new BigDecimal("0.8"),

@@ -130,6 +130,7 @@ public final class FrontDoorGeometry {
                 new BigDecimal("5"),
                 new BigDecimal("0"),
                 new BigDecimal("8.5"),
+                new BigDecimal("-3"),
                 new BigDecimal("3"),
                 new BigDecimal("16"),
                 new BigDecimal("0.8"),
