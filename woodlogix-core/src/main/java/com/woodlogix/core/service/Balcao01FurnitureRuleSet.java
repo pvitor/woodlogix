@@ -19,6 +19,7 @@ import com.woodlogix.core.model.FurnitureFootAssembly;
 import com.woodlogix.core.model.FurnitureFootGeometry;
 import com.woodlogix.core.model.FurnitureFootPlacement;
 import com.woodlogix.core.model.FurnitureFootSpecification;
+import com.woodlogix.core.model.FrontDoorGeometry;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -124,6 +125,15 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                         channelGeometry);
         FurnitureFootGeometry footGeometry = resolveFootGeometry(
                 configuration, sideThickness, baseThickness, backPanelGeometry);
+        FrontDoorGeometry frontDoorGeometry = new FrontDoorGeometry(
+                configuration.getExternalWidthMm(),
+                configuration.getBodyHeightMm(),
+                new BigDecimal("2"),
+                new BigDecimal("2"),
+                new BigDecimal("2"),
+                new BigDecimal("2"),
+                new BigDecimal("2"),
+                mdf18Material);
 
         Workpiece leftSide = new Workpiece(
                 "balcao-01-left-side",
@@ -237,6 +247,9 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                         "Fundo nominal 1164 x 764 mm em MDF6; medidas de corte não aprovadas até validar cantos, folgas e montagem das ranhuras.",
                         "Ranhuras nominalmente 6,5 mm de largura x 8 mm de profundidade; 15 mm medidos da borda traseira até a borda mais próxima da ranhura.",
                         "Geometria preliminar dos pés: quatro pés 50 x 50 x 100 mm, quatro blocos 82 x 50 x 36 mm sobre a face superior da base e encostados nas laterais.",
+                        "Geometria preliminar das duas portas frontais: 597 x 796 mm por porta em MDF18 branco, com folgas externas, superior e inferior de 2 mm e folga central de 2 mm.",
+                        "As três dobradiças por porta são apenas uma hipótese não validada; modelo, braço/calço, furos, quantidade e posições permanecem pendentes.",
+                        "A interferência da dobradiça inferior com a base e os blocos frontais permanece pendente; não foram modeladas posições de furação.",
                         mdf6Material == null
                                 ? "Material MDF6 não informado; fundo sem chapa cadastrada e custo completo indisponível."
                                 : "Material MDF6 informado e validado; custo ainda depende das dimensões comerciais e do preço da chapa.",
@@ -245,7 +258,8 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                 false,
                 fixedShelfPosition,
                 backPanelGeometry,
-                footGeometry);
+                footGeometry,
+                frontDoorGeometry);
     }
 
     private double calculateWidthBetweenSides(

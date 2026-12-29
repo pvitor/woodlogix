@@ -136,6 +136,109 @@ class FurnitureDomainTest {
     }
 
     @Test
+    void resolvesTwoPreliminaryFrontDoorsWithNominalDimensionsAndGapData() {
+        ResolvedFurnitureConfiguration resolved = resolveReference();
+        FrontDoorGeometry geometry = resolved.getFrontDoorGeometry();
+
+        assertNotNull(geometry);
+        assertEquals(new BigDecimal("597"), geometry.getNominalWidthMm());
+        assertEquals(new BigDecimal("796"), geometry.getNominalHeightMm());
+        assertEquals(new BigDecimal("18"), geometry.getNominalThicknessMm());
+        assertDecimal("2", geometry.getLeftOuterGapMm());
+        assertDecimal("2", geometry.getRightOuterGapMm());
+        assertDecimal("2", geometry.getInterDoorGapMm());
+        assertDecimal("2", geometry.getTopGapMm());
+        assertDecimal("2", geometry.getBottomGapMm());
+        assertFalse(geometry.isFinalCutDimensionsApproved());
+        assertEquals(2, geometry.getDoors().size());
+
+        FrontDoor left = geometry.getDoors().stream()
+                .filter(door -> door.getSide() == FrontDoorSide.LEFT)
+                .findFirst()
+                .orElseThrow();
+        FrontDoor right = geometry.getDoors().stream()
+                .filter(door -> door.getSide() == FrontDoorSide.RIGHT)
+                .findFirst()
+                .orElseThrow();
+        assertEquals("balcao-01-door-left", left.getId());
+        assertEquals("balcao-01-door-right", right.getId());
+        assertEquals(1, left.getQuantity());
+        assertEquals(1, right.getQuantity());
+        assertEquals("mdf-18", left.getMaterial().getId());
+        assertEquals("mdf-18", right.getMaterial().getId());
+        assertEquals(left.getNominalWidthMm(), right.getNominalWidthMm());
+        assertEquals(left.getNominalHeightMm(), right.getNominalHeightMm());
+
+        FrontDoorHingePreparation hinges = geometry.getHingePreparation();
+        assertDecimal("35", hinges.getCupDiameterMm());
+        assertTrue(hinges.isDamped());
+        assertEquals(3, hinges.getHypothesisCountPerDoor());
+        assertEquals(
+                FrontDoorHingePreparation.HingeCountStatus
+                        .HYPOTHESIS_NOT_VALIDATED,
+                hinges.getCountStatus());
+        assertEquals(
+                FrontDoorHingePreparation.HingePositionStatus
+                        .PENDING_TECHNICAL_DATA,
+                hinges.getPositionStatus());
+        assertEquals(
+                FrontDoorHingePreparation.LowerHingeInterferenceStatus
+                        .PENDING_BASE_AND_BLOCK_VALIDATION,
+                hinges.getLowerHingeInterferenceStatus());
+    }
+
+    @Test
+    void rejectsInvalidPreliminaryDoorDimensionsAndGaps() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new FrontDoorGeometry(
+                        new BigDecimal("1200"),
+                        new BigDecimal("800"),
+                        BigDecimal.ZERO,
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        mdf18));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FrontDoorGeometry(
+                        new BigDecimal("6"),
+                        new BigDecimal("800"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        mdf18));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FrontDoorGeometry(
+                        new BigDecimal("1200"),
+                        new BigDecimal("4"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        mdf18));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FrontDoorGeometry(
+                        new BigDecimal("1200"),
+                        new BigDecimal("800"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new Material(
+                                "mdf-18-invalid",
+                                "MDF 18 mm",
+                                "Madeira",
+                                18,
+                                2750,
+                                1840,
+                                200)));
+    }
+
+    @Test
     void resolvesFourSymmetricFeetAndReinforcementBlocks() {
         ResolvedFurnitureConfiguration resolved = resolveReference();
         FurnitureFootGeometry geometry = resolved.getFootGeometry();

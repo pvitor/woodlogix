@@ -19,6 +19,7 @@ public final class ResolvedFurnitureConfiguration {
     private final FixedShelfPosition fixedShelfPosition;
     private final BackPanelGeometry backPanelGeometry;
     private final FurnitureFootGeometry footGeometry;
+    private final FrontDoorGeometry frontDoorGeometry;
 
     public ResolvedFurnitureConfiguration(
             FurnitureTemplate template,
@@ -38,6 +39,7 @@ public final class ResolvedFurnitureConfiguration {
                 pendingTechnicalData,
                 assumptions,
                 manufacturingReady,
+                null,
                 null,
                 null,
                 null);
@@ -65,6 +67,7 @@ public final class ResolvedFurnitureConfiguration {
                 manufacturingReady,
                 fixedShelfPosition,
                 backPanelGeometry,
+                null,
                 null);
     }
 
@@ -80,6 +83,34 @@ public final class ResolvedFurnitureConfiguration {
             FixedShelfPosition fixedShelfPosition,
             BackPanelGeometry backPanelGeometry,
             FurnitureFootGeometry footGeometry) {
+        this(
+                template,
+                templateVersion,
+                configuration,
+                workpieces,
+                hardwareUsages,
+                pendingTechnicalData,
+                assumptions,
+                manufacturingReady,
+                fixedShelfPosition,
+                backPanelGeometry,
+                footGeometry,
+                null);
+    }
+
+    public ResolvedFurnitureConfiguration(
+            FurnitureTemplate template,
+            FurnitureTemplateVersion templateVersion,
+            FurnitureConfiguration configuration,
+            List<Workpiece> workpieces,
+            List<HardwareUsage> hardwareUsages,
+            List<FurniturePendingData> pendingTechnicalData,
+            List<String> assumptions,
+            boolean manufacturingReady,
+            FixedShelfPosition fixedShelfPosition,
+            BackPanelGeometry backPanelGeometry,
+            FurnitureFootGeometry footGeometry,
+            FrontDoorGeometry frontDoorGeometry) {
         this.template = Objects.requireNonNull(template, "template must not be null");
         this.templateVersion = Objects.requireNonNull(
                 templateVersion, "templateVersion must not be null");
@@ -105,6 +136,7 @@ public final class ResolvedFurnitureConfiguration {
         this.fixedShelfPosition = fixedShelfPosition;
         this.backPanelGeometry = backPanelGeometry;
         this.footGeometry = footGeometry;
+        this.frontDoorGeometry = frontDoorGeometry;
     }
 
     private static List<Workpiece> copyWorkpieces(List<Workpiece> source) {
