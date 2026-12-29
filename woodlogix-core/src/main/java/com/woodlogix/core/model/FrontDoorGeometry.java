@@ -33,6 +33,33 @@ public final class FrontDoorGeometry {
             BigDecimal topGapMm,
             BigDecimal bottomGapMm,
             Material mdf18Material) {
+        this(
+                externalWidthMm,
+                bodyHeightMm,
+                leftOuterGapMm,
+                rightOuterGapMm,
+                interDoorGapMm,
+                topGapMm,
+                bottomGapMm,
+                mdf18Material,
+                false,
+                FrontDoorMountingValidationStatus
+                        .PENDING_MANUFACTURER_VALIDATION,
+                null);
+    }
+
+    public FrontDoorGeometry(
+            BigDecimal externalWidthMm,
+            BigDecimal bodyHeightMm,
+            BigDecimal leftOuterGapMm,
+            BigDecimal rightOuterGapMm,
+            BigDecimal interDoorGapMm,
+            BigDecimal topGapMm,
+            BigDecimal bottomGapMm,
+            Material mdf18Material,
+            boolean finalCutDimensionsApproved,
+            FrontDoorMountingValidationStatus mountingValidationStatus,
+            FrontDoorHingePreparation hingePreparation) {
         BigDecimal externalWidth = requirePositive(
                 externalWidthMm, "externalWidthMm");
         BigDecimal bodyHeight = requirePositive(bodyHeightMm, "bodyHeightMm");
@@ -85,11 +112,11 @@ public final class FrontDoorGeometry {
                     "Nominal door height must be positive");
         }
         this.nominalHeightMm = nominalHeight.stripTrailingZeros();
-        this.finalCutDimensionsApproved = false;
+        this.finalCutDimensionsApproved = finalCutDimensionsApproved;
         this.mountingType = FrontDoorMountingType.OVERLAY;
-        this.mountingValidationStatus =
-                FrontDoorMountingValidationStatus
-                        .PENDING_MANUFACTURER_VALIDATION;
+        this.mountingValidationStatus = Objects.requireNonNull(
+                mountingValidationStatus,
+                "mountingValidationStatus must not be null");
         this.doors = List.of(
                 new FrontDoor(
                         "balcao-01-door-left",
@@ -109,35 +136,49 @@ public final class FrontDoorGeometry {
                         nominalThicknessMm,
                         1,
                         material));
-        this.hingePreparation = new FrontDoorHingePreparation(
-                new BigDecimal("35"),
-                new BigDecimal("13"),
-                true,
-                3,
-                FrontDoorHingePreparation.HingeCountStatus
-                        .PENDING_REAL_DOOR_WEIGHT,
-                FrontDoorHingePreparation.DoorWeightStatus
-                        .PENDING_REAL_DOOR_WEIGHT,
-                FrontDoorHingePreparation.HingePositionStatus
-                        .PENDING_VERTICAL_DISTRIBUTION,
-                FrontDoorHingePreparation.LowerHingeInterferenceStatus
-                        .PENDING_BASE_AND_BLOCK_VALIDATION,
-                FrontDoorHingePreparation.HoleReleaseStatus
-                        .PENDING_TECHNICAL_DATA,
-                FrontDoorHingePreparation.ManufacturingReleaseStatus
-                        .BLOCKED_BY_PENDING_DATA,
-                new BigDecimal("11"),
-                new BigDecimal("5"),
-                new BigDecimal("0"),
-                new BigDecimal("8.5"),
-                new BigDecimal("-3"),
-                new BigDecimal("3"),
-                new BigDecimal("16"),
-                new BigDecimal("0.8"),
-                FrontDoorHingePreparation.MinimumReferenceGapScopeStatus
-                        .PENDING_DOCUMENTED_SCOPE,
-                nominalThicknessMm,
-                false);
+        this.hingePreparation = hingePreparation == null
+                ? new FrontDoorHingePreparation(
+                        new BigDecimal("35"),
+                        new BigDecimal("13"),
+                        true,
+                        3,
+                        FrontDoorHingePreparation.HingeCountStatus
+                                .PENDING_REAL_DOOR_WEIGHT,
+                        FrontDoorHingePreparation.DoorWeightStatus
+                                .PENDING_REAL_DOOR_WEIGHT,
+                        FrontDoorHingePreparation.HingePositionStatus
+                                .PENDING_VERTICAL_DISTRIBUTION,
+                        FrontDoorHingePreparation.LowerHingeInterferenceStatus
+                                .PENDING_BASE_AND_BLOCK_VALIDATION,
+                        FrontDoorHingePreparation.HoleReleaseStatus
+                                .PENDING_TECHNICAL_DATA,
+                        FrontDoorHingePreparation.ManufacturingReleaseStatus
+                                .BLOCKED_BY_PENDING_DATA,
+                        new BigDecimal("11"),
+                        new BigDecimal("5"),
+                        new BigDecimal("0"),
+                        new BigDecimal("8.5"),
+                        new BigDecimal("-3"),
+                        new BigDecimal("3"),
+                        new BigDecimal("16"),
+                        new BigDecimal("0.8"),
+                        FrontDoorHingePreparation.MinimumReferenceGapScopeStatus
+                                .PENDING_DOCUMENTED_SCOPE,
+                        nominalThicknessMm,
+                        false)
+                : hingePreparation;
+        if (finalCutDimensionsApproved
+                        != (mountingValidationStatus
+                                == FrontDoorMountingValidationStatus
+                                        .VALIDATED_MANUFACTURER_INSTALLATION)) {
+            throw new IllegalArgumentException(
+                            "Final cut approval must match mounting validation");
+        }
+        if (finalCutDimensionsApproved
+                        && !this.hingePreparation.isManufacturingReady()) {
+            throw new IllegalArgumentException(
+                            "Approved dimensions require resolved hinge preparation");
+        }
     }
 
     private static BigDecimal requirePositive(

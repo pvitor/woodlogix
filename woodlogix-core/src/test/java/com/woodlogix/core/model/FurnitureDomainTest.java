@@ -298,6 +298,166 @@ class FurnitureDomainTest {
     }
 
     @Test
+    void allowsManufacturingOnlyWhenDoorAndHingeRequirementsAreResolved() {
+        FrontDoorHingePreparation approvedHinges =
+                approvedHingePreparation();
+        FrontDoorGeometry approvedGeometry =
+                new FrontDoorGeometry(
+                        new BigDecimal("1200"),
+                        new BigDecimal("800"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        mdf18,
+                        true,
+                        FrontDoorMountingValidationStatus
+                                .VALIDATED_MANUFACTURER_INSTALLATION,
+                        approvedHinges);
+        FurnitureTemplateVersion approvedVersion =
+                approvedVersion("template-balcao-01-fully-approved");
+
+        ResolvedFurnitureConfiguration resolved =
+                new ResolvedFurnitureConfiguration(
+                        template,
+                        approvedVersion,
+                        referenceConfiguration(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        true,
+                        null,
+                        null,
+                        null,
+                        approvedGeometry);
+
+        assertTrue(resolved.isManufacturingReady());
+    }
+
+    @Test
+    void rejectsHingePreparationWithAnyTechnicalRequirementPending() {
+        FrontDoorHingePreparation pendingCount =
+                approvedHingePreparation(
+                        FrontDoorHingePreparation.HingeCountStatus
+                                .PENDING_REAL_DOOR_WEIGHT,
+                        FrontDoorHingePreparation.DoorWeightStatus.VALIDATED,
+                        FrontDoorHingePreparation.HingePositionStatus.VALIDATED,
+                        FrontDoorHingePreparation
+                                .LowerHingeInterferenceStatus.VALIDATED,
+                        FrontDoorHingePreparation.HoleReleaseStatus.RELEASED,
+                        FrontDoorHingePreparation
+                                .ManufacturingReleaseStatus
+                                .BLOCKED_BY_PENDING_DATA,
+                        FrontDoorHingePreparation
+                                .MinimumReferenceGapScopeStatus
+                                .DOCUMENTED_SCOPE_VALIDATED);
+        assertFalse(pendingCount.isManufacturingReady());
+
+        FrontDoorHingePreparation pendingWeight =
+                approvedHingePreparation(
+                        FrontDoorHingePreparation.HingeCountStatus.VALIDATED,
+                        FrontDoorHingePreparation.DoorWeightStatus
+                                .PENDING_REAL_DOOR_WEIGHT,
+                        FrontDoorHingePreparation.HingePositionStatus.VALIDATED,
+                        FrontDoorHingePreparation
+                                .LowerHingeInterferenceStatus.VALIDATED,
+                        FrontDoorHingePreparation.HoleReleaseStatus.RELEASED,
+                        FrontDoorHingePreparation
+                                .ManufacturingReleaseStatus
+                                .BLOCKED_BY_PENDING_DATA,
+                        FrontDoorHingePreparation
+                                .MinimumReferenceGapScopeStatus
+                                .DOCUMENTED_SCOPE_VALIDATED);
+        assertFalse(pendingWeight.isManufacturingReady());
+
+        FrontDoorHingePreparation pendingHoles =
+                approvedHingePreparation(
+                        FrontDoorHingePreparation.HingeCountStatus.VALIDATED,
+                        FrontDoorHingePreparation.DoorWeightStatus.VALIDATED,
+                        FrontDoorHingePreparation.HingePositionStatus.VALIDATED,
+                        FrontDoorHingePreparation
+                                .LowerHingeInterferenceStatus.VALIDATED,
+                        FrontDoorHingePreparation.HoleReleaseStatus
+                                .PENDING_TECHNICAL_DATA,
+                        FrontDoorHingePreparation
+                                .ManufacturingReleaseStatus
+                                .BLOCKED_BY_PENDING_DATA,
+                        FrontDoorHingePreparation
+                                .MinimumReferenceGapScopeStatus
+                                .DOCUMENTED_SCOPE_VALIDATED);
+        assertFalse(pendingHoles.isManufacturingReady());
+    }
+
+    @Test
+    void rejectsPositiveGateWhenDoorOrMountingApprovalIsIncomplete() {
+        FrontDoorHingePreparation approvedHinges =
+                approvedHingePreparation();
+        assertThrows(IllegalArgumentException.class,
+                () -> new FrontDoorGeometry(
+                        new BigDecimal("1200"),
+                        new BigDecimal("800"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        mdf18,
+                        false,
+                        FrontDoorMountingValidationStatus
+                                .VALIDATED_MANUFACTURER_INSTALLATION,
+                        approvedHinges));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FrontDoorGeometry(
+                        new BigDecimal("1200"),
+                        new BigDecimal("800"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        mdf18,
+                        true,
+                        FrontDoorMountingValidationStatus
+                                .PENDING_MANUFACTURER_VALIDATION,
+                        approvedHinges));
+
+        FrontDoorHingePreparation incompatibleHinges =
+                approvedHingePreparation(new BigDecimal("16"));
+        FrontDoorGeometry incompatibleGeometry =
+                new FrontDoorGeometry(
+                        new BigDecimal("1200"),
+                        new BigDecimal("800"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        new BigDecimal("2"),
+                        mdf18,
+                        true,
+                        FrontDoorMountingValidationStatus
+                                .VALIDATED_MANUFACTURER_INSTALLATION,
+                        incompatibleHinges);
+        ResolvedFurnitureConfiguration incompatible =
+                new ResolvedFurnitureConfiguration(
+                        template,
+                        approvedVersion("template-balcao-01-incompatible"),
+                        referenceConfiguration(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        true,
+                        null,
+                        null,
+                        null,
+                        incompatibleGeometry);
+
+        assertFalse(incompatible.isManufacturingReady());
+    }
+
+    @Test
     void rejectsInvalidPreliminaryDoorDimensionsAndGaps() {
         assertThrows(IllegalArgumentException.class,
                 () -> new FrontDoorGeometry(
@@ -776,6 +936,40 @@ class FurnitureDomainTest {
                 template,
                 preliminaryVersion,
                 referenceConfiguration());
+    }
+
+    private FrontDoorHingePreparation approvedHingePreparation() {
+        return approvedHingePreparation(new BigDecimal("18"));
+    }
+
+    private FrontDoorHingePreparation approvedHingePreparation(
+            BigDecimal doorThicknessMm) {
+        return new FrontDoorHingePreparation(
+                new BigDecimal("35"),
+                new BigDecimal("13"),
+                true,
+                3,
+                FrontDoorHingePreparation.HingeCountStatus.VALIDATED,
+                FrontDoorHingePreparation.DoorWeightStatus.VALIDATED,
+                FrontDoorHingePreparation.HingePositionStatus.VALIDATED,
+                FrontDoorHingePreparation
+                        .LowerHingeInterferenceStatus.VALIDATED,
+                FrontDoorHingePreparation.HoleReleaseStatus.RELEASED,
+                FrontDoorHingePreparation
+                        .ManufacturingReleaseStatus.RELEASED,
+                new BigDecimal("11"),
+                new BigDecimal("5"),
+                new BigDecimal("0"),
+                new BigDecimal("8.5"),
+                new BigDecimal("-3"),
+                new BigDecimal("3"),
+                new BigDecimal("16"),
+                new BigDecimal("0.8"),
+                FrontDoorHingePreparation
+                        .MinimumReferenceGapScopeStatus
+                        .DOCUMENTED_SCOPE_VALIDATED,
+                doorThicknessMm,
+                false);
     }
 
     private void assertAssembly(

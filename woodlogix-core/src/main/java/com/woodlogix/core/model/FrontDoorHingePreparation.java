@@ -16,31 +16,38 @@ public final class FrontDoorHingePreparation {
     }
 
     public enum HingeCountStatus {
-        PENDING_REAL_DOOR_WEIGHT
+        PENDING_REAL_DOOR_WEIGHT,
+        VALIDATED
     }
 
     public enum HingePositionStatus {
-        PENDING_VERTICAL_DISTRIBUTION
+        PENDING_VERTICAL_DISTRIBUTION,
+        VALIDATED
     }
 
     public enum LowerHingeInterferenceStatus {
-        PENDING_BASE_AND_BLOCK_VALIDATION
+        PENDING_BASE_AND_BLOCK_VALIDATION,
+        VALIDATED
     }
 
     public enum DoorWeightStatus {
-        PENDING_REAL_DOOR_WEIGHT
+        PENDING_REAL_DOOR_WEIGHT,
+        VALIDATED
     }
 
     public enum HoleReleaseStatus {
-        PENDING_TECHNICAL_DATA
+        PENDING_TECHNICAL_DATA,
+        RELEASED
     }
 
     public enum ManufacturingReleaseStatus {
-        BLOCKED_BY_PENDING_DATA
+        BLOCKED_BY_PENDING_DATA,
+        RELEASED
     }
 
     public enum MinimumReferenceGapScopeStatus {
-        PENDING_DOCUMENTED_SCOPE
+        PENDING_DOCUMENTED_SCOPE,
+        DOCUMENTED_SCOPE_VALIDATED
     }
 
     private final HingeCode hingeCode;
@@ -176,21 +183,39 @@ public final class FrontDoorHingePreparation {
                     "Drilling positions must not be modeled by this configuration");
         }
         if (manufacturingReleaseStatus
-                != ManufacturingReleaseStatus.BLOCKED_BY_PENDING_DATA
-                || holeReleaseStatus
-                != HoleReleaseStatus.PENDING_TECHNICAL_DATA) {
+                == ManufacturingReleaseStatus.RELEASED
+                && (!isTechnicalPreparationResolved()
+                || holeReleaseStatus != HoleReleaseStatus.RELEASED
+                || minimumReferenceGapScopeStatus
+                        != MinimumReferenceGapScopeStatus
+                                .DOCUMENTED_SCOPE_VALIDATED)) {
             throw new IllegalArgumentException(
-                    "Incomplete hinge configuration cannot release manufacturing");
+                    "Manufacturing cannot be released before technical requirements are resolved");
         }
-        if (minimumReferenceGapScopeStatus
-                != MinimumReferenceGapScopeStatus.PENDING_DOCUMENTED_SCOPE) {
+        if (holeReleaseStatus == HoleReleaseStatus.RELEASED
+                && drillingPositionsModeled) {
             throw new IllegalArgumentException(
-                    "Minimum gap applicability must remain pending until documented");
+                    "Released holes require drilling positions to be resolved");
         }
     }
 
     public boolean isManufacturingReady() {
-        return false;
+        return isTechnicalPreparationResolved()
+                && holeReleaseStatus == HoleReleaseStatus.RELEASED
+                && manufacturingReleaseStatus
+                        == ManufacturingReleaseStatus.RELEASED
+                && minimumReferenceGapScopeStatus
+                        == MinimumReferenceGapScopeStatus
+                                .DOCUMENTED_SCOPE_VALIDATED
+                && !drillingPositionsModeled;
+    }
+
+    private boolean isTechnicalPreparationResolved() {
+        return countStatus == HingeCountStatus.VALIDATED
+                && doorWeightStatus == DoorWeightStatus.VALIDATED
+                && positionStatus == HingePositionStatus.VALIDATED
+                && lowerHingeInterferenceStatus
+                        == LowerHingeInterferenceStatus.VALIDATED;
     }
 
     private static BigDecimal requirePositive(

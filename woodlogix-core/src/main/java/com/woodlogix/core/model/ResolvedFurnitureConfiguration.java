@@ -154,39 +154,39 @@ public final class ResolvedFurnitureConfiguration {
         if (frontDoorGeometry == null) {
             return true;
         }
-        if (frontDoorGeometry.isFinalCutDimensionsApproved()
+        if (!frontDoorGeometry.isFinalCutDimensionsApproved()
                 || frontDoorGeometry.getMountingValidationStatus()
                 != FrontDoorMountingValidationStatus
-                        .PENDING_MANUFACTURER_VALIDATION) {
+                        .VALIDATED_MANUFACTURER_INSTALLATION) {
             return false;
         }
         FrontDoorHingePreparation hinges =
                 frontDoorGeometry.getHingePreparation();
         if (hinges == null
                 || hinges.isDrillingPositionsModeled()
-                || hinges.isManufacturingReady()
+                || !hinges.isManufacturingReady()
                 || hinges.getCountStatus()
                 != FrontDoorHingePreparation.HingeCountStatus
-                        .PENDING_REAL_DOOR_WEIGHT
+                        .VALIDATED
                 || hinges.getDoorWeightStatus()
                 != FrontDoorHingePreparation.DoorWeightStatus
-                        .PENDING_REAL_DOOR_WEIGHT
+                        .VALIDATED
                 || hinges.getPositionStatus()
                 != FrontDoorHingePreparation.HingePositionStatus
-                        .PENDING_VERTICAL_DISTRIBUTION
+                        .VALIDATED
                 || hinges.getLowerHingeInterferenceStatus()
                 != FrontDoorHingePreparation.LowerHingeInterferenceStatus
-                        .PENDING_BASE_AND_BLOCK_VALIDATION
+                        .VALIDATED
                 || hinges.getHoleReleaseStatus()
                 != FrontDoorHingePreparation.HoleReleaseStatus
-                        .PENDING_TECHNICAL_DATA
+                        .RELEASED
                 || hinges.getManufacturingReleaseStatus()
                 != FrontDoorHingePreparation.ManufacturingReleaseStatus
-                        .BLOCKED_BY_PENDING_DATA
+                        .RELEASED
                 || hinges.getMinimumReferenceGapScopeStatus()
                 != FrontDoorHingePreparation
                         .MinimumReferenceGapScopeStatus
-                        .PENDING_DOCUMENTED_SCOPE) {
+                        .DOCUMENTED_SCOPE_VALIDATED) {
             return false;
         }
         for (FrontDoor door : frontDoorGeometry.getDoors()) {
@@ -195,7 +195,7 @@ public final class ResolvedFurnitureConfiguration {
                 return false;
             }
         }
-        return false;
+        return true;
     }
 
     private static List<Workpiece> copyWorkpieces(List<Workpiece> source) {
