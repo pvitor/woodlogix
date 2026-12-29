@@ -196,6 +196,10 @@ class FurnitureDomainTest {
         assertDecimal("3", hinges.getVerticalAdjustmentMaximumMm());
         assertDecimal("16", hinges.getNominalOverlayMm());
         assertDecimal("0.8", hinges.getMinimumReferenceGapMm());
+        assertEquals(
+                FrontDoorHingePreparation.MinimumReferenceGapScopeStatus
+                        .PENDING_DOCUMENTED_SCOPE,
+                hinges.getMinimumReferenceGapScopeStatus());
         assertDecimal("18", hinges.getDoorThicknessMm());
         assertFalse(hinges.isDrillingPositionsModeled());
         assertFalse(hinges.isManufacturingReady());
@@ -226,7 +230,39 @@ class FurnitureDomainTest {
     }
 
     @Test
-    void rejectsDoorThicknessIncompatibleWithConfiguredReference() {
+    void rejectsInvalidFormulaAndVerticalAdjustmentLimits() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new FrontDoorHingePreparation(
+                        new BigDecimal("35"),
+                        new BigDecimal("13"),
+                        true,
+                        3,
+                        FrontDoorHingePreparation.HingeCountStatus
+                                .PENDING_REAL_DOOR_WEIGHT,
+                        FrontDoorHingePreparation.DoorWeightStatus
+                                .PENDING_REAL_DOOR_WEIGHT,
+                        FrontDoorHingePreparation.HingePositionStatus
+                                .PENDING_VERTICAL_DISTRIBUTION,
+                        FrontDoorHingePreparation
+                                .LowerHingeInterferenceStatus
+                                .PENDING_BASE_AND_BLOCK_VALIDATION,
+                        FrontDoorHingePreparation.HoleReleaseStatus
+                                .PENDING_TECHNICAL_DATA,
+                        FrontDoorHingePreparation
+                                .ManufacturingReleaseStatus
+                                .BLOCKED_BY_PENDING_DATA,
+                        new BigDecimal("10"),
+                        new BigDecimal("5"),
+                        new BigDecimal("0"),
+                        new BigDecimal("8.5"),
+                        new BigDecimal("-3"),
+                        new BigDecimal("3"),
+                        new BigDecimal("16"),
+                        new BigDecimal("0.8"),
+                        FrontDoorHingePreparation.MinimumReferenceGapScopeStatus
+                                .PENDING_DOCUMENTED_SCOPE,
+                        new BigDecimal("16"),
+                        false));
         assertThrows(IllegalArgumentException.class,
                 () -> new FrontDoorHingePreparation(
                         new BigDecimal("35"),
@@ -251,12 +287,13 @@ class FurnitureDomainTest {
                         new BigDecimal("5"),
                         new BigDecimal("0"),
                         new BigDecimal("8.5"),
-                        new BigDecimal("-3"),
+                        new BigDecimal("1"),
                         new BigDecimal("3"),
                         new BigDecimal("16"),
                         new BigDecimal("0.8"),
-                        new BigDecimal("16"),
-                        false,
+                        FrontDoorHingePreparation.MinimumReferenceGapScopeStatus
+                                .PENDING_DOCUMENTED_SCOPE,
+                        new BigDecimal("18"),
                         false));
     }
 
@@ -626,6 +663,43 @@ class FurnitureDomainTest {
         assertFalse(approvedWithPending.isManufacturingReady());
         assertFalse(unfavorable.isManufacturingReady());
         assertTrue(favorable.isManufacturingReady());
+    }
+
+    @Test
+    void hingePendenciesCannotBeContradictedByFavorableResolutionFlag() {
+        FurnitureTemplateVersion approvedVersion =
+                approvedVersion("template-balcao-01-hinge-gate");
+        ResolvedFurnitureConfiguration resolved =
+                new ResolvedFurnitureConfiguration(
+                        template,
+                        approvedVersion,
+                        referenceConfiguration(),
+                        List.of(),
+                        List.of(),
+                        List.of(
+                                FurniturePendingData.HINGE_MODEL_AND_FIXINGS,
+                                FurniturePendingData.LOWER_DOOR_HARDWARE_VALIDATION),
+                        List.of(),
+                        true);
+
+        assertFalse(resolved.isManufacturingReady());
+
+        ResolvedFurnitureConfiguration resolvedWithPreparedDoors =
+                new ResolvedFurnitureConfiguration(
+                        template,
+                        approvedVersion,
+                        referenceConfiguration(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        true,
+                        null,
+                        null,
+                        null,
+                        resolveReference().getFrontDoorGeometry());
+
+        assertFalse(resolvedWithPreparedDoors.isManufacturingReady());
     }
 
     @Test

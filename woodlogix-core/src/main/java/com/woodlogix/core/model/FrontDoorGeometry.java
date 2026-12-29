@@ -134,8 +134,9 @@ public final class FrontDoorGeometry {
                 new BigDecimal("3"),
                 new BigDecimal("16"),
                 new BigDecimal("0.8"),
+                FrontDoorHingePreparation.MinimumReferenceGapScopeStatus
+                        .PENDING_DOCUMENTED_SCOPE,
                 nominalThicknessMm,
-                false,
                 false);
     }
 

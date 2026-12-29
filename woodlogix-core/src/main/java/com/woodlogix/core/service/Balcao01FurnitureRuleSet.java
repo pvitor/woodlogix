@@ -254,6 +254,7 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                         "Configuração técnica confirmada da dobradiça: Blum 71B3550, CLIP top BLUMOTION 110°, braço reto, fixação por parafusos, caneco 35 x 13 mm.",
                         "Placa Blum 173L6100: espaçamento 0 mm, altura física 8,5 mm, altura nominal H 0 mm e ajuste vertical ±3 mm.",
                         "Geometria de sobreposição: FD 11 mm, B 5 mm, OL = FD + B - H = 16 mm; folga mínima de referência 0,8 mm.",
+                        "A aplicabilidade da folga mínima de 0,8 mm às demais folgas da porta não está documentalmente determinada; não é aplicada automaticamente fora da condição documental conhecida.",
                         "As três dobradiças por porta são apenas uma hipótese não validada; modelo, braço/calço, furos, quantidade e posições permanecem pendentes.",
                         "A interferência da dobradiça inferior com a base e os blocos frontais permanece pendente; não foram modeladas posições de furação.",
                         mdf6Material == null

@@ -39,6 +39,10 @@ public final class FrontDoorHingePreparation {
         BLOCKED_BY_PENDING_DATA
     }
 
+    public enum MinimumReferenceGapScopeStatus {
+        PENDING_DOCUMENTED_SCOPE
+    }
+
     private final HingeCode hingeCode;
     private final MountingPlateCode mountingPlateCode;
     private final int openingAngleDegrees;
@@ -60,9 +64,9 @@ public final class FrontDoorHingePreparation {
     private final BigDecimal verticalAdjustmentMaximumMm;
     private final BigDecimal nominalOverlayMm;
     private final BigDecimal minimumReferenceGapMm;
+    private final MinimumReferenceGapScopeStatus minimumReferenceGapScopeStatus;
     private final BigDecimal doorThicknessMm;
     private final boolean drillingPositionsModeled;
-    private final boolean manufacturingReady;
 
     public FrontDoorHingePreparation(
             BigDecimal cupDiameterMm,
@@ -83,9 +87,9 @@ public final class FrontDoorHingePreparation {
             BigDecimal verticalAdjustmentMaximumMm,
             BigDecimal nominalOverlayMm,
             BigDecimal minimumReferenceGapMm,
+            MinimumReferenceGapScopeStatus minimumReferenceGapScopeStatus,
             BigDecimal doorThicknessMm,
-            boolean drillingPositionsModeled,
-            boolean manufacturingReady) {
+            boolean drillingPositionsModeled) {
         this.hingeCode = HingeCode.BLUM_71B3550;
         this.mountingPlateCode = MountingPlateCode.BLUM_173L6100;
         this.openingAngleDegrees = 110;
@@ -131,11 +135,13 @@ public final class FrontDoorHingePreparation {
         this.minimumReferenceGapMm = requirePositive(
                 minimumReferenceGapMm,
                 "minimumReferenceGapMm").stripTrailingZeros();
+        this.minimumReferenceGapScopeStatus = Objects.requireNonNull(
+                minimumReferenceGapScopeStatus,
+                "minimumReferenceGapScopeStatus must not be null");
         this.doorThicknessMm = requirePositive(
                 doorThicknessMm,
                 "doorThicknessMm").stripTrailingZeros();
         this.drillingPositionsModeled = drillingPositionsModeled;
-        this.manufacturingReady = manufacturingReady;
 
         if (cupDiameterMm.compareTo(new BigDecimal("35")) != 0
                 || cupDepthMm.compareTo(new BigDecimal("13")) != 0) {
@@ -165,22 +171,26 @@ public final class FrontDoorHingePreparation {
             throw new IllegalArgumentException(
                     "Configuration must match Blum 71B3550 and 173L6100 data");
         }
-        if (doorThicknessMm.compareTo(new BigDecimal("18")) != 0) {
-            throw new IllegalArgumentException(
-                    "Door thickness is incompatible with the configured 18 mm reference");
-        }
         if (drillingPositionsModeled) {
             throw new IllegalArgumentException(
                     "Drilling positions must not be modeled by this configuration");
         }
-        if (manufacturingReady
-                || manufacturingReleaseStatus
+        if (manufacturingReleaseStatus
                 != ManufacturingReleaseStatus.BLOCKED_BY_PENDING_DATA
                 || holeReleaseStatus
                 != HoleReleaseStatus.PENDING_TECHNICAL_DATA) {
             throw new IllegalArgumentException(
                     "Incomplete hinge configuration cannot release manufacturing");
         }
+        if (minimumReferenceGapScopeStatus
+                != MinimumReferenceGapScopeStatus.PENDING_DOCUMENTED_SCOPE) {
+            throw new IllegalArgumentException(
+                    "Minimum gap applicability must remain pending until documented");
+        }
+    }
+
+    public boolean isManufacturingReady() {
+        return false;
     }
 
     private static BigDecimal requirePositive(

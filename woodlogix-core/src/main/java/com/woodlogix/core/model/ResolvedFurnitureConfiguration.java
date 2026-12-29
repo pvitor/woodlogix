@@ -129,14 +129,73 @@ public final class ResolvedFurnitureConfiguration {
         this.pendingTechnicalData = List.copyOf(pendingTechnicalData);
         Objects.requireNonNull(assumptions, "assumptions must not be null");
         this.assumptions = List.copyOf(assumptions);
-        this.manufacturingReady =
-                templateVersion.isManufacturingApproved()
-                        && this.pendingTechnicalData.isEmpty()
-                        && manufacturingReady;
         this.fixedShelfPosition = fixedShelfPosition;
         this.backPanelGeometry = backPanelGeometry;
         this.footGeometry = footGeometry;
         this.frontDoorGeometry = frontDoorGeometry;
+        this.manufacturingReady =
+                templateVersion.isManufacturingApproved()
+                        && this.pendingTechnicalData.isEmpty()
+                        && manufacturingReady
+                        && hingePreparationAllowsManufacturing();
+    }
+
+    private boolean hingePreparationAllowsManufacturing() {
+        if (pendingTechnicalData.contains(
+                FurniturePendingData.FINAL_FRONT_DOOR_CUT_DIMENSIONS)
+                || pendingTechnicalData.contains(
+                        FurniturePendingData.FRONT_DOOR_OVERLAY_MOUNTING_VALIDATION)
+                || pendingTechnicalData.contains(
+                        FurniturePendingData.HINGE_MODEL_AND_FIXINGS)
+                || pendingTechnicalData.contains(
+                        FurniturePendingData.LOWER_DOOR_HARDWARE_VALIDATION)) {
+            return false;
+        }
+        if (frontDoorGeometry == null) {
+            return true;
+        }
+        if (frontDoorGeometry.isFinalCutDimensionsApproved()
+                || frontDoorGeometry.getMountingValidationStatus()
+                != FrontDoorMountingValidationStatus
+                        .PENDING_MANUFACTURER_VALIDATION) {
+            return false;
+        }
+        FrontDoorHingePreparation hinges =
+                frontDoorGeometry.getHingePreparation();
+        if (hinges == null
+                || hinges.isDrillingPositionsModeled()
+                || hinges.isManufacturingReady()
+                || hinges.getCountStatus()
+                != FrontDoorHingePreparation.HingeCountStatus
+                        .PENDING_REAL_DOOR_WEIGHT
+                || hinges.getDoorWeightStatus()
+                != FrontDoorHingePreparation.DoorWeightStatus
+                        .PENDING_REAL_DOOR_WEIGHT
+                || hinges.getPositionStatus()
+                != FrontDoorHingePreparation.HingePositionStatus
+                        .PENDING_VERTICAL_DISTRIBUTION
+                || hinges.getLowerHingeInterferenceStatus()
+                != FrontDoorHingePreparation.LowerHingeInterferenceStatus
+                        .PENDING_BASE_AND_BLOCK_VALIDATION
+                || hinges.getHoleReleaseStatus()
+                != FrontDoorHingePreparation.HoleReleaseStatus
+                        .PENDING_TECHNICAL_DATA
+                || hinges.getManufacturingReleaseStatus()
+                != FrontDoorHingePreparation.ManufacturingReleaseStatus
+                        .BLOCKED_BY_PENDING_DATA
+                || hinges.getMinimumReferenceGapScopeStatus()
+                != FrontDoorHingePreparation
+                        .MinimumReferenceGapScopeStatus
+                        .PENDING_DOCUMENTED_SCOPE) {
+            return false;
+        }
+        for (FrontDoor door : frontDoorGeometry.getDoors()) {
+            if (door.getNominalThicknessMm()
+                    .compareTo(hinges.getDoorThicknessMm()) != 0) {
+                return false;
+            }
+        }
+        return false;
     }
 
     private static List<Workpiece> copyWorkpieces(List<Workpiece> source) {
