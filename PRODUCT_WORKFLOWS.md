@@ -34,6 +34,41 @@ O desenho deve ser simplificado, com aparência de esboço técnico de marcenari
 
 O esboço não é projeto executivo, plano de corte, validação técnica nem liberação para fabricação. Não deve sugerir características ou aprovações ausentes dos dados.
 
+## Critérios de aceitação do primeiro modelo — Balcão 01
+
+Os critérios abaixo descrevem o comportamento esperado, não funcionalidades já concluídas. Somente dimensões, opções e regras construtivas definidas e validadas podem ser oferecidas.
+
+### 1. Cadastro do modelo
+
+- O marceneiro consegue cadastrar e identificar o Balcão 01 como modelo reutilizável, informando dimensões padrão, características e opções necessárias.
+- Os materiais necessários são selecionados entre os cadastros existentes; informações obrigatórias ausentes e incompatibilidades são identificadas claramente.
+- O modelo oferece somente opções e variações com regras definidas e validadas.
+
+### 2. Uso no orçamento
+
+- O marceneiro consegue selecionar o modelo cadastrado e carregar sua configuração padrão no orçamento.
+- Na própria tela do orçamento, consegue personalizar dimensões e opções suportadas; a configuração pertence àquele orçamento e não modifica o modelo original.
+- Um novo orçamento iniciado pelo mesmo modelo recebe a configuração padrão, independentemente de personalizações anteriores.
+
+### 3. Recálculo e representação visual
+
+- Alterações suportadas atualizam os componentes técnicos derivados, materiais, ferragens e resultados de custo correspondentes; premissas, estimativas, incompatibilidades e dados ausentes são identificados.
+- Subtotais parciais não são apresentados como custo total ou preço final.
+- O esboço acompanha a configuração efetivamente orçada e mantém proporções coerentes com as dimensões; não representa projeto executivo, plano de corte ou liberação para fabricação.
+
+### 4. Proposta comercial
+
+- A configuração específica acompanha a proposta correspondente, cuja apresentação reflete o móvel e as opções efetivamente configuradas.
+- A emissão preserva os dados conforme as regras de snapshot e ciclo de vida de `.github/knowledge/propostas-comerciais.md`; alterações posteriores no modelo ou nos cadastros não modificam retroativamente uma versão emitida.
+- Custos internos permanecem separados das informações apresentadas ao cliente.
+
+### 5. Pendências e limites de fabricação
+
+- **Completude comercial:** quando faltam informações necessárias ao cálculo, não se declara custo total ou preço final.
+- **Prontidão para fabricação:** a fabricação não é liberada enquanto houver pendências técnicas ou aprovações obrigatórias ausentes.
+
+Esses estados não são equivalentes: um não substitui o outro, e um orçamento preliminar não autoriza fabricação. O Balcão 01 permanece uma fundação técnica preliminar até que suas regras e validações de fabricação sejam concluídas.
+
 ## Separação conceitual
 
 1. **Modelo cadastrado:** definição reutilizável, com valores padrão e regras do móvel.
