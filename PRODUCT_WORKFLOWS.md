@@ -46,6 +46,10 @@ A **configuração simples** prioriza dados comerciais compreensíveis, como dim
 
 Os dois caminhos devem utilizar o mesmo motor de cálculo e as mesmas regras construtivas aplicáveis, sem motores independentes: diferem na origem e na forma de configuração dos dados, não nos cálculos. Ambos devem produzir resultados coerentes de construção técnica, peças, componentes, materiais, ferragens, consumo, custos, pendências e representação visual. Quando faltarem regras ou informações, indicar a pendência sem inventar componentes, quantidades ou valores.
 
+O Balcão 01 é o primeiro protótipo real para validar a solução, não um padrão construtivo obrigatório para os demais móveis. As capacidades comuns devem permitir evolução para diferentes famílias, mantendo separadas as regras construtivas específicas; o motor compartilhado deve processar as regras aplicáveis sem exigir a mesma composição em todos os móveis. Não se deve antecipar um motor universal ou abstrações sem necessidade comprovada.
+
+Antes de considerar a fundação generalizável, deve-se verificar conceitualmente sua capacidade de representar outro móvel de construção diferente, sem implementar esse segundo móvel nesta etapa.
+
 Não apresentar um subtotal parcial como custo total ou preço final. A personalização deve respeitar as regras construtivas e as validações aprovadas, sem presumir que dimensões arbitrárias são suportadas.
 
 ## C. Proposta comercial
