@@ -90,6 +90,8 @@ public final class FurnitureFootGeometry {
         }
 
         validateSymmetry();
+        // In the Balcao 01 Y convention, Y=0 is the external front face,
+        // Y=externalDepth is the external rear face, and Y grows front to rear.
         BigDecimal rearBlockEdge = assemblies.stream()
                 .filter(assembly -> assembly.getCorner()
                         == FurnitureCorner.REAR_LEFT

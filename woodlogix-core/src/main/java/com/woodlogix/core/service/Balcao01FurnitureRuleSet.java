@@ -356,10 +356,15 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                         rearBlockY,
                         baseUpperFace));
 
-        BigDecimal grooveNearestEdge = configuration.getExternalDepthMm()
+        // Y=0 is the external front face and Y grows toward the external rear face.
+        // The rear face is Y=externalDepth; 15 mm is measured from that face
+        // to the nearest edge of the back-panel groove.
+        BigDecimal rearExternalFaceY =
+                configuration.getExternalDepthMm();
+        BigDecimal grooveNearestEdgeY = rearExternalFaceY
                 .subtract(backPanelGeometry.getChannelGeometry()
                         .getRearEdgeOffsetMm());
-        BigDecimal grooveFrontEdge = grooveNearestEdge
+        BigDecimal grooveFrontEdgeY = grooveNearestEdgeY
                 .subtract(backPanelGeometry.getChannelGeometry()
                         .getNominalWidthMm());
         return new FurnitureFootGeometry(
@@ -371,7 +376,7 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                 sideThickness,
                 baseThickness,
                 baseUpperFace,
-                grooveFrontEdge);
+                grooveFrontEdgeY);
     }
 
     private FurnitureFootAssembly createFootAssembly(

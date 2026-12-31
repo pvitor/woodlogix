@@ -190,6 +190,39 @@ class FurnitureFootGeometryTest {
                 .compareTo(geometry.getRearGrooveClearanceMm()));
     }
 
+    @Test
+    void derivesRearGrooveClearanceFromFrontToRearYAxis() {
+        FurnitureFootGeometry geometry = geometry(List.of(
+                assembly(FurnitureCorner.FRONT_LEFT, "18", "50"),
+                assembly(FurnitureCorner.FRONT_RIGHT, "1100", "50"),
+                assembly(FurnitureCorner.REAR_LEFT, "18", "450"),
+                assembly(FurnitureCorner.REAR_RIGHT, "1100", "450")));
+
+        BigDecimal rearBlockMaximumY = geometry.getAssemblies().stream()
+                .filter(assembly -> assembly.getCorner()
+                        == FurnitureCorner.REAR_LEFT
+                        || assembly.getCorner()
+                        == FurnitureCorner.REAR_RIGHT)
+                .map(assembly -> assembly.getBlock().getMaximumYmm())
+                .max(BigDecimal::compareTo)
+                .orElseThrow();
+
+        BigDecimal rearFaceY = new BigDecimal("550");
+        BigDecimal grooveNearestEdgeY =
+                rearFaceY.subtract(new BigDecimal("15"));
+        BigDecimal grooveFrontEdgeY =
+                grooveNearestEdgeY.subtract(new BigDecimal("6.5"));
+        BigDecimal expectedClearance =
+                grooveFrontEdgeY.subtract(rearBlockMaximumY);
+
+        assertEquals(0, new BigDecimal("500").compareTo(rearBlockMaximumY));
+        assertEquals(0, new BigDecimal("535").compareTo(grooveNearestEdgeY));
+        assertEquals(0, new BigDecimal("528.5").compareTo(grooveFrontEdgeY));
+        assertEquals(0, new BigDecimal("28.5").compareTo(expectedClearance));
+        assertEquals(0, new BigDecimal("28.5")
+                .compareTo(geometry.getRearGrooveClearanceMm()));
+    }
+
     private FurnitureFootGeometry geometry(
             List<FurnitureFootAssembly> assemblies) {
         return new FurnitureFootGeometry(
