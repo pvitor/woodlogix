@@ -69,7 +69,7 @@ Como prática usual em muitas portas de móveis sob medida, usam-se **dobradiça
 - A definição do datum de $TB$/$K$ deve ser lida no desenho do fabricante; não assumir que corresponde à borda do furo em vez do centro do caneco.
 - **Blum 71B3550 — confirmação técnica:** a faixa de distância de furação TB é 3 a 7 mm e o entre-eixos dos furos laterais é 45 mm, com deslocamento excêntrico de 9,5 mm em relação ao eixo do caneco.
 - **Aplicação no Balcão 01 — pendente:** o datum e o valor TB efetivamente aplicável ainda não foram confirmados na aplicação física. Também permanecem pendentes as posições verticais, a profundidade efetiva e a interferência com os componentes da caixa.
-- **Outras famílias:** faixas, datações e padrões de furação de Hettich, Salice, FGVTN ou produtos genéricos não devem ser atribuídos à 71B3550 sem desenho específico.
+- **Outras famílias:** faixas, dimensões e padrões de furação de Hettich, Salice, FGVTN ou produtos genéricos não devem ser atribuídos à 71B3550 sem desenho específico.
 - **Efeito construtivo:** a folga entre porta e montante depende da geometria do braço, do calço, da espessura e do ângulo de abertura. A relação indicada anteriormente não deve ser usada sem o gráfico ou tabela de aplicação do modelo.
 
 #### Padrões de furação para fixação do caneco
@@ -98,7 +98,7 @@ Os ajustes dependem da combinação entre o modelo do braço da dobradiça e o t
 - **Folga mínima de referência:** 0,8 mm.
 - **Ajuste lateral adicional:** quando o ajuste lateral é definido em +2 mm, a tabela acrescenta 0,4 mm.
 - **Folga ajustada:** 0,8 + 0,4 = 1,2 mm.
-- **Aplicação no móvel — pendente:** a tabela exige TB/radio aplicável e não autoriza por si só todas as folgas da porta. A 0,8 mm não deve ser aplicada como folga universal às folgas central, externas, superior ou inferior. A aplicação efetiva permanece pendente até confirmar TB, raio da frente e montagem física.
+- **Aplicação no móvel — pendente:** a tabela exige TB/raio aplicável e não autoriza por si só todas as folgas da porta. A 0,8 mm não deve ser aplicada como folga universal às folgas central, externas, superior ou inferior. A aplicação efetiva permanece pendente até confirmar TB, raio da frente e montagem física.
 
 ---
 
