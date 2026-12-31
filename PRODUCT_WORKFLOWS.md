@@ -15,7 +15,7 @@ As opções e regras de cada móvel devem ser definidas e validadas antes de ser
 ## B. Orçamento personalizado
 
 1. Selecionar um móvel cadastrado e carregar sua configuração padrão.
-2. Alterar, para o cliente, as dimensões e opções efetivamente suportadas pelo modelo.
+2. Alterar na própria tela de orçamento, para o cliente, as dimensões e opções efetivamente suportadas pelo modelo.
 3. Recalcular a construção técnica e os custos com as regras e dados disponíveis; explicitar premissas, estimativas e pendências.
 4. Atualizar o esboço e registrar a configuração usada naquele orçamento.
 5. Preservar a definição original do móvel cadastrado para uso em outros orçamentos.

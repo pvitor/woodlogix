@@ -6,13 +6,15 @@ Este documento registra a arquitetura conceitual aprovada para a evolução do c
 
 O documento diferencia:
 
-- **Estado atual observado:** comportamento identificado no código existente.
+- **Estado observado no registro original:** contexto identificado no código à época; o estado atual é mantido em `PROJECT_STATUS.md`.
 - **Diretriz aprovada:** decisão de negócio que deve orientar a evolução.
 - **Pendente de decisão:** regra que não deve ser presumida até ser definida.
 
 Esta é uma referência arquitetural e de produto; não especifica uma implementação completa nem altera o funcionamento atual.
 
-## 2. Estado atual observado
+## 2. Estado observado no registro original
+
+Esta seção preserva o contexto em que as decisões comerciais foram documentadas. Não é um inventário atualizado de todos os fluxos e componentes: consulte `PROJECT_STATUS.md` para o estado atual, incluindo orçamento avulso independente e implementação parcial de Proposal e de seu cálculo.
 
 O WoodLogix já possui um projeto comercial no funil de vendas, um rascunho ativo de orçamento e exportação de um PDF associado a um projeto. Esses conceitos ainda não formam um fluxo de propostas versionadas.
 
@@ -164,7 +166,9 @@ O `ProposalPdfService` atual é uma base de infraestrutura de geração, mas sua
 ## 9. Princípios arquiteturais
 
 - Manter modelos e regras de domínio sem dependências de Spring, JavaFX ou JPA em `woodlogix-core`.
-- Manter integração JavaFX, serviços de aplicação, entidades JPA, repositórios e configuração SQLite em `woodlogix-desktop`.
+- Manter casos de uso e portas em `woodlogix-application`, dependendo somente de Core.
+- Manter entidades JPA, repositórios, adapters de persistência, SQLite e Flyway exclusivamente em `woodlogix-server`, que expõe os contratos HTTP.
+- Manter integração JavaFX e clientes HTTP em `woodlogix-desktop`, sem persistência JPA, SQLite ou Flyway própria.
 - Preservar responsabilidades distintas para projeto comercial, proposta, versão emitida e orçamento editável.
 - Não usar `SalesStage` como estado de proposta; ele continua representando o andamento do projeto no funil.
 - Não tratar o rascunho como proposta emitida nem como histórico imutável.
@@ -176,7 +180,9 @@ O `ProposalPdfService` atual é uma base de infraestrutura de geração, mas sua
 
 As decisões abaixo continuam pendentes e não devem ser presumidas durante a implementação. Elas são separadas pelo marco que bloqueiam.
 
-### 10.1 Bloqueiam o cálculo comercial
+### 10.1 Bloqueiam a definição completa do cálculo comercial
+
+Essas decisões pendentes não negam a existência de cálculos parciais implementados; consulte `PROJECT_STATUS.md` para seus limites e integração.
 
 1. **Regras fiscais detalhadas:** tratamentos e alíquotas por categoria de produto ou serviço, inclusive exceções ainda não especificadas.
 2. **Condições comerciais:** estrutura dos campos e quais condições são obrigatórias ou opcionais.
