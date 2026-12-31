@@ -14,6 +14,9 @@ public final class FurnitureCommercialComposition {
     private final List<HardwareUsage> hardwareUsages;
     private final double calculatedSubtotal;
     private final double estimatedSubtotal;
+    private final double sheetPurchaseSubtotal;
+    private final double nominalWasteFactorPercentage;
+    private final List<String> assumptions;
     private final boolean incomplete;
 
     public FurnitureCommercialComposition(
@@ -23,6 +26,9 @@ public final class FurnitureCommercialComposition {
             List<HardwareUsage> hardwareUsages,
             double calculatedSubtotal,
             double estimatedSubtotal,
+            double sheetPurchaseSubtotal,
+            double nominalWasteFactorPercentage,
+            List<String> assumptions,
             boolean incomplete) {
         this.calculatedLines = copyLines(
                 calculatedLines, "calculatedLines");
@@ -46,8 +52,32 @@ public final class FurnitureCommercialComposition {
             throw new IllegalArgumentException(
                     "estimatedSubtotal must be non-negative and finite");
         }
+        if (!Double.isFinite(sheetPurchaseSubtotal)
+                || sheetPurchaseSubtotal < 0) {
+            throw new IllegalArgumentException(
+                    "sheetPurchaseSubtotal must be non-negative and finite");
+        }
+        if (!Double.isFinite(nominalWasteFactorPercentage)
+                || nominalWasteFactorPercentage < 0) {
+            throw new IllegalArgumentException(
+                    "nominalWasteFactorPercentage must be non-negative and finite");
+        }
+        Objects.requireNonNull(assumptions, "assumptions must not be null");
+        List<String> copiedAssumptions = new ArrayList<>(assumptions.size());
+        for (String assumption : assumptions) {
+            Objects.requireNonNull(
+                    assumption, "assumptions must not contain null");
+            if (assumption.isBlank()) {
+                throw new IllegalArgumentException(
+                        "assumptions must not contain blank text");
+            }
+            copiedAssumptions.add(assumption);
+        }
         this.calculatedSubtotal = calculatedSubtotal;
         this.estimatedSubtotal = estimatedSubtotal;
+        this.sheetPurchaseSubtotal = sheetPurchaseSubtotal;
+        this.nominalWasteFactorPercentage = nominalWasteFactorPercentage;
+        this.assumptions = List.copyOf(copiedAssumptions);
         this.incomplete = incomplete;
     }
 

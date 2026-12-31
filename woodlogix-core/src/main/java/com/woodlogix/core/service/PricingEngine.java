@@ -43,6 +43,23 @@ public class PricingEngine {
                 .sum();
     }
 
+    public double calculateExactSheetMaterialCost(
+            List<Workpiece> workpieces) {
+        Objects.requireNonNull(workpieces, "workpieces must not be null");
+        Map<MaterialKey, MaterialConsumption> consumptionByMaterial =
+                groupWorkpiecesByMaterial(workpieces);
+        requireKnownMaterialPrices(consumptionByMaterial);
+        double totalCost = 0;
+        for (MaterialConsumption consumption : consumptionByMaterial.values()) {
+            double exactSheetFraction =
+                    consumption.areaSquareMeters
+                            / consumption.material.getAreaSquareMeters();
+            totalCost += exactSheetFraction
+                    * consumption.material.getPricePerSheet();
+        }
+        return totalCost;
+    }
+
     private Map<MaterialKey, MaterialConsumption> groupWorkpiecesByMaterial(
             List<Workpiece> workpieces
     ) {

@@ -23,6 +23,7 @@ public final class FurnitureCommercialCalculator {
     public FurnitureCommercialComposition calculate(
             ResolvedFurnitureConfiguration resolved) {
         Objects.requireNonNull(resolved, "resolved must not be null");
+        double nominalWasteFactorPercentage = 0;
 
         List<FurnitureCommercialLine> calculatedLines = new ArrayList<>();
         List<Workpiece> pricedCalculatedWorkpieces = new ArrayList<>();
@@ -78,12 +79,31 @@ public final class FurnitureCommercialCalculator {
             pendingLines.add(FurnitureCommercialLine.pending(pendingData));
         }
 
+        List<Workpiece> pricedSheetWorkpieces = new ArrayList<>(
+                pricedCalculatedWorkpieces.size()
+                        + pricedEstimatedWorkpieces.size());
+        pricedSheetWorkpieces.addAll(pricedCalculatedWorkpieces);
+        pricedSheetWorkpieces.addAll(pricedEstimatedWorkpieces);
+
+        double sheetPurchaseSubtotal =
+                pricingEngine.calculateSheetConsumption(
+                        pricedSheetWorkpieces,
+                        nominalWasteFactorPercentage);
         double calculatedSubtotal =
-                pricingEngine.calculateSheetConsumption(
-                        pricedCalculatedWorkpieces, 0);
+                pricingEngine.calculateExactSheetMaterialCost(
+                        pricedCalculatedWorkpieces);
         double estimatedSubtotal =
-                pricingEngine.calculateSheetConsumption(
-                        pricedEstimatedWorkpieces, 0);
+                pricingEngine.calculateExactSheetMaterialCost(
+                        pricedEstimatedWorkpieces);
+
+        List<String> commercialAssumptions =
+                new ArrayList<>(resolved.getAssumptions());
+        commercialAssumptions.add(
+                "Desperdício nominal de chapas usado nesta composição: 0%.");
+        commercialAssumptions.add(
+                "O custo comercial atual contempla somente chapas; "
+                        + "não inclui fita, ferragens, mão de obra, "
+                        + "máquinas, operações ou portas definitivas.");
 
         boolean incomplete =
                 !resolved.getPendingTechnicalData().isEmpty()
@@ -102,6 +122,9 @@ public final class FurnitureCommercialCalculator {
                 resolved.getHardwareUsages(),
                 calculatedSubtotal,
                 estimatedSubtotal,
+                sheetPurchaseSubtotal,
+                nominalWasteFactorPercentage,
+                commercialAssumptions,
                 incomplete);
     }
 }

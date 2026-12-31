@@ -60,6 +60,21 @@ class PricingEngineTest {
     }
 
     @Test
+    void calculatesExactMaterialAreaCostWithoutRoundingChapas() {
+        Workpiece workpiece = workpiece("panel", standardMdf, null,
+                2000, 1400, 1, false, false, false, false);
+
+        assertEquals(200 * 2.8 / 5.06,
+                pricingEngine.calculateExactSheetMaterialCost(
+                        List.of(workpiece)),
+                0.000001);
+        assertEquals(200,
+                pricingEngine.calculateSheetConsumption(
+                        List.of(workpiece), 0),
+                0.000001);
+    }
+
+    @Test
     void calculatesBaseCostAndSuggestedPriceUsingSalesMargin() {
         Workpiece workpiece = workpiece("small-panel", standardMdf,
                 new EdgeBanding("edge-1", "PVC", 22, 3), 1000, 500, 1,
@@ -101,6 +116,9 @@ class PricingEngineTest {
                 assertThrows(MaterialPricePendingException.class,
                         () -> pricingEngine.calculateSheetConsumption(
                                 List.of(workpiece), 0));
+        assertThrows(MaterialPricePendingException.class,
+                () -> pricingEngine.calculateExactSheetMaterialCost(
+                        List.of(workpiece)));
 
         assertEquals(List.of("mdf-zero"), exception.getMaterialIds());
         assertEquals(1, pricingEngine.calculateSheetCount(List.of(workpiece), 0));

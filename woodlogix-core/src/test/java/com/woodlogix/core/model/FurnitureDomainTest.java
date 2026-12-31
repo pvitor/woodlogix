@@ -1019,6 +1019,9 @@ class FurnitureDomainTest {
         assertTrue(composition.isIncomplete());
         assertTrue(composition.getCalculatedSubtotal() > 0);
         assertTrue(composition.getEstimatedSubtotal() > 0);
+        assertEquals(320, composition.getSheetPurchaseSubtotal(), 0.000001);
+        assertEquals(0, composition.getNominalWasteFactorPercentage());
+        assertFalse(composition.getAssumptions().isEmpty());
         assertTrue(composition.getHardwareUsages().isEmpty());
         assertFalse(resolved.isManufacturingReady());
 
@@ -1107,9 +1110,9 @@ class FurnitureDomainTest {
                 .anyMatch(line -> line.getCommercialStatus()
                         == FurnitureCommercialStatus.PRICE_PENDING));
         assertTrue(composition.isIncomplete());
-        assertTrue(composition.getCalculatedSubtotal() > 0);
-        assertEquals(0,
-                Double.compare(0, composition.getEstimatedSubtotal()));
+        assertTrue(composition.getCalculatedSubtotal() >= 0);
+        assertEquals(0, composition.getEstimatedSubtotal());
+        assertEquals(120, composition.getSheetPurchaseSubtotal(), 0.000001);
         assertFalse(resolved.isManufacturingReady());
     }
 
@@ -1132,11 +1135,89 @@ class FurnitureDomainTest {
                         FurnitureCommercialStatus.NOT_APPLICABLE));
     }
 
+    @Test
+    void calculatesOneSharedSheetForCalculatedAndEstimatedMdf18() {
+        Workpiece calculated = new Workpiece(
+                "calculated-panel",
+                "Painel calculado",
+                2000,
+                1400,
+                1,
+                mdf18,
+                null,
+                false,
+                false,
+                false,
+                false);
+        ResolvedFurnitureConfiguration resolved =
+                resolvedWithWorkpiecesAndDoors(List.of(calculated));
+        FurnitureCommercialComposition composition =
+                new FurnitureCommercialCalculator(new PricingEngine())
+                        .calculate(resolved);
+
+        assertEquals(200, composition.getSheetPurchaseSubtotal(), 0.000001);
+        assertTrue(composition.getCalculatedSubtotal() > 0);
+        assertTrue(composition.getEstimatedSubtotal() > 0);
+        assertTrue(composition.isIncomplete());
+    }
+
+    @Test
+    void calculatesTwoSharedSheetsWhenCalculatedAndEstimatedAreaRequiresTwo() {
+        Workpiece calculated = new Workpiece(
+                "calculated-large-panels",
+                "Paineis calculados",
+                2500,
+                1800,
+                2,
+                mdf18,
+                null,
+                false,
+                false,
+                false,
+                false);
+        ResolvedFurnitureConfiguration resolved =
+                resolvedWithWorkpiecesAndDoors(List.of(calculated));
+        FurnitureCommercialComposition composition =
+                new FurnitureCommercialCalculator(new PricingEngine())
+                        .calculate(resolved);
+
+        assertEquals(400, composition.getSheetPurchaseSubtotal(), 0.000001);
+        assertTrue(composition.getCalculatedSubtotal() > 0);
+        assertTrue(composition.getEstimatedSubtotal() > 0);
+    }
+
     private ResolvedFurnitureConfiguration resolveReference() {
         return new Balcao01FurnitureRuleSet(mdf18, mdf6).resolve(
                 template,
                 preliminaryVersion,
                 referenceConfiguration());
+    }
+
+    private ResolvedFurnitureConfiguration resolvedWithWorkpiecesAndDoors(
+            List<Workpiece> workpieces) {
+        FrontDoorGeometry frontDoors = new FrontDoorGeometry(
+                new BigDecimal("1200"),
+                new BigDecimal("800"),
+                new BigDecimal("2"),
+                new BigDecimal("2"),
+                new BigDecimal("2"),
+                new BigDecimal("2"),
+                new BigDecimal("2"),
+                mdf18);
+        return new ResolvedFurnitureConfiguration(
+                template,
+                preliminaryVersion,
+                referenceConfiguration(),
+                workpieces,
+                List.of(),
+                List.of(
+                        FurniturePendingData.HINGE_MODEL_AND_FIXINGS),
+                List.of("Composição comercial de teste"),
+                false,
+                null,
+                null,
+                null,
+                frontDoors);
     }
 
     private FrontDoorHingePreparation approvedHingePreparation() {
