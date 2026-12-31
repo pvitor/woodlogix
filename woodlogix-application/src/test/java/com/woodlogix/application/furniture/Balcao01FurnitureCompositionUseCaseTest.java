@@ -7,7 +7,6 @@ import com.woodlogix.application.material.MaterialRow;
 import com.woodlogix.application.transaction.TransactionPort;
 import com.woodlogix.core.model.Balcao01Template;
 import com.woodlogix.core.model.FurnitureCommercialStatus;
-import com.woodlogix.core.model.FurnitureConfiguration;
 import com.woodlogix.core.model.FurniturePendingData;
 import com.woodlogix.core.model.FurnitureTechnicalStatus;
 import com.woodlogix.core.model.Workpiece;
@@ -36,17 +35,16 @@ class Balcao01FurnitureCompositionUseCaseTest {
     void resolvesAndComposesOncePreservingBothResults() {
         CountingPricingEngine pricingEngine = new CountingPricingEngine();
         Fixture fixture = new Fixture(pricingEngine, mdf18(), mdf6());
-        FurnitureConfiguration configuration = referenceConfiguration();
-
         Balcao01FurnitureCompositionResult result = fixture.useCase.calculate(
-                configuration, "mdf18", "mdf6");
+                "mdf18", "mdf6");
 
         assertEquals(List.of("read", "find:mdf18", "find:mdf6"), fixture.events);
         assertEquals(1, pricingEngine.sheetConsumptionCalls);
         assertSame(Balcao01Template.TEMPLATE, result.resolved().getTemplate());
         assertSame(Balcao01Template.PRELIMINARY_VERSION,
                 result.resolved().getTemplateVersion());
-        assertSame(configuration, result.resolved().getConfiguration());
+        assertSame(Balcao01Template.REFERENCE_CONFIGURATION,
+                result.resolved().getConfiguration());
         assertFalse(result.resolved().isManufacturingReady());
 
         var composition = result.composition();
@@ -111,7 +109,7 @@ class Balcao01FurnitureCompositionUseCaseTest {
 
         assertThrows(MaterialNotFoundException.class,
                 () -> fixture.useCase.calculate(
-                        referenceConfiguration(), "missing-mdf18", "mdf6"));
+                        "missing-mdf18", "mdf6"));
 
         assertEquals(List.of("read", "find:missing-mdf18"), fixture.events);
     }
@@ -121,7 +119,7 @@ class Balcao01FurnitureCompositionUseCaseTest {
         Fixture fixture = new Fixture(new PricingEngine(), mdf18());
 
         Balcao01FurnitureCompositionResult result = fixture.useCase.calculate(
-                referenceConfiguration(), "mdf18", null);
+                "mdf18", null);
 
         assertEquals(List.of("read", "find:mdf18"), fixture.events);
         assertTrue(result.resolved().getPendingTechnicalData()
@@ -138,29 +136,9 @@ class Balcao01FurnitureCompositionUseCaseTest {
 
         assertThrows(MaterialNotFoundException.class,
                 () -> fixture.useCase.calculate(
-                        referenceConfiguration(), "mdf18", "missing-mdf6"));
+                        "mdf18", "missing-mdf6"));
 
         assertEquals(List.of("read", "find:mdf18", "find:missing-mdf6"),
-                fixture.events);
-    }
-
-    @Test
-    void invalidConfigurationIsRejectedByResolver() {
-        Fixture fixture = new Fixture(new PricingEngine(), mdf18(), mdf6());
-        FurnitureConfiguration invalidForRuleSet = new FurnitureConfiguration(
-                new BigDecimal("1100"),
-                new BigDecimal("550"),
-                new BigDecimal("900"),
-                new BigDecimal("800"),
-                new BigDecimal("100"),
-                2,
-                1,
-                new BigDecimal("6"));
-
-        assertThrows(IllegalArgumentException.class,
-                () -> fixture.useCase.calculate(
-                        invalidForRuleSet, "mdf18", "mdf6"));
-        assertEquals(List.of("read", "find:mdf18", "find:mdf6"),
                 fixture.events);
     }
 
@@ -170,7 +148,7 @@ class Balcao01FurnitureCompositionUseCaseTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> fixture.useCase.calculate(
-                        referenceConfiguration(), "mdf18", " "));
+                        "mdf18", " "));
 
         assertTrue(fixture.events.isEmpty());
     }
@@ -193,18 +171,6 @@ class Balcao01FurnitureCompositionUseCaseTest {
                 new BigDecimal("2750"),
                 new BigDecimal("1840"),
                 new BigDecimal(price));
-    }
-
-    private static FurnitureConfiguration referenceConfiguration() {
-        return new FurnitureConfiguration(
-                new BigDecimal("1200"),
-                new BigDecimal("550"),
-                new BigDecimal("900"),
-                new BigDecimal("800"),
-                new BigDecimal("100"),
-                2,
-                1,
-                new BigDecimal("6"));
     }
 
     private static final class Fixture

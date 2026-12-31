@@ -4,7 +4,6 @@ import com.woodlogix.core.model.Balcao01Template;
 import com.woodlogix.core.model.FurnitureCommercialComposition;
 import com.woodlogix.core.model.FurnitureCommercialLine;
 import com.woodlogix.core.model.FurnitureCommercialStatus;
-import com.woodlogix.core.model.FurnitureConfiguration;
 import com.woodlogix.core.model.FurnitureSolidComponent;
 import com.woodlogix.core.model.FurnitureTechnicalStatus;
 import com.woodlogix.core.model.Material;
@@ -158,19 +157,9 @@ class FurnitureCommercialCompositionServiceTest {
                 2750,
                 1840,
                 120);
-        FurnitureConfiguration configuration = new FurnitureConfiguration(
-                new BigDecimal("1200"),
-                new BigDecimal("550"),
-                new BigDecimal("900"),
-                new BigDecimal("800"),
-                new BigDecimal("100"),
-                2,
-                1,
-                new BigDecimal("6"));
-
         return new Balcao01FurnitureRuleSet(mdf18, mdf6).resolve(
                 Balcao01Template.TEMPLATE,
                 Balcao01Template.PRELIMINARY_VERSION,
-                configuration);
+                Balcao01Template.REFERENCE_CONFIGURATION);
     }
 }

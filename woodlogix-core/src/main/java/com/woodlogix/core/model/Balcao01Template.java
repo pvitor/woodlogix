@@ -1,5 +1,7 @@
 package com.woodlogix.core.model;
 
+import java.math.BigDecimal;
+
 public final class Balcao01Template {
     public static final String RULE_SET_ID = "BALCAO-01-PREVIEW-1";
 
@@ -15,6 +17,17 @@ public final class Balcao01Template {
                     "1-preliminary",
                     RULE_SET_ID,
                     false);
+
+    public static final FurnitureConfiguration REFERENCE_CONFIGURATION =
+            new FurnitureConfiguration(
+                    new BigDecimal("1200"),
+                    new BigDecimal("550"),
+                    new BigDecimal("900"),
+                    new BigDecimal("800"),
+                    new BigDecimal("100"),
+                    2,
+                    1,
+                    new BigDecimal("6"));
 
     private Balcao01Template() {
     }

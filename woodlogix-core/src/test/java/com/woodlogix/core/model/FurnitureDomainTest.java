@@ -1511,15 +1511,7 @@ class FurnitureDomainTest {
     }
 
     private FurnitureConfiguration referenceConfiguration() {
-        return new FurnitureConfiguration(
-                new BigDecimal("1200"),
-                new BigDecimal("550"),
-                new BigDecimal("900"),
-                new BigDecimal("800"),
-                new BigDecimal("100"),
-                2,
-                1,
-                new BigDecimal("6"));
+        return Balcao01Template.REFERENCE_CONFIGURATION;
     }
 
     private FurnitureTemplateVersion approvedVersion(String versionId) {

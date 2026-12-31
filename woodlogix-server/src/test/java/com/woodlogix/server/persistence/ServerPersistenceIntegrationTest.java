@@ -32,13 +32,13 @@ import com.woodlogix.core.enums.CurrencyCode;
 import com.woodlogix.core.enums.SalesStage;
 import com.woodlogix.core.enums.VisibleEdge;
 import com.woodlogix.core.model.CommercialTermsDraft;
+import com.woodlogix.core.model.Balcao01Template;
 import com.woodlogix.core.model.CatalogReference;
 import com.woodlogix.core.model.CatalogType;
 import com.woodlogix.core.model.ContactSnapshot;
 import com.woodlogix.core.model.CustomerSnapshot;
 import com.woodlogix.core.model.FixedDiscountInput;
 import com.woodlogix.core.model.FurnitureCommercialStatus;
-import com.woodlogix.core.model.FurnitureConfiguration;
 import com.woodlogix.core.model.InstallationTerms;
 import com.woodlogix.core.model.InternalCostBreakdown;
 import com.woodlogix.core.model.LeadTime;
@@ -106,6 +106,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -256,15 +257,12 @@ class ServerPersistenceIntegrationTest {
         MaterialCatalog catalog = bean(MaterialCatalog.class);
         var mdf18 = catalog.create(materialInput("MDF 18", "18"));
         var mdf6 = catalog.create(materialInput("MDF 6", "6"));
-        FurnitureConfiguration configuration = new FurnitureConfiguration(
-                money("1200"), money("550"), money("900"), money("800"),
-                money("100"), 2, 1, money("6"));
-
         Balcao01FurnitureCompositionResult result =
                 bean(Balcao01FurnitureCompositionUseCase.class).calculate(
-                        configuration, mdf18.id(), mdf6.id());
+                        mdf18.id(), mdf6.id());
 
-        assertEquals(configuration, result.resolved().getConfiguration());
+        assertSame(Balcao01Template.REFERENCE_CONFIGURATION,
+                result.resolved().getConfiguration());
         assertFalse(result.resolved().isManufacturingReady());
         assertEquals(result.resolved().getWorkpieces().size(),
                 result.composition().getCalculatedLines().size());

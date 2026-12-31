@@ -5,7 +5,6 @@ import com.woodlogix.application.material.MaterialNotFoundException;
 import com.woodlogix.application.material.MaterialRow;
 import com.woodlogix.application.transaction.TransactionPort;
 import com.woodlogix.core.model.Balcao01Template;
-import com.woodlogix.core.model.FurnitureConfiguration;
 import com.woodlogix.core.model.Material;
 import com.woodlogix.core.model.ResolvedFurnitureConfiguration;
 import com.woodlogix.core.service.Balcao01FurnitureRuleSet;
@@ -30,10 +29,8 @@ public final class Balcao01FurnitureCompositionUseCase {
     }
 
     public Balcao01FurnitureCompositionResult calculate(
-            FurnitureConfiguration configuration,
             String mdf18MaterialId,
             String mdf6MaterialId) {
-        Objects.requireNonNull(configuration, "configuration must not be null");
         requireMaterialId(mdf18MaterialId, "mdf18MaterialId");
         if (mdf6MaterialId != null) {
             requireMaterialId(mdf6MaterialId, "mdf6MaterialId");
@@ -48,7 +45,7 @@ public final class Balcao01FurnitureCompositionUseCase {
                     new Balcao01FurnitureRuleSet(mdf18, mdf6).resolve(
                             Balcao01Template.TEMPLATE,
                             Balcao01Template.PRELIMINARY_VERSION,
-                            configuration);
+                            Balcao01Template.REFERENCE_CONFIGURATION);
             return new Balcao01FurnitureCompositionResult(
                     resolved,
                     compositionService.calculate(resolved));
