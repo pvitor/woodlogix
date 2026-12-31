@@ -1,6 +1,7 @@
 package com.woodlogix.desktop.config;
 
 import com.woodlogix.desktop.api.client.ApiHttpClient;
+import com.woodlogix.desktop.api.client.Balcao01CommercialCompositionApiClient;
 import com.woodlogix.desktop.api.client.CustomerApiClient;
 import com.woodlogix.desktop.api.client.EdgeBandingApiClient;
 import com.woodlogix.desktop.api.client.EnvironmentApiClient;
@@ -68,6 +69,13 @@ public class ApiClientConfiguration {
     @Bean
     public MaterialApiClient materialApiClient(ApiHttpClient apiHttpClient) {
         return new MaterialApiClient(apiHttpClient);
+    }
+
+    @Bean
+    public Balcao01CommercialCompositionApiClient balcao01CommercialCompositionApiClient(
+            ApiHttpClient apiHttpClient
+    ) {
+        return new Balcao01CommercialCompositionApiClient(apiHttpClient);
     }
 
     @Bean

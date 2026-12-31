@@ -1,15 +1,21 @@
 package com.woodlogix.desktop.server;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.woodlogix.desktop.api.client.ApiHttpClient;
+import com.woodlogix.desktop.api.client.Balcao01CommercialCompositionApiClient;
 import com.woodlogix.desktop.api.client.CustomerApiClient;
+import com.woodlogix.desktop.api.client.MaterialApiClient;
+import com.woodlogix.desktop.api.dto.Balcao01CommercialCompositionRequest;
 import com.woodlogix.desktop.api.dto.CustomerRequest;
 import com.woodlogix.desktop.api.dto.CustomerResponse;
+import com.woodlogix.desktop.api.dto.MaterialRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
@@ -241,6 +247,56 @@ class LocalServerLifecycleTest {
                 System.setProperty(LocalServerLifecycle.SERVER_DATABASE_PROPERTY,
                         previousServerDatabase);
             }
+        }
+    }
+
+    @Test
+    void consumesCompleteBalcaoCompositionFromEmbeddedServer() throws Exception {
+        int port = availablePort();
+        LocalServerLifecycle lifecycle = new LocalServerLifecycle(
+                properties(port, temporaryDirectory.resolve("balcao-composition.db")));
+        try {
+            lifecycle.start();
+            ApiHttpClient http = new ApiHttpClient(
+                    lifecycle.getBaseUri(), Duration.ofSeconds(2), Duration.ofSeconds(10));
+            MaterialApiClient materials = new MaterialApiClient(http);
+            String mdf18 = materials.create(new MaterialRequest(
+                    "MDF 18", "White", new BigDecimal("18"),
+                    new BigDecimal("2750"), new BigDecimal("1840"),
+                    new BigDecimal("200"))).id();
+            String mdf6 = materials.create(new MaterialRequest(
+                    "MDF 6", "White", new BigDecimal("6"),
+                    new BigDecimal("2750"), new BigDecimal("1840"),
+                    new BigDecimal("120"))).id();
+            var request = new Balcao01CommercialCompositionRequest(mdf18, mdf6);
+            var client = new Balcao01CommercialCompositionApiClient(http);
+            var result = client.calculate(request);
+            var withoutMdf6 = client.calculate(
+                    new Balcao01CommercialCompositionRequest(mdf18, null));
+            ObjectMapper mapper = new ObjectMapper();
+            HttpResponse<String> raw = HttpClient.newHttpClient().send(
+                    HttpRequest.newBuilder(lifecycle.getBaseUri().resolve(
+                                    "furniture/balcao-01/commercial-composition"))
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString(
+                                    mapper.writeValueAsString(request)))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString());
+
+            assertEquals(200, raw.statusCode());
+            assertEquals(mapper.readTree(raw.body()),
+                    mapper.readTree(mapper.writeValueAsString(result)));
+            assertEquals(6, result.composition().calculatedLines().size());
+            assertEquals(2, result.composition().estimatedLines().size());
+            assertEquals("PRICE_PENDING",
+                    result.composition().solidComponents().get(0).commercialStatus());
+            assertTrue(result.composition().incomplete());
+            assertFalse(result.resolved().manufacturingReady());
+            assertTrue(withoutMdf6.resolved().pendingTechnicalData().contains(
+                    "MDF6_MATERIAL_REQUIRED"));
+            assertEquals(5, withoutMdf6.composition().calculatedLines().size());
+        } finally {
+            lifecycle.close();
         }
     }
 

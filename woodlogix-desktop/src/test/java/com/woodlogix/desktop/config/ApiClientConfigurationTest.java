@@ -1,6 +1,7 @@
 package com.woodlogix.desktop.config;
 
 import com.woodlogix.desktop.api.client.ApiHttpClient;
+import com.woodlogix.desktop.api.client.Balcao01CommercialCompositionApiClient;
 import com.woodlogix.desktop.api.client.CustomerApiClient;
 import com.woodlogix.desktop.api.client.EnvironmentApiClient;
 import com.woodlogix.desktop.api.client.EstimateDraftApiClient;
@@ -72,6 +73,8 @@ class ApiClientConfigurationTest {
         ApiHttpClient httpClient = configuration.apiHttpClient();
 
         assertInstanceOf(CustomerApiClient.class, configuration.customerApiClient(httpClient));
+        assertInstanceOf(Balcao01CommercialCompositionApiClient.class,
+                configuration.balcao01CommercialCompositionApiClient(httpClient));
         assertInstanceOf(EnvironmentApiClient.class, configuration.environmentApiClient(httpClient));
         assertInstanceOf(SalesPipelineApiClient.class,
                 configuration.salesPipelineApiClient(httpClient));
@@ -121,6 +124,8 @@ class ApiClientConfigurationTest {
 
         try (ConfigurableApplicationContext context =
                      application.run("--logging.level.root=ERROR")) {
+            assertEquals(1,
+                    context.getBeansOfType(Balcao01CommercialCompositionApiClient.class).size());
             assertInstanceOf(ProposalApiClient.class,
                     context.getBean(ProposalApiClient.class));
             assertInstanceOf(ProposalMapper.class,
