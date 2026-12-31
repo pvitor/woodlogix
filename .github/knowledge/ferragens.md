@@ -67,12 +67,14 @@ Como prática usual em muitas portas de móveis sob medida, usam-se **dobradiça
 
 #### Distância de furação da borda da porta ($TB$ ou $K$)
 - A definição do datum de $TB$/$K$ deve ser lida no desenho do fabricante; não assumir que corresponde à borda do furo em vez do centro do caneco.
-- **Faixas anteriormente indicadas — pendentes de validação técnica:** Blum CLIP top 110°: $TB = 3\text{ a }7\text{ mm}$; Hettich Sensys 8645i: $K = 3\text{ a }7\text{ mm}$; centros de furo indicados entre 20,5 mm e 24,5 mm. A relação numérica depende da definição da cota no desenho e não foi verificada para códigos exatos.
+- **Blum 71B3550 — confirmação técnica:** a faixa de distância de furação TB é 3 a 7 mm e o entre-eixos dos furos laterais é 45 mm, com deslocamento excêntrico de 9,5 mm em relação ao eixo do caneco.
+- **Aplicação no Balcão 01 — pendente:** o datum e o valor TB efetivamente aplicável ainda não foram confirmados na aplicação física. Também permanecem pendentes as posições verticais, a profundidade efetiva e a interferência com os componentes da caixa.
+- **Outras famílias:** faixas, datações e padrões de furação de Hettich, Salice, FGVTN ou produtos genéricos não devem ser atribuídos à 71B3550 sem desenho específico.
 - **Efeito construtivo:** a folga entre porta e montante depende da geometria do braço, do calço, da espessura e do ângulo de abertura. A relação indicada anteriormente não deve ser usada sem o gráfico ou tabela de aplicação do modelo.
 
 #### Padrões de furação para fixação do caneco
 Os orifícios laterais para parafusos ou buchas expansivas (buchas ø8 ou ø10 mm / *Inserta* / *Press-in*) devem seguir o desenho da dobradiça e do sistema de fixação selecionados. As matrizes previamente listadas permanecem **pendentes de validação técnica** e não são exclusivas de uma marca:
-- **45 / 9,5 mm:** entre-eixos e datum anteriormente indicados; não verificados para modelo.
+- **Blum 71B3550:** 45 / 9,5 mm identifica o entre-eixos e o deslocamento excêntrico do produto, mas não libera por si só a posição dos furos no Balcão 01.
 - **48 / 6 mm:** entre-eixos e datum anteriormente indicados; não verificados para modelo.
 - **52 / 5,5 mm:** entre-eixos e datum anteriormente indicados; não verificados para modelo.
 - Atribuições anteriores a Blum, Hettich, Salice, FGVTN ou produtos genéricos não têm comprovação documental no material rastreável consultado. Não associar uma matriz exclusivamente a uma marca nem presumir intercambiabilidade.
@@ -90,6 +92,13 @@ Os ajustes dependem da combinação entre o modelo do braço da dobradiça e o t
   - Ajuste vertical: depende da placa; para a placa Blum 173L6100, o ajuste é $\pm 3\text{ mm}$.
 - **Outras variantes e fabricantes:** o mecanismo e os cursos de ajuste lateral e de profundidade dependem do modelo; não aplicar automaticamente os limites da 71B3550 a outra dobradiça.
 - **Ajuste de altura (vertical):** depende do calço e fixação; valores anteriormente indicados de $\pm 2$ mm não foram verificados: **pendente de validação por modelo**.
+
+#### Folga mínima de referência da combinação do Balcão 01
+- **Especificação confirmada para a combinação:** Blum 71B3550, porta MDF 18 mm, distância B = 5 mm, placa 173L6100 com H nominal 0 mm e overlay OL = 16 mm.
+- **Folga mínima de referência:** 0,8 mm.
+- **Ajuste lateral adicional:** quando o ajuste lateral é definido em +2 mm, a tabela acrescenta 0,4 mm.
+- **Folga ajustada:** 0,8 + 0,4 = 1,2 mm.
+- **Aplicação no móvel — pendente:** a tabela exige TB/radio aplicável e não autoriza por si só todas as folgas da porta. A 0,8 mm não deve ser aplicada como folga universal às folgas central, externas, superior ou inferior. A aplicação efetiva permanece pendente até confirmar TB, raio da frente e montagem física.
 
 ---
 
@@ -381,10 +390,10 @@ Documentação técnica oficial consultada em **2026-11-07**. Referências sem c
   - Link direto para a página do gráfico: https://publications.blum.com/2024/catalogue/en/718/
   - O sumário da publicação lista capítulos de dobradiças nas pp. 72–161 e de corrediças nas pp. 410–505. A consulta ao sumário não valida as especificações de modelo citadas neste documento; deve-se localizar a página de produto/instruções exata antes de confirmar dados dessas famílias.
 - **[F7] Julius Blum GmbH:** *Concealed Hinges*, catálogo técnico 2025.
-  - Ficha técnica 71B3550: https://www.blum.org.uk/pdf/HI71B3550-spec.pdf
   - Catálogo completo: https://d2.blum.com/services/BEC003/concealedhinges_ep_dok_bus_%24sen-us_%24aof_%24v18.pdf
   - Página 10: geometria da CLIP top BLUMOTION 110°, fórmula FD + B - H = OL e tabela de folga mínima.
   - Página 48: placa Blum 173L6100.
+  - A URL `https://www.blum.org.uk/pdf/HI71B3550-spec.pdf` fornecida anteriormente retorna 404 e não é usada nesta documentação como ficha validada.
 - **[F2] Hettich:** *Sensys – Hettich Technical Assistant*, página dinâmica oficial consultada como índice de produto, sem confirmação dos valores numéricos citados.
   - Link direto: https://hta.hettich.com/en-de/hinges/sensys/
   - Documento relacionado encontrado no domínio oficial: *Fast assembly concealed hinge with integrated Silent System*, catálogo técnico TA 2016_01, seção/arquivo `bk_39.pdf`: https://catalog.hettich.com/General/TA_2016_01/en_DE/catalogs/TA_2016_01_en_DE/pdf/save/bk_39.pdf
