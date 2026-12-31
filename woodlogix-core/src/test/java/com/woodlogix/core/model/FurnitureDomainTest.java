@@ -194,6 +194,10 @@ class FurnitureDomainTest {
         assertDecimal("8.5", hinges.getPhysicalPlateHeightMm());
         assertDecimal("-3", hinges.getVerticalAdjustmentMinimumMm());
         assertDecimal("3", hinges.getVerticalAdjustmentMaximumMm());
+        assertDecimal("-2", hinges.getLateralAdjustmentMinimumMm());
+        assertDecimal("2", hinges.getLateralAdjustmentMaximumMm());
+        assertDecimal("-2", hinges.getDepthAdjustmentMinimumMm());
+        assertDecimal("3", hinges.getDepthAdjustmentMaximumMm());
         assertDecimal("16", hinges.getNominalOverlayMm());
         assertDecimal("0.8", hinges.getMinimumReferenceGapMm());
         assertEquals(

@@ -69,6 +69,10 @@ public final class FrontDoorHingePreparation {
     private final BigDecimal physicalPlateHeightMm;
     private final BigDecimal verticalAdjustmentMinimumMm;
     private final BigDecimal verticalAdjustmentMaximumMm;
+    private final BigDecimal lateralAdjustmentMinimumMm;
+    private final BigDecimal lateralAdjustmentMaximumMm;
+    private final BigDecimal depthAdjustmentMinimumMm;
+    private final BigDecimal depthAdjustmentMaximumMm;
     private final BigDecimal nominalOverlayMm;
     private final BigDecimal minimumReferenceGapMm;
     private final MinimumReferenceGapScopeStatus minimumReferenceGapScopeStatus;
@@ -137,6 +141,10 @@ public final class FrontDoorHingePreparation {
         this.verticalAdjustmentMaximumMm = requireNonNegative(
                 verticalAdjustmentMaximumMm,
                 "verticalAdjustmentMaximumMm").stripTrailingZeros();
+        this.lateralAdjustmentMinimumMm = new BigDecimal("-2");
+        this.lateralAdjustmentMaximumMm = new BigDecimal("2");
+        this.depthAdjustmentMinimumMm = new BigDecimal("-2");
+        this.depthAdjustmentMaximumMm = new BigDecimal("3");
         this.nominalOverlayMm = requirePositive(
                 nominalOverlayMm, "nominalOverlayMm").stripTrailingZeros();
         this.minimumReferenceGapMm = requirePositive(

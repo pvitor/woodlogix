@@ -49,16 +49,21 @@ Como prática usual em muitas portas de móveis sob medida, usam-se **dobradiça
 > **Alerta de fabricação:** as cotas de profundidade e entre-furos dependem do modelo. Como prática de oficina, verificar/recalibrar o gabarito após troca de ferragem; incompatibilidade pode causar dano ao painel ou desalinhamento.
 
 #### Diâmetro e profundidade do caneco (copo ø35 mm)
-- **Blum CLIP top BLUMOTION 110° (com amortecedor integrado) — pendente de validação técnica:**
-  - Diâmetro: ø35 mm.
-  - Profundidade mínima de furação anteriormente indicada: **13,0 mm**; não confirmada para código exato.
+- **Blum 71B3550 — confirmado pela ficha técnica oficial:**
+  - Diâmetro do caneco: ø35 mm.
+  - Profundidade do caneco: 13 mm.
+  - Fixação do caneco: parafusada.
+  - Distância entre furos laterais: 45 mm.
+  - Deslocamento excêntrico dos furos laterais em relação ao eixo do caneco: 9,5 mm.
+  - Distância TB/K mínima: 3 mm.
+  - Distância TB/K máxima: 7 mm.
 - **Blum CLIP top standard 107° (sem amortecedor integrado) — pendente de validação técnica:**
   - Profundidade mínima anteriormente indicada: **11,5 mm a 12,0 mm**; não confirmada para código/variante exatos.
 - **Hettich Sensys 8645i (com amortecedor integrado) — pendente de validação técnica:**
   - Diâmetro: ø35 mm.
   - Profundidade anteriormente indicada: **12,8 mm**; não confirmada para código/variante exatos.
 - **Distinção dimensional:** profundidade nominal indicada em um desenho, profundidade mínima de furação e espessura residual são grandezas diferentes. A espessura residual geométrica resulta da espessura real do painel menos a profundidade efetiva de furação; ela não define, por si só, um limite seguro.
-- **Risco em painéis de 15 mm — pendente de validação por modelo e substrato:** uma furação de 13,0 mm em painel nominal de 15 mm resultaria geometricamente em 2,0 mm antes de considerar tolerâncias, revestimentos e variação do painel. Não há documentação citada que valide o risco descrito, um limite de segurança ou a recomendação universal de usar caneco raso/porta de 18 mm. Confirmar no desenho técnico do modelo, na tolerância da máquina e nas condições do painel; não especificar sem essa validação.
+- **Risco em painéis de 15 mm — pendente de validação por modelo e substrato:** para a 71B3550, a profundidade nominal do caneco é confirmada como 13,0 mm. Em painel nominal de 15 mm, a espessura residual geométrica seria 2,0 mm antes de considerar tolerâncias, revestimentos e variação do painel. Isso não confirma por si só um limite seguro, compatibilidade ou recomendação universal de porta raso/18 mm. Confirmar espessura real, tolerância da máquina e condições do painel no desenho técnico e na aplicação.
 
 #### Distância de furação da borda da porta ($TB$ ou $K$)
 - A definição do datum de $TB$/$K$ deve ser lida no desenho do fabricante; não assumir que corresponde à borda do furo em vez do centro do caneco.
@@ -79,8 +84,11 @@ Os orifícios laterais para parafusos ou buchas expansivas (buchas ø8 ou ø10 m
 
 ### 1.3 Regulagens tridimensionais (3D)
 Os ajustes dependem da combinação entre o modelo do braço da dobradiça e o tipo de calço (calço cruz com furos oblongos vs. calço linear com regulagem excêntrica integrada):
-- **Ajuste de cobrimento / lateral:** mecanismo e curso dependem do modelo; o valor anteriormente indicado de $\pm 2\text{ mm}$ para Blum CLIP top e Hettich Sensys não foi verificado para códigos exatos: **pendente de validação**.
-- **Ajuste de profundidade:** tipo de ajuste e cursos anteriormente indicados ($+3/-2$ mm ou $+2/-2$ mm) não são universais: **pendente de validação por modelo**.
+- **Blum 71B3550 — confirmado pela ficha técnica e catálogo oficial:**
+  - Ajuste lateral: $\pm 2\text{ mm}$.
+  - Ajuste de profundidade: $+3/-2\text{ mm}$.
+  - Ajuste vertical: depende da placa; para a placa Blum 173L6100, o ajuste é $\pm 3\text{ mm}$.
+- **Outras variantes e fabricantes:** o mecanismo e os cursos de ajuste lateral e de profundidade dependem do modelo; não aplicar automaticamente os limites da 71B3550 a outra dobradiça.
 - **Ajuste de altura (vertical):** depende do calço e fixação; valores anteriormente indicados de $\pm 2$ mm não foram verificados: **pendente de validação por modelo**.
 
 ---
@@ -372,6 +380,11 @@ Documentação técnica oficial consultada em **2026-11-07**. Referências sem c
   - **P. 718**, seção “Information about hinge systems — Planning”, gráfico “Number of hinges”: quantidade em função de altura e peso da frente, declarada para largura de 600 mm e recomendação de maximizar a distância entre dobradiças.
   - Link direto para a página do gráfico: https://publications.blum.com/2024/catalogue/en/718/
   - O sumário da publicação lista capítulos de dobradiças nas pp. 72–161 e de corrediças nas pp. 410–505. A consulta ao sumário não valida as especificações de modelo citadas neste documento; deve-se localizar a página de produto/instruções exata antes de confirmar dados dessas famílias.
+- **[F7] Julius Blum GmbH:** *Concealed Hinges*, catálogo técnico 2025.
+  - Ficha técnica 71B3550: https://www.blum.org.uk/pdf/HI71B3550-spec.pdf
+  - Catálogo completo: https://d2.blum.com/services/BEC003/concealedhinges_ep_dok_bus_%24sen-us_%24aof_%24v18.pdf
+  - Página 10: geometria da CLIP top BLUMOTION 110°, fórmula FD + B - H = OL e tabela de folga mínima.
+  - Página 48: placa Blum 173L6100.
 - **[F2] Hettich:** *Sensys – Hettich Technical Assistant*, página dinâmica oficial consultada como índice de produto, sem confirmação dos valores numéricos citados.
   - Link direto: https://hta.hettich.com/en-de/hinges/sensys/
   - Documento relacionado encontrado no domínio oficial: *Fast assembly concealed hinge with integrated Silent System*, catálogo técnico TA 2016_01, seção/arquivo `bk_39.pdf`: https://catalog.hettich.com/General/TA_2016_01/en_DE/catalogs/TA_2016_01_en_DE/pdf/save/bk_39.pdf
