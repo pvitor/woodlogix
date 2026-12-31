@@ -388,6 +388,72 @@ class FurnitureDomainTest {
                                 .MinimumReferenceGapScopeStatus
                                 .DOCUMENTED_SCOPE_VALIDATED);
         assertFalse(pendingHoles.isManufacturingReady());
+
+        FrontDoorHingePreparation pendingPosition =
+                approvedHingePreparation(
+                        FrontDoorHingePreparation.HingeCountStatus.VALIDATED,
+                        FrontDoorHingePreparation.DoorWeightStatus.VALIDATED,
+                        FrontDoorHingePreparation.HingePositionStatus
+                                .PENDING_VERTICAL_DISTRIBUTION,
+                        FrontDoorHingePreparation
+                                .LowerHingeInterferenceStatus.VALIDATED,
+                        FrontDoorHingePreparation.HoleReleaseStatus.RELEASED,
+                        FrontDoorHingePreparation
+                                .ManufacturingReleaseStatus
+                                .BLOCKED_BY_PENDING_DATA,
+                        FrontDoorHingePreparation
+                                .MinimumReferenceGapScopeStatus
+                                .DOCUMENTED_SCOPE_VALIDATED);
+        assertFalse(pendingPosition.isManufacturingReady());
+
+        FrontDoorHingePreparation pendingLowerInterference =
+                approvedHingePreparation(
+                        FrontDoorHingePreparation.HingeCountStatus.VALIDATED,
+                        FrontDoorHingePreparation.DoorWeightStatus.VALIDATED,
+                        FrontDoorHingePreparation.HingePositionStatus.VALIDATED,
+                        FrontDoorHingePreparation
+                                .LowerHingeInterferenceStatus
+                                .PENDING_BASE_AND_BLOCK_VALIDATION,
+                        FrontDoorHingePreparation.HoleReleaseStatus.RELEASED,
+                        FrontDoorHingePreparation
+                                .ManufacturingReleaseStatus
+                                .BLOCKED_BY_PENDING_DATA,
+                        FrontDoorHingePreparation
+                                .MinimumReferenceGapScopeStatus
+                                .DOCUMENTED_SCOPE_VALIDATED);
+        assertFalse(pendingLowerInterference.isManufacturingReady());
+
+        FrontDoorHingePreparation pendingManufacturingRelease =
+                approvedHingePreparation(
+                        FrontDoorHingePreparation.HingeCountStatus.VALIDATED,
+                        FrontDoorHingePreparation.DoorWeightStatus.VALIDATED,
+                        FrontDoorHingePreparation.HingePositionStatus.VALIDATED,
+                        FrontDoorHingePreparation
+                                .LowerHingeInterferenceStatus.VALIDATED,
+                        FrontDoorHingePreparation.HoleReleaseStatus.RELEASED,
+                        FrontDoorHingePreparation
+                                .ManufacturingReleaseStatus
+                                .BLOCKED_BY_PENDING_DATA,
+                        FrontDoorHingePreparation
+                                .MinimumReferenceGapScopeStatus
+                                .DOCUMENTED_SCOPE_VALIDATED);
+        assertFalse(pendingManufacturingRelease.isManufacturingReady());
+
+        FrontDoorHingePreparation pendingGapScope =
+                approvedHingePreparation(
+                        FrontDoorHingePreparation.HingeCountStatus.VALIDATED,
+                        FrontDoorHingePreparation.DoorWeightStatus.VALIDATED,
+                        FrontDoorHingePreparation.HingePositionStatus.VALIDATED,
+                        FrontDoorHingePreparation
+                                .LowerHingeInterferenceStatus.VALIDATED,
+                        FrontDoorHingePreparation.HoleReleaseStatus.RELEASED,
+                        FrontDoorHingePreparation
+                                .ManufacturingReleaseStatus
+                                .BLOCKED_BY_PENDING_DATA,
+                        FrontDoorHingePreparation
+                                .MinimumReferenceGapScopeStatus
+                                .PENDING_DOCUMENTED_SCOPE);
+        assertFalse(pendingGapScope.isManufacturingReady());
     }
 
     @Test
@@ -969,6 +1035,41 @@ class FurnitureDomainTest {
                         .MinimumReferenceGapScopeStatus
                         .DOCUMENTED_SCOPE_VALIDATED,
                 doorThicknessMm,
+                false);
+    }
+
+    private FrontDoorHingePreparation approvedHingePreparation(
+            FrontDoorHingePreparation.HingeCountStatus countStatus,
+            FrontDoorHingePreparation.DoorWeightStatus doorWeightStatus,
+            FrontDoorHingePreparation.HingePositionStatus positionStatus,
+            FrontDoorHingePreparation.LowerHingeInterferenceStatus
+                    lowerHingeInterferenceStatus,
+            FrontDoorHingePreparation.HoleReleaseStatus holeReleaseStatus,
+            FrontDoorHingePreparation.ManufacturingReleaseStatus
+                    manufacturingReleaseStatus,
+            FrontDoorHingePreparation.MinimumReferenceGapScopeStatus
+                    minimumReferenceGapScopeStatus) {
+        return new FrontDoorHingePreparation(
+                new BigDecimal("35"),
+                new BigDecimal("13"),
+                true,
+                3,
+                countStatus,
+                doorWeightStatus,
+                positionStatus,
+                lowerHingeInterferenceStatus,
+                holeReleaseStatus,
+                manufacturingReleaseStatus,
+                new BigDecimal("11"),
+                new BigDecimal("5"),
+                new BigDecimal("0"),
+                new BigDecimal("8.5"),
+                new BigDecimal("-3"),
+                new BigDecimal("3"),
+                new BigDecimal("16"),
+                new BigDecimal("0.8"),
+                minimumReferenceGapScopeStatus,
+                new BigDecimal("18"),
                 false);
     }
 
