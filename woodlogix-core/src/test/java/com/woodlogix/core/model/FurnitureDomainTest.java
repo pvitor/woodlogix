@@ -1165,6 +1165,42 @@ class FurnitureDomainTest {
     }
 
     @Test
+    void solidComponentsKeepCompositionIncompleteEvenWhenSheetsArePriced() {
+        FurnitureCommercialComposition composition =
+                new com.woodlogix.core.service
+                        .FurnitureCommercialCalculator(new com.woodlogix.core.service
+                        .PricingEngine())
+                        .calculate(resolveReference());
+
+        assertTrue(composition.getCalculatedLines().stream()
+                .noneMatch(line -> line.getCommercialStatus()
+                        == FurnitureCommercialStatus.PRICE_PENDING));
+        assertEquals(2, composition.getSolidComponents().size());
+        assertTrue(composition.getSolidComponents().stream()
+                .allMatch(component -> component.getCommercialStatus()
+                        == FurnitureCommercialStatus.PRICE_PENDING));
+        assertTrue(composition.isIncomplete());
+    }
+
+    @Test
+    void derivesSolidQuantitiesFromFootAssemblies() {
+        FurnitureCommercialComposition composition =
+                new com.woodlogix.core.service
+                        .FurnitureCommercialCalculator(new com.woodlogix.core.service
+                        .PricingEngine())
+                        .calculate(resolveReference());
+
+        FurnitureFootGeometry footGeometry =
+                resolveReference().getFootGeometry();
+
+        for (FurnitureSolidComponent component
+                : composition.getSolidComponents()) {
+            assertEquals(footGeometry.getAssemblies().size(),
+                    component.getQuantity());
+        }
+    }
+
+    @Test
     void omitsSolidComponentsForResolvedConfigurationWithoutFootGeometry() {
         ResolvedFurnitureConfiguration resolved =
                 new ResolvedFurnitureConfiguration(

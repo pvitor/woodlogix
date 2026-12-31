@@ -101,7 +101,7 @@ public final class FurnitureCommercialCalculator {
                             footSpecification.getDepthMm(), "foot depth"),
                     exactMillimeterInteger(
                             footSpecification.getHeightMm(), "foot height"),
-                    4,
+                    resolved.getFootGeometry().getAssemblies().size(),
                     FurnitureTechnicalStatus.CALCULATED,
                     FurnitureCommercialStatus.PRICE_PENDING));
             solidComponents.add(new FurnitureSolidComponent(
@@ -113,7 +113,7 @@ public final class FurnitureCommercialCalculator {
                             blockSpecification.getDepthMm(), "block depth"),
                     exactMillimeterInteger(
                             blockSpecification.getHeightMm(), "block height"),
-                    4,
+                    resolved.getFootGeometry().getAssemblies().size(),
                     FurnitureTechnicalStatus.CALCULATED,
                     FurnitureCommercialStatus.PRICE_PENDING));
         }
@@ -150,6 +150,9 @@ public final class FurnitureCommercialCalculator {
         boolean incomplete =
                 !resolved.getPendingTechnicalData().isEmpty()
                         || !estimatedLines.isEmpty()
+                        || solidComponents.stream().anyMatch(
+                                component -> component.getCommercialStatus()
+                                        == FurnitureCommercialStatus.PRICE_PENDING)
                         || calculatedLines.stream().anyMatch(
                                 line -> line.getCommercialStatus()
                                         == FurnitureCommercialStatus.PRICE_PENDING)
