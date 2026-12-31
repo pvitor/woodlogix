@@ -74,6 +74,22 @@ public class UiTaskRunner {
         executor.execute(task);
     }
 
+    public <T> void executeHandled(
+            Callable<T> operation,
+            Consumer<T> onSuccess,
+            Consumer<Throwable> onFailure
+    ) {
+        Task<T> task = new Task<>() {
+            @Override
+            protected T call() throws Exception {
+                return operation.call();
+            }
+        };
+        task.setOnSucceeded(event -> onSuccess.accept(task.getValue()));
+        task.setOnFailed(event -> onFailure.accept(task.getException()));
+        executor.execute(task);
+    }
+
     public static boolean confirm(String message, ResourceBundle messages) {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION, message,
                 ButtonType.YES, ButtonType.NO);

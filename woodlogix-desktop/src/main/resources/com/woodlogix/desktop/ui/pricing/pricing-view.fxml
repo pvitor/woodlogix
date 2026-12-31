@@ -47,6 +47,8 @@
                         styleClass="secondary-button"/>
             </HBox>
 
+            <fx:include fx:id="balcaoPanel" source="balcao01-composition-view.fxml"/>
+
             <VBox fx:id="workpieceForm" spacing="12.0"
                   styleClass="form-card pricing-workpiece-form">
                 <HBox spacing="10.0" alignment="CENTER_LEFT">

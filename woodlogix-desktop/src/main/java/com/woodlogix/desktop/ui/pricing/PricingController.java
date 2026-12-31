@@ -153,6 +153,7 @@ public class PricingController implements Initializable {
     @FXML private Label profitLabel;
     @FXML private Label statusLabel;
     @FXML private Label draftStatusLabel;
+    @FXML private Balcao01CompositionController balcaoPanelController;
 
     private enum DraftSaveStatus {
         PENDING,
@@ -235,6 +236,7 @@ public class PricingController implements Initializable {
     }
 
     public void refreshCatalogs() {
+        balcaoPanelController.invalidate();
         boolean restoreSavedDraft = !draftLoaded;
         if (draftLoaded) {
             draftSaveTimer.stop();
@@ -482,6 +484,7 @@ public class PricingController implements Initializable {
                     .filter(project -> project.id().equals(selectedProjectId))
                     .findFirst().ifPresent(projectComboBox.getSelectionModel()::select);
             materials = List.copyOf(data.materials());
+            balcaoPanelController.setMaterials(materials);
             materialComboBox.setItems(FXCollections.observableArrayList(materials));
             selectById(materials, selectedMaterialId, MaterialRow::id,
                     materialComboBox);
@@ -1467,6 +1470,7 @@ public class PricingController implements Initializable {
         if (!hasUnsavedWorkpieceContent()) {
             return true;
         }
+
         if (!unsavedWorkpieceConfirmation.getAsBoolean()) {
             return false;
         }
@@ -1475,6 +1479,10 @@ public class PricingController implements Initializable {
         }
         clearForm();
         return true;
+    }
+
+    public void invalidateComposition() {
+        balcaoPanelController.invalidate();
     }
 
     private boolean hasUnsavedWorkpieceContent() {

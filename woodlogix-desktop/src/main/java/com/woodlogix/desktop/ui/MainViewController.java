@@ -153,6 +153,11 @@ public class MainViewController implements Initializable {
                     && !standaloneEstimateController.confirmLeaveIfUnsaved()) {
                 return;
             }
+            if (PRICING_VIEW_PATH.equals(currentViewPath)
+                    && !PRICING_VIEW_PATH.equals(viewPath)
+                    && pricingController != null) {
+                pricingController.invalidateComposition();
+            }
             if (CUSTOMER_VIEW_PATH.equals(currentViewPath)
                     && !CUSTOMER_VIEW_PATH.equals(viewPath)
                     && customerController != null) {

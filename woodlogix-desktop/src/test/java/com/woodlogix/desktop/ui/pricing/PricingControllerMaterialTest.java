@@ -8,6 +8,7 @@ import com.woodlogix.application.workpiece.ProjectWorkpieceRow;
 import com.woodlogix.core.enums.SalesStage;
 import com.woodlogix.core.model.HardwareUsage;
 import com.woodlogix.desktop.service.*;
+import com.woodlogix.desktop.api.client.Balcao01CommercialCompositionApiClient;
 import com.woodlogix.desktop.ui.JavaFxTestSupport;
 import com.woodlogix.desktop.ui.StatusLabelSupport;
 import com.woodlogix.desktop.ui.UiTaskRunner;
@@ -96,7 +97,9 @@ class PricingControllerMaterialTest {
                     mock(RemoteHardwareService.class), drafts, runner);
             var loader = new FXMLLoader(getClass().getResource("pricing-view.fxml"),
                     ResourceBundle.getBundle("com.woodlogix.desktop.i18n.messages", Locale.US));
-            loader.setControllerFactory(type -> controller);
+            loader.setControllerFactory(type -> type == PricingController.class ? controller
+                    : new Balcao01CompositionController(
+                            mock(Balcao01CommercialCompositionApiClient.class), runner));
             loader.load();
             ReflectionTestUtils.setField(controller, "materials", List.of(original));
             materialCombo().getItems().setAll(original);
@@ -521,7 +524,11 @@ class PricingControllerMaterialTest {
     }
 
     @AfterEach
-    void tearDown() {
+    void tearDown() throws Exception {
+        fx(() -> {
+            ((PauseTransition) ReflectionTestUtils.getField(controller, "draftSaveTimer")).stop();
+            return null;
+        });
         runner.shutdown();
     }
 
@@ -1893,7 +1900,9 @@ class PricingControllerMaterialTest {
                     mock(RemoteHardwareService.class), drafts, testRunner);
             var loader = new FXMLLoader(getClass().getResource("pricing-view.fxml"),
                     ResourceBundle.getBundle("com.woodlogix.desktop.i18n.messages", Locale.US));
-            loader.setControllerFactory(type -> controller);
+            loader.setControllerFactory(type -> type == PricingController.class ? controller
+                    : new Balcao01CompositionController(
+                            mock(Balcao01CommercialCompositionApiClient.class), testRunner));
             loader.load();
             ReflectionTestUtils.setField(controller, "materials", List.of(original));
             materialCombo().getItems().setAll(original);

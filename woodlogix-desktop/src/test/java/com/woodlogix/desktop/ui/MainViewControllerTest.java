@@ -1,13 +1,27 @@
 package com.woodlogix.desktop.ui;
 
+import com.woodlogix.desktop.ui.pricing.PricingController;
+import javafx.application.Platform;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.Locale;
+import java.util.Map;
+import java.util.ResourceBundle;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 class MainViewControllerTest {
@@ -50,6 +64,41 @@ class MainViewControllerTest {
 
         assertFalse(allowed);
         verify(standalone).confirmLeaveIfUnsaved();
+    }
+
+    @Test
+    void invalidatesCompositionOnlyWhenLeavingPricingIsConfirmed() throws Exception {
+        JavaFxTestSupport.start();
+        PricingController pricing = mock(PricingController.class);
+        when(pricing.confirmLeaveIfUnsaved()).thenReturn(false, true);
+        FutureTask<Void> task = new FutureTask<>(() -> {
+            ReflectionTestUtils.setField(controller, "currentViewPath", "pricing/pricing-view.fxml");
+            ReflectionTestUtils.setField(controller, "pricingController", pricing);
+            ReflectionTestUtils.setField(controller, "messages",
+                    ResourceBundle.getBundle("com.woodlogix.desktop.i18n.messages", Locale.US));
+            ReflectionTestUtils.setField(controller, "contentHost", new StackPane());
+            ReflectionTestUtils.setField(controller, "sectionLabel", new Label());
+            for (String field : new String[]{"dashboardButton", "customersButton",
+                    "environmentsButton", "materialsButton", "pricingButton",
+                    "standaloneEstimateButton", "pipelineButton"}) {
+                ReflectionTestUtils.setField(controller, field, new Button());
+            }
+            @SuppressWarnings("unchecked")
+            Map<String, Node> cache = (Map<String, Node>)
+                    ReflectionTestUtils.getField(controller, "viewCache");
+            cache.put("dashboard/dashboard-view.fxml", new StackPane());
+            Button selected = (Button) ReflectionTestUtils.getField(controller, "dashboardButton");
+
+            ReflectionTestUtils.invokeMethod(controller, "navigate",
+                    "dashboard/dashboard-view.fxml", "nav.dashboard", selected);
+            verify(pricing, never()).invalidateComposition();
+            ReflectionTestUtils.invokeMethod(controller, "navigate",
+                    "dashboard/dashboard-view.fxml", "nav.dashboard", selected);
+            verify(pricing, times(1)).invalidateComposition();
+            return null;
+        });
+        Platform.runLater(task);
+        task.get(20, TimeUnit.SECONDS);
     }
 
     private boolean shouldRefresh(String viewPath, boolean viewAlreadyExists) {

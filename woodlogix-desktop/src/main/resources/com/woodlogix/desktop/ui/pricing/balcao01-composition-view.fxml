@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="10.0" styleClass="form-card"
+      xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.woodlogix.desktop.ui.pricing.Balcao01CompositionController">
+    <Label text="%balcao.title" styleClass="card-title" wrapText="true"/>
+    <Label text="%balcao.hint" styleClass="panel-hint" wrapText="true"/>
+    <FlowPane hgap="12.0" vgap="8.0">
+        <VBox spacing="4.0">
+            <Label text="%balcao.mdf18" styleClass="field-label"/>
+            <ComboBox fx:id="mdf18Combo" promptText="%balcao.select-material" prefWidth="240.0"/>
+        </VBox>
+        <VBox spacing="4.0">
+            <Label text="%balcao.mdf6" styleClass="field-label"/>
+            <HBox spacing="6.0">
+                <ComboBox fx:id="mdf6Combo" promptText="%balcao.optional" prefWidth="240.0"/>
+                <Button text="%balcao.clear" onAction="#clearMdf6" styleClass="secondary-button"/>
+            </HBox>
+        </VBox>
+        <VBox spacing="4.0">
+            <Label text="%balcao.action-label" styleClass="field-label"/>
+            <Button fx:id="calculateButton" text="%balcao.calculate" onAction="#calculate"
+                    styleClass="secondary-button"/>
+        </VBox>
+    </FlowPane>
+    <HBox spacing="8.0" alignment="CENTER_LEFT">
+        <ProgressIndicator fx:id="loadingIndicator" prefWidth="20.0" prefHeight="20.0"
+                           maxWidth="20.0" maxHeight="20.0" visible="false" managed="false"/>
+        <Label fx:id="statusLabel" styleClass="status-label" wrapText="true"/>
+    </HBox>
+    <TitledPane fx:id="errorDetails" text="%balcao.error-details" expanded="false"
+                visible="false" managed="false">
+        <content>
+            <TextArea fx:id="errorDetailsText" editable="false" wrapText="true" prefRowCount="3"/>
+        </content>
+    </TitledPane>
+    <VBox fx:id="resultPane" spacing="8.0" visible="false" managed="false">
+        <Label fx:id="summaryLabel" wrapText="true"/>
+        <TitledPane text="%balcao.geometry" expanded="false">
+            <content><VBox fx:id="geometryContent" spacing="4.0"/></content>
+        </TitledPane>
+        <TitledPane text="%balcao.lines" expanded="true">
+            <content><VBox fx:id="linesContent" spacing="4.0"/></content>
+        </TitledPane>
+        <TitledPane text="%balcao.hardware" expanded="false">
+            <content><VBox fx:id="hardwareContent" spacing="4.0"/></content>
+        </TitledPane>
+        <TitledPane text="%balcao.solids" expanded="false">
+            <content><VBox fx:id="solidsContent" spacing="4.0"/></content>
+        </TitledPane>
+        <TitledPane text="%balcao.values" expanded="true">
+            <content><VBox fx:id="valuesContent" spacing="4.0"/></content>
+        </TitledPane>
+        <TitledPane text="%balcao.pending" expanded="false">
+            <content><VBox fx:id="pendingContent" spacing="4.0"/></content>
+        </TitledPane>
+    </VBox>
+</VBox>
