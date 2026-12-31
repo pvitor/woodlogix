@@ -3,12 +3,12 @@
 ## Resumo para retomada
 
 - **Fase:** desenvolvimento local/offline; a fundação do Balcão 01 é preliminar, não um fluxo comercial concluído.
-- **Foco:** móvel reutilizável integrado ao orçamento, começando pelo Balcão 01.
+- **Foco:** orçamento de móveis cadastrados ou personalizados sem cadastro prévio, começando pelo Balcão 01 como primeiro modelo reutilizável.
 - **Base documental:** consolidação da direção e do estado (`3ca56ae0`), correções de consistência (`c6b0ee20`) e ajustes de rastreabilidade e retomada (`cda8dd10`, `000e4d7b`).
 - **Base técnica:** fundação preliminar do Balcão 01 com composição, API e painel de consulta; há testes técnicos registrados, mas a validação visual e funcional do painel permanece pendente.
-- **Próxima ação:** diagnóstico direcionado do cadastro reutilizável e da integração ao orçamento, identificando reaproveitamento e decisões necessárias (seções 1 e 8).
-- **Aprovado:** configurar o móvel no orçamento, recalcular e atualizar o esboço, preservar o modelo original e levar a configuração à proposta (`PRODUCT_WORKFLOWS.md`).
-- **Pendências:** definir cadastro, opções e integração antes das implementações correspondentes; resolver as pendências técnicas antes de liberar fabricação. Nenhuma impede o diagnóstico.
+- **Próxima ação:** diagnóstico direcionado do Balcão 01 e da integração ao orçamento, considerando os dois caminhos e o cálculo compartilhado (seções 1 e 8).
+- **Aprovado:** reutilizar um modelo cadastrado ou orçar um móvel sem cadastro prévio, com configuração simples e detalhes avançados quando necessários, cálculo compartilhado e possibilidade de reutilização posterior (`PRODUCT_WORKFLOWS.md`).
+- **Pendências:** definir cadastro, opções, famílias e integração antes das implementações correspondentes; os dois caminhos completos, o configurador e seu motor compartilhado integrado ainda não estão implementados nem validados funcionalmente. Resolver as pendências técnicas antes de liberar fabricação; nenhuma impede o diagnóstico.
 - **Restrições:** não antecipar regras ou catálogo genérico, tratar subtotais como preço final ou descartar dados locais sem autorização; testes técnicos não comprovam validação funcional.
 
 **Referência atual:** branch `feature/orcqamento-avulco`; a consolidação documental da direção e do estado do projeto foi registrada no commit `3ca56ae0`, de 31 de dezembro de 2026, sobre a base `1ceb8efa`. O commit posterior `c6b0ee20` trouxe correções de consistência e rastreabilidade documental; ajustes subsequentes constam no resumo acima. Esses registros não constituem uma nova execução da suíte ou validação funcional do produto.
@@ -35,11 +35,11 @@ O problema que pretende resolver é a dispersão de informações operacionais e
 
 ### Direcionamento do produto — móveis reutilizáveis
 
-A visão e os fluxos desejados estão em `PRODUCT_VISION.md` e `PRODUCT_WORKFLOWS.md`; as regras de desenvolvimento estão em `DEVELOPMENT_GUARDRAILS.md`. A direção é cadastro de móveis → configuração personalizada no orçamento → recálculo técnico e comercial → esboço ilustrativo atualizado → proposta comercial, preservando o modelo cadastrado e a configuração utilizada. O esboço não libera fabricação nem substitui projeto executivo.
+A visão e os fluxos desejados estão em `PRODUCT_VISION.md` e `PRODUCT_WORKFLOWS.md`; as regras de desenvolvimento estão em `DEVELOPMENT_GUARDRAILS.md`. A direção aprovada permite iniciar o orçamento por um modelo cadastrado ou por um móvel personalizado ainda não cadastrado, com possibilidade de reutilização posterior. Ambos devem compartilhar o motor e as regras aplicáveis, produzir recálculo técnico e comercial e esboço ilustrativo e levar a configuração à proposta, preservando o modelo cadastrado quando existir. O esboço não libera fabricação nem substitui projeto executivo.
 
 O **Balcão 01 é o primeiro modelo** nessa direção. Atualmente há uma definição de referência, resolução e composição preliminares, API HTTP e painel Desktop de consulta. Essa fundação técnica e seu painel não constituem cadastro de móvel reutilizável, configuração personalizada, integração ao orçamento ou experiência comercial definitiva. Os valores da composição são parciais e não representam preço final; a fabricação continua sujeita às pendências e validações registradas neste documento.
 
-A próxima etapa é um **diagnóstico direcionado** para transformar a definição técnica do Balcão 01 em modelo cadastrável e reutilizável, integrado ao orçamento existente. O diagnóstico deve identificar o que pode ser reaproveitado, as decisões e validações faltantes e a menor sequência de entregas, sem presumir que dimensões arbitrárias ou novas regras construtivas já estejam aprovadas.
+A próxima etapa é um **diagnóstico direcionado** para transformar a definição técnica do Balcão 01 em modelo cadastrável e reutilizável, integrado ao orçamento existente, considerando também o caminho sem cadastro prévio e o cálculo compartilhado. O diagnóstico deve identificar o que pode ser reaproveitado, as decisões e validações faltantes e a menor sequência de entregas, sem presumir que dimensões arbitrárias, famílias ou novas regras construtivas já estejam aprovadas.
 
 ### Leitura dos estados e decisões
 
@@ -54,7 +54,11 @@ Os estados abaixo são dimensões distintas, não etapas automaticamente cumprid
 
 **Aprovado — direção do Balcão 01:** cadastrar um móvel reutilizável; selecioná-lo no orçamento; personalizar dimensões e opções na própria tela de orçamento; recalcular peças, materiais, ferragens e custos; atualizar o esboço; preservar o modelo original; e gerar proposta com a configuração utilizada. O esboço é ilustrativo e não libera fabricação. A visão, os fluxos e os guardrails estão nos documentos correspondentes. Para decisões comerciais, consulte `.github/knowledge/propostas-comerciais.md`: seções 3–5 para estrutura e snapshot, 6–8 para regras, estados e PDF, e 10 para decisões pendentes.
 
+**Aprovado — dois caminhos de orçamento:** além do modelo cadastrado, permitir orçamento direto de móvel ainda não cadastrado e sua posterior transformação em modelo reutilizável. A configuração prioriza dados comerciais simples, com definições avançadas quando necessárias; ambos os caminhos devem usar o mesmo motor de cálculo e as regras construtivas aplicáveis, sem duplicação. Detalhes estão em `PRODUCT_WORKFLOWS.md`.
+
 **Implementado — fundação técnica e consulta:** definição de referência, resolução e composição preliminares, API e painel de consulta do Balcão 01. O painel é uma ferramenta técnica independente, não o cadastro nem o fluxo comercial desejado.
+
+**Pendente — implementação e validação:** os dois caminhos completos orientados ao móvel, o configurador e o motor compartilhado integrado entre eles ainda não estão implementados nem validados funcionalmente. O orçamento manual existente e a fundação preliminar não comprovam esses fluxos.
 
 **Testado tecnicamente — escopo registrado:** a seção 8 preserva as execuções anteriores dos testes de composição, API e painel; a seção 5 preserva outras validações históricas. Essas evidências não foram reexecutadas nesta consolidação.
 
@@ -361,7 +365,7 @@ Essas melhorias encerraram sua etapa pontual de implementação e revisão técn
 
 ## 8. Próximas etapas propostas
 
-A prioridade atual é o diagnóstico direcionado do Balcão 01 descrito na seção 1: identificar como transformar sua definição técnica em móvel cadastrável e reutilizável e integrá-lo ao orçamento, preservando as decisões aprovadas e sem antecipar regras. A direção arquitetural da seção 3 foi aprovada. Os planos e sugestões históricos abaixo preservam contexto e possibilidades, mas não impõem uma auditoria geral anterior nem aprovam novas funcionalidades.
+A prioridade atual é o diagnóstico direcionado do Balcão 01 descrito na seção 1: identificar como transformar sua definição técnica em móvel cadastrável e reutilizável e integrá-lo ao orçamento, considerando o caminho sem cadastro prévio e o cálculo compartilhado, preservando as decisões aprovadas e sem antecipar regras. A direção arquitetural da seção 3 foi aprovada. Os planos e sugestões históricos abaixo preservam contexto e possibilidades, mas não impõem uma auditoria geral anterior nem aprovam novas funcionalidades.
 
 ### Planejamento das próximas fases
 

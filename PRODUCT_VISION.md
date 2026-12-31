@@ -8,7 +8,7 @@ O produto não é um ERP: estoque, compras e faturamento não são objetivos do 
 
 ## Visão central
 
-O marceneiro deve conseguir cadastrar um móvel reutilizável, informar suas características e materiais, utilizá-lo em diferentes orçamentos, personalizar suas dimensões para cada cliente e obter um orçamento recalculado com representação visual do móvel.
+O marceneiro deve conseguir iniciar um orçamento de duas formas: reutilizando um móvel cadastrado e personalizando-o para o cliente, ou definindo diretamente um móvel personalizado ainda não cadastrado. Em ambos os casos, deve obter um orçamento recalculado com representação visual; o móvel personalizado pode posteriormente tornar-se um modelo reutilizável.
 
 O trabalho começa pelo móvel e pelas escolhas que o marceneiro conhece e vende. O sistema deve derivar a construção técnica a partir da definição e configuração aplicáveis, sem obrigar o usuário a montar manualmente cada peça, bloco, canal ou ferragem. Regras não definidas, incompatibilidades e pendências devem permanecer explícitas, sem criar valores ou aprovações fictícias.
 

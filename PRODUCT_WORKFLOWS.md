@@ -6,7 +6,7 @@ Este documento descreve a direção de produto, não uma afirmação de que os f
 
 - O orçamento cotidiano começa pela seleção ou definição do móvel, priorizando dimensões, materiais e opções que o marceneiro conhece e comercializa. Detalhes técnicos aparecem quando necessários à definição, revisão ou validação do modelo, sem transformar o orçamento em ferramenta de engenharia.
 - A partir da definição técnica, dos materiais e das opções suportadas, o sistema deriva e atualiza componentes e parâmetros conforme regras definidas e validadas, sem exigir a montagem ou reconstrução manual de peças, canais, blocos, parafusos e ferragens que puderem ser derivados. Quando faltarem regras suficientes, identifica a pendência sem inventar componentes, quantidades ou valores. A definição técnica permanece distinta da configuração comercial de cada orçamento.
-- Deve ser possível atender móveis ainda não cadastrados sem antes transformá-los em modelos reutilizáveis. Esse caminho deve partir de informações que o marceneiro consegue fornecer e derivar detalhes apenas quando houver regras suficientes; seu comportamento detalhado permanece por definir, sem pressupor implementação ou catálogo genérico.
+- Deve ser possível atender móveis ainda não cadastrados sem antes transformá-los em modelos reutilizáveis e, posteriormente, transformá-los em modelos para reutilização. Esse caminho deve partir de informações que o marceneiro consegue fornecer e derivar detalhes apenas quando houver regras suficientes; seu comportamento detalhado permanece por definir, sem pressupor implementação ou catálogo genérico.
 - A conclusão do fluxo exige verificar a jornada real, da seleção ou definição do móvel ao orçamento compreensível e à apresentação comercial, considerando clareza, facilidade, compreensão das pendências e ausência de trabalho técnico manual desnecessário. APIs, serviços, cálculos, telas isoladas ou testes automatizados não bastam; testes técnicos e validação funcional/visual são evidências distintas.
 
 ## A. Cadastro de móveis
@@ -19,13 +19,32 @@ Este documento descreve a direção de produto, não uma afirmação de que os f
 
 As opções e regras de cada móvel devem ser definidas e validadas antes de serem oferecidas. A existência de uma configuração técnica de referência não equivale a um cadastro reutilizável completo.
 
-## B. Orçamento personalizado
+## B. Orçamento de móveis
 
-1. Selecionar um móvel cadastrado e carregar sua configuração padrão.
+Os dois caminhos abaixo são decisões de produto para a jornada desejada, não uma afirmação de implementação. O Balcão 01 é o primeiro modelo para validar o caminho de móveis cadastrados; ele não limita o produto a esse caminho.
+
+### Caminho A — móvel previamente cadastrado
+
+1. Selecionar um móvel cadastrado e carregar suas dimensões padrão, materiais, características e opções disponíveis.
 2. Alterar na própria tela de orçamento, para o cliente, as dimensões e opções efetivamente suportadas pelo modelo.
 3. Recalcular a construção técnica e os custos com as regras e dados disponíveis; explicitar premissas, estimativas e pendências.
 4. Atualizar o esboço e registrar a configuração usada naquele orçamento.
 5. Preservar a definição original do móvel cadastrado para uso em outros orçamentos.
+
+### Caminho B — móvel ainda não cadastrado
+
+1. Iniciar o orçamento diretamente, sem cadastrar previamente o móvel, e informar seus dados básicos, dimensões, materiais e características pertinentes.
+2. Selecionar a família construtiva adequada quando necessária à definição, com informações que o marceneiro conhece e consegue fornecer comercialmente.
+3. Derivar a construção técnica e os resultados conforme as regras disponíveis, sem exigir a criação ou o desenho manual de cada componente que possa ser derivado.
+4. Quando desejado, transformar posteriormente o móvel personalizado em um modelo reutilizável para outros orçamentos.
+
+As famílias, opções e detalhes operacionais desse caminho ainda precisam ser definidos e validados; não se presume um catálogo genérico nem regras construtivas já aprovadas.
+
+### Configuração e cálculo comuns
+
+A **configuração simples** prioriza dados comerciais compreensíveis, como dimensões, materiais e opções pertinentes ao móvel. A **configuração avançada** abrange definições técnicas e construtivas necessárias à definição, revisão ou validação de regras; não é obrigatória em cada orçamento cotidiano. Esses exemplos são ilustrativos, não uma lista definitiva de campos ou opções.
+
+Os dois caminhos devem utilizar o mesmo motor de cálculo e as mesmas regras construtivas aplicáveis, sem motores independentes: diferem na origem e na forma de configuração dos dados, não nos cálculos. Ambos devem produzir resultados coerentes de construção técnica, peças, componentes, materiais, ferragens, consumo, custos, pendências e representação visual. Quando faltarem regras ou informações, indicar a pendência sem inventar componentes, quantidades ou valores.
 
 Não apresentar um subtotal parcial como custo total ou preço final. A personalização deve respeitar as regras construtivas e as validações aprovadas, sem presumir que dimensões arbitrárias são suportadas.
 
