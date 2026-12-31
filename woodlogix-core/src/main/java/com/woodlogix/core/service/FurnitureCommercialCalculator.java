@@ -1,0 +1,107 @@
+package com.woodlogix.core.service;
+
+import com.woodlogix.core.model.FrontDoor;
+import com.woodlogix.core.model.FurnitureCommercialComposition;
+import com.woodlogix.core.model.FurnitureCommercialLine;
+import com.woodlogix.core.model.FurnitureCommercialStatus;
+import com.woodlogix.core.model.FurniturePendingData;
+import com.woodlogix.core.model.ResolvedFurnitureConfiguration;
+import com.woodlogix.core.model.Workpiece;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+public final class FurnitureCommercialCalculator {
+    private final PricingEngine pricingEngine;
+
+    public FurnitureCommercialCalculator(PricingEngine pricingEngine) {
+        this.pricingEngine = Objects.requireNonNull(
+                pricingEngine, "pricingEngine must not be null");
+    }
+
+    public FurnitureCommercialComposition calculate(
+            ResolvedFurnitureConfiguration resolved) {
+        Objects.requireNonNull(resolved, "resolved must not be null");
+
+        List<FurnitureCommercialLine> calculatedLines = new ArrayList<>();
+        List<Workpiece> pricedCalculatedWorkpieces = new ArrayList<>();
+        for (Workpiece workpiece : resolved.getWorkpieces()) {
+            FurnitureCommercialStatus commercialStatus =
+                    workpiece.getMaterial().isPricePending()
+                            ? FurnitureCommercialStatus.PRICE_PENDING
+                            : FurnitureCommercialStatus.PRICED;
+            calculatedLines.add(FurnitureCommercialLine.calculated(
+                    workpiece.getId(),
+                    workpiece.getName(),
+                    workpiece,
+                    commercialStatus));
+            if (commercialStatus == FurnitureCommercialStatus.PRICED) {
+                pricedCalculatedWorkpieces.add(workpiece);
+            }
+        }
+
+        List<FurnitureCommercialLine> estimatedLines = new ArrayList<>();
+        List<Workpiece> pricedEstimatedWorkpieces = new ArrayList<>();
+        if (resolved.getFrontDoorGeometry() != null) {
+            for (FrontDoor door : resolved.getFrontDoorGeometry().getDoors()) {
+                Workpiece estimatedDoor = new Workpiece(
+                        door.getId(),
+                        door.getName(),
+                        door.getNominalHeightMm().doubleValue(),
+                        door.getNominalWidthMm().doubleValue(),
+                        door.getQuantity(),
+                        door.getMaterial(),
+                        null,
+                        false,
+                        false,
+                        false,
+                        false);
+                FurnitureCommercialStatus commercialStatus =
+                        door.getMaterial().isPricePending()
+                                ? FurnitureCommercialStatus.PRICE_PENDING
+                                : FurnitureCommercialStatus.PRICED;
+                estimatedLines.add(FurnitureCommercialLine.estimated(
+                        door.getId(),
+                        door.getName(),
+                        estimatedDoor,
+                        commercialStatus));
+                if (commercialStatus == FurnitureCommercialStatus.PRICED) {
+                    pricedEstimatedWorkpieces.add(estimatedDoor);
+                }
+            }
+        }
+
+        List<FurnitureCommercialLine> pendingLines = new ArrayList<>();
+        for (FurniturePendingData pendingData
+                : resolved.getPendingTechnicalData()) {
+            pendingLines.add(FurnitureCommercialLine.pending(pendingData));
+        }
+
+        double calculatedSubtotal =
+                pricingEngine.calculateSheetConsumption(
+                        pricedCalculatedWorkpieces, 0);
+        double estimatedSubtotal =
+                pricingEngine.calculateSheetConsumption(
+                        pricedEstimatedWorkpieces, 0);
+
+        boolean incomplete =
+                !resolved.getPendingTechnicalData().isEmpty()
+                        || !estimatedLines.isEmpty()
+                        || calculatedLines.stream().anyMatch(
+                                line -> line.getCommercialStatus()
+                                        == FurnitureCommercialStatus.PRICE_PENDING)
+                        || estimatedLines.stream().anyMatch(
+                                line -> line.getCommercialStatus()
+                                        == FurnitureCommercialStatus.PRICE_PENDING);
+
+        return new FurnitureCommercialComposition(
+                calculatedLines,
+                estimatedLines,
+                pendingLines,
+                resolved.getHardwareUsages(),
+                calculatedSubtotal,
+                estimatedSubtotal,
+                incomplete);
+    }
+}

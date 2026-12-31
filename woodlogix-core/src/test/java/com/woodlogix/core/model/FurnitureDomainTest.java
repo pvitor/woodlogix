@@ -1,6 +1,8 @@
 package com.woodlogix.core.model;
 
 import com.woodlogix.core.service.Balcao01FurnitureRuleSet;
+import com.woodlogix.core.service.FurnitureCommercialCalculator;
+import com.woodlogix.core.service.PricingEngine;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -10,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -999,6 +1002,134 @@ class FurnitureDomainTest {
     void remainsIndependentOfFrameworkInfrastructure() {
         assertNotNull(referenceConfiguration());
         assertTrue(getClass().getPackageName().startsWith("com.woodlogix.core"));
+    }
+
+    @Test
+    void composesResolvedPiecesAndEstimatedDoorsForCommercialPricing() {
+        ResolvedFurnitureConfiguration resolved = resolveReference();
+        FurnitureCommercialCalculator calculator =
+                new FurnitureCommercialCalculator(new PricingEngine());
+
+        FurnitureCommercialComposition composition =
+                calculator.calculate(resolved);
+
+        assertEquals(resolved.getWorkpieces().size(),
+                composition.getCalculatedLines().size());
+        assertEquals(2, composition.getEstimatedLines().size());
+        assertTrue(composition.isIncomplete());
+        assertTrue(composition.getCalculatedSubtotal() > 0);
+        assertTrue(composition.getEstimatedSubtotal() > 0);
+        assertTrue(composition.getHardwareUsages().isEmpty());
+        assertFalse(resolved.isManufacturingReady());
+
+        for (FurnitureCommercialLine line
+                : composition.getCalculatedLines()) {
+            assertEquals(
+                    FurnitureTechnicalStatus.CALCULATED,
+                    line.getTechnicalStatus());
+            assertNotNull(line.getWorkpiece());
+            Workpiece resolvedPiece = resolved.getWorkpieces().stream()
+                    .filter(piece -> piece.getId().equals(line.getId()))
+                    .findFirst()
+                    .orElseThrow();
+            assertSame(resolvedPiece, line.getWorkpiece());
+        }
+
+        for (FurnitureCommercialLine line
+                : composition.getEstimatedLines()) {
+            assertEquals(
+                    FurnitureTechnicalStatus.ESTIMATED,
+                    line.getTechnicalStatus());
+            assertNotNull(line.getWorkpiece());
+            assertEquals(new BigDecimal("18"),
+                    new BigDecimal(Double.toString(
+                            line.getWorkpiece().getMaterial().getThicknessMm()))
+                            .stripTrailingZeros());
+        }
+
+        assertTrue(composition.getPendingLines().stream()
+                .anyMatch(line -> line.getPendingData()
+                        == FurniturePendingData.HINGE_MODEL_AND_FIXINGS));
+    }
+
+    @Test
+    void composesMdf6WhenPresentAndWithoutArtificialMdf6WhenAbsent() {
+        FurnitureCommercialCalculator calculator =
+                new FurnitureCommercialCalculator(new PricingEngine());
+
+        FurnitureCommercialComposition withMdf6 =
+                calculator.calculate(resolveReference());
+        assertTrue(withMdf6.getCalculatedLines().stream()
+                .anyMatch(line -> "balcao-01-back-panel"
+                        .equals(line.getId())));
+
+        ResolvedFurnitureConfiguration withoutMdf6 =
+                new Balcao01FurnitureRuleSet(mdf18).resolve(
+                        template,
+                        preliminaryVersion,
+                        referenceConfiguration());
+        FurnitureCommercialComposition withoutMdf6Composition =
+                calculator.calculate(withoutMdf6);
+
+        assertTrue(withoutMdf6Composition.getCalculatedLines().stream()
+                .noneMatch(line -> "balcao-01-back-panel"
+                        .equals(line.getId())));
+        assertTrue(withoutMdf6Composition.getPendingLines().stream()
+                .anyMatch(line -> line.getPendingData()
+                        == FurniturePendingData.MDF6_MATERIAL_REQUIRED));
+    }
+
+    @Test
+    void separatesPricePendingItemsFromCalculatedAndEstimatedSubtotals() {
+        Material pendingMdf18 = new Material(
+                "mdf-18-pending",
+                "MDF 18 mm pendente",
+                "Branco",
+                18,
+                2750,
+                1840,
+                0);
+        ResolvedFurnitureConfiguration resolved =
+                new Balcao01FurnitureRuleSet(pendingMdf18, mdf6).resolve(
+                        template,
+                        preliminaryVersion,
+                        referenceConfiguration());
+        FurnitureCommercialCalculator calculator =
+                new FurnitureCommercialCalculator(new PricingEngine());
+
+        FurnitureCommercialComposition composition =
+                calculator.calculate(resolved);
+
+        assertTrue(composition.getCalculatedLines().stream()
+                .anyMatch(line -> line.getCommercialStatus()
+                        == FurnitureCommercialStatus.PRICE_PENDING));
+        assertTrue(composition.getEstimatedLines().stream()
+                .anyMatch(line -> line.getCommercialStatus()
+                        == FurnitureCommercialStatus.PRICE_PENDING));
+        assertTrue(composition.isIncomplete());
+        assertTrue(composition.getCalculatedSubtotal() > 0);
+        assertEquals(0,
+                Double.compare(0, composition.getEstimatedSubtotal()));
+        assertFalse(resolved.isManufacturingReady());
+    }
+
+    @Test
+    void rejectsNotApplicableCommercialStatusOnPricedLines() {
+        Workpiece workpiece = workpiece(resolveReference(),
+                "balcao-01-left-side");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> FurnitureCommercialLine.calculated(
+                        "calculated",
+                        "Calculated",
+                        workpiece,
+                        FurnitureCommercialStatus.NOT_APPLICABLE));
+        assertThrows(IllegalArgumentException.class,
+                () -> FurnitureCommercialLine.estimated(
+                        "estimated",
+                        "Estimated",
+                        workpiece,
+                        FurnitureCommercialStatus.NOT_APPLICABLE));
     }
 
     private ResolvedFurnitureConfiguration resolveReference() {
