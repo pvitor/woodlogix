@@ -6,6 +6,7 @@ import com.woodlogix.core.service.PricingEngine;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -1118,6 +1119,107 @@ class FurnitureDomainTest {
                 composition.getAreaBasedSheetPurchaseEstimate(),
                 0.000001);
         assertFalse(resolved.isManufacturingReady());
+    }
+
+    @Test
+    void calculatesSolidVolumesAndKeepsCommercialCostPending() {
+        FurnitureCommercialComposition composition =
+                new com.woodlogix.core.service
+                        .FurnitureCommercialCalculator(new com.woodlogix.core.service
+                        .PricingEngine())
+                        .calculate(resolveReference());
+
+        assertEquals(2, composition.getSolidComponents().size());
+
+        FurnitureSolidComponent feet = composition.getSolidComponents().stream()
+                .filter(component -> "balcao-01-feet".equals(component.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(new BigInteger("250000"),
+                feet.getUnitVolumeMm3());
+        assertEquals(new BigInteger("1000000"),
+                feet.getTotalVolumeMm3());
+        assertEquals(4, feet.getQuantity());
+        assertEquals(FurnitureTechnicalStatus.CALCULATED,
+                feet.getTechnicalStatus());
+        assertEquals(FurnitureCommercialStatus.PRICE_PENDING,
+                feet.getCommercialStatus());
+
+        FurnitureSolidComponent blocks = composition.getSolidComponents().stream()
+                .filter(component -> "balcao-01-reinforcement-blocks"
+                        .equals(component.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(new BigInteger("147600"),
+                blocks.getUnitVolumeMm3());
+        assertEquals(new BigInteger("590400"),
+                blocks.getTotalVolumeMm3());
+        assertEquals(4, blocks.getQuantity());
+
+        assertEquals(new BigInteger("1590400"),
+                composition.getSolidVolumeTotalMm3());
+        assertDecimal("1590.4",
+                composition.getSolidVolumeTotalCm3());
+        assertDecimal("0.0015904",
+                composition.getSolidVolumeTotalM3());
+    }
+
+    @Test
+    void omitsSolidComponentsForResolvedConfigurationWithoutFootGeometry() {
+        ResolvedFurnitureConfiguration resolved =
+                new ResolvedFurnitureConfiguration(
+                        template,
+                        preliminaryVersion,
+                        referenceConfiguration(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        false);
+
+        FurnitureCommercialComposition composition =
+                new com.woodlogix.core.service
+                        .FurnitureCommercialCalculator(new com.woodlogix.core.service
+                        .PricingEngine())
+                        .calculate(resolved);
+
+        assertTrue(composition.getSolidComponents().isEmpty());
+        assertEquals(BigInteger.ZERO,
+                composition.getSolidVolumeTotalMm3());
+    }
+
+    @Test
+    void rejectsInvalidSolidComponentDimensionsAndQuantity() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new FurnitureSolidComponent(
+                        "invalid",
+                        "Componente inválido",
+                        BigInteger.ZERO,
+                        BigInteger.ONE,
+                        BigInteger.ONE,
+                        1,
+                        FurnitureTechnicalStatus.CALCULATED,
+                        FurnitureCommercialStatus.PRICE_PENDING));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FurnitureSolidComponent(
+                        "invalid",
+                        "Componente inválido",
+                        BigInteger.ONE,
+                        BigInteger.ONE,
+                        BigInteger.ONE,
+                        0,
+                        FurnitureTechnicalStatus.CALCULATED,
+                        FurnitureCommercialStatus.PRICE_PENDING));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FurnitureSolidComponent(
+                        "invalid",
+                        "Componente inválido",
+                        BigInteger.ONE,
+                        BigInteger.ONE,
+                        BigInteger.ONE,
+                        1,
+                        FurnitureTechnicalStatus.ESTIMATED,
+                        FurnitureCommercialStatus.PRICE_PENDING));
     }
 
     @Test

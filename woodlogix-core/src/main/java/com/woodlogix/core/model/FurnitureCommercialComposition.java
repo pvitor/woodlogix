@@ -2,6 +2,8 @@ package com.woodlogix.core.model;
 
 import lombok.Getter;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -12,6 +14,7 @@ public final class FurnitureCommercialComposition {
     private final List<FurnitureCommercialLine> estimatedLines;
     private final List<FurnitureCommercialLine> pendingLines;
     private final List<HardwareUsage> hardwareUsages;
+    private final List<FurnitureSolidComponent> solidComponents;
     /**
      * Proportional material-area cost of calculated lines.
      * It is not an allocated share of the purchased sheet cost.
@@ -37,6 +40,7 @@ public final class FurnitureCommercialComposition {
             List<FurnitureCommercialLine> estimatedLines,
             List<FurnitureCommercialLine> pendingLines,
             List<HardwareUsage> hardwareUsages,
+            List<FurnitureSolidComponent> solidComponents,
             double calculatedSubtotal,
             double estimatedSubtotal,
             double areaBasedSheetPurchaseEstimate,
@@ -57,6 +61,16 @@ public final class FurnitureCommercialComposition {
             copiedHardware.add(usage);
         }
         this.hardwareUsages = List.copyOf(copiedHardware);
+        Objects.requireNonNull(
+                solidComponents, "solidComponents must not be null");
+        List<FurnitureSolidComponent> copiedSolidComponents =
+                new ArrayList<>(solidComponents.size());
+        for (FurnitureSolidComponent component : solidComponents) {
+            Objects.requireNonNull(
+                    component, "solidComponents must not contain null");
+            copiedSolidComponents.add(component);
+        }
+        this.solidComponents = List.copyOf(copiedSolidComponents);
         if (!Double.isFinite(calculatedSubtotal) || calculatedSubtotal < 0) {
             throw new IllegalArgumentException(
                     "calculatedSubtotal must be non-negative and finite");
@@ -104,6 +118,24 @@ public final class FurnitureCommercialComposition {
         lines.addAll(estimatedLines);
         lines.addAll(pendingLines);
         return List.copyOf(lines);
+    }
+
+    public BigInteger getSolidVolumeTotalMm3() {
+        BigInteger total = BigInteger.ZERO;
+        for (FurnitureSolidComponent component : solidComponents) {
+            total = total.add(component.getTotalVolumeMm3());
+        }
+        return total;
+    }
+
+    public BigDecimal getSolidVolumeTotalCm3() {
+        return new BigDecimal(getSolidVolumeTotalMm3())
+                .divide(BigDecimal.valueOf(1000));
+    }
+
+    public BigDecimal getSolidVolumeTotalM3() {
+        return new BigDecimal(getSolidVolumeTotalMm3())
+                .divide(BigDecimal.valueOf(1_000_000_000L));
     }
 
     private static List<FurnitureCommercialLine> copyLines(

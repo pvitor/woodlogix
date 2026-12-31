@@ -5,9 +5,16 @@ import com.woodlogix.core.model.FurnitureCommercialComposition;
 import com.woodlogix.core.model.FurnitureCommercialLine;
 import com.woodlogix.core.model.FurnitureCommercialStatus;
 import com.woodlogix.core.model.FurniturePendingData;
+import com.woodlogix.core.model.FurnitureSolidComponent;
+import com.woodlogix.core.model.FurnitureFootGeometry;
+import com.woodlogix.core.model.FurnitureBlockSpecification;
+import com.woodlogix.core.model.FurnitureFootSpecification;
+import com.woodlogix.core.model.FurnitureTechnicalStatus;
 import com.woodlogix.core.model.ResolvedFurnitureConfiguration;
 import com.woodlogix.core.model.Workpiece;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -79,6 +86,38 @@ public final class FurnitureCommercialCalculator {
             pendingLines.add(FurnitureCommercialLine.pending(pendingData));
         }
 
+        List<FurnitureSolidComponent> solidComponents = new ArrayList<>();
+        if (resolved.getFootGeometry() != null) {
+            FurnitureFootSpecification footSpecification =
+                    resolved.getFootGeometry().getFootSpecification();
+            FurnitureBlockSpecification blockSpecification =
+                    resolved.getFootGeometry().getBlockSpecification();
+            solidComponents.add(new FurnitureSolidComponent(
+                    "balcao-01-feet",
+                    "Pés de madeira maciça",
+                    exactMillimeterInteger(
+                            footSpecification.getWidthMm(), "foot width"),
+                    exactMillimeterInteger(
+                            footSpecification.getDepthMm(), "foot depth"),
+                    exactMillimeterInteger(
+                            footSpecification.getHeightMm(), "foot height"),
+                    4,
+                    FurnitureTechnicalStatus.CALCULATED,
+                    FurnitureCommercialStatus.PRICE_PENDING));
+            solidComponents.add(new FurnitureSolidComponent(
+                    "balcao-01-reinforcement-blocks",
+                    "Blocos internos de reforço",
+                    exactMillimeterInteger(
+                            blockSpecification.getWidthMm(), "block width"),
+                    exactMillimeterInteger(
+                            blockSpecification.getDepthMm(), "block depth"),
+                    exactMillimeterInteger(
+                            blockSpecification.getHeightMm(), "block height"),
+                    4,
+                    FurnitureTechnicalStatus.CALCULATED,
+                    FurnitureCommercialStatus.PRICE_PENDING));
+        }
+
         List<Workpiece> pricedSheetWorkpieces = new ArrayList<>(
                 pricedCalculatedWorkpieces.size()
                         + pricedEstimatedWorkpieces.size());
@@ -123,11 +162,24 @@ public final class FurnitureCommercialCalculator {
                 estimatedLines,
                 pendingLines,
                 resolved.getHardwareUsages(),
+                solidComponents,
                 calculatedSubtotal,
                 estimatedSubtotal,
                 areaBasedSheetPurchaseEstimate,
                 nominalWasteFactorPercentage,
                 commercialAssumptions,
                 incomplete);
+    }
+
+    private static BigInteger exactMillimeterInteger(
+            BigDecimal value,
+            String field) {
+        Objects.requireNonNull(value, field + " must not be null");
+        try {
+            return value.toBigIntegerExact();
+        } catch (ArithmeticException exception) {
+            throw new IllegalArgumentException(
+                    field + " must be an integer number of millimeters");
+        }
     }
 }
