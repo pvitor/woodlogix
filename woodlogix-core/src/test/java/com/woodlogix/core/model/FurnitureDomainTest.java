@@ -1172,6 +1172,10 @@ class FurnitureDomainTest {
                         .PricingEngine())
                         .calculate(resolveReference());
 
+        assertFalse(composition.getCalculatedLines().isEmpty());
+        assertTrue(composition.getCalculatedLines().stream()
+                .allMatch(line -> line.getCommercialStatus()
+                        == FurnitureCommercialStatus.PRICED));
         assertTrue(composition.getCalculatedLines().stream()
                 .noneMatch(line -> line.getCommercialStatus()
                         == FurnitureCommercialStatus.PRICE_PENDING));
@@ -1192,12 +1196,28 @@ class FurnitureDomainTest {
 
         FurnitureFootGeometry footGeometry =
                 resolveReference().getFootGeometry();
+        assertEquals(4, footGeometry.getAssemblies().size());
 
         for (FurnitureSolidComponent component
                 : composition.getSolidComponents()) {
             assertEquals(footGeometry.getAssemblies().size(),
                     component.getQuantity());
         }
+
+        assertEquals(4,
+                composition.getSolidComponents().stream()
+                        .filter(component -> "balcao-01-feet"
+                                .equals(component.getId()))
+                        .findFirst()
+                        .orElseThrow()
+                        .getQuantity());
+        assertEquals(4,
+                composition.getSolidComponents().stream()
+                        .filter(component -> "balcao-01-reinforcement-blocks"
+                                .equals(component.getId()))
+                        .findFirst()
+                        .orElseThrow()
+                        .getQuantity());
     }
 
     @Test
