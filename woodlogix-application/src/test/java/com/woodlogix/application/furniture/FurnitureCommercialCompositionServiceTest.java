@@ -1,14 +1,11 @@
 package com.woodlogix.application.furniture;
 
+import com.woodlogix.core.model.Balcao01Template;
 import com.woodlogix.core.model.FurnitureCommercialComposition;
 import com.woodlogix.core.model.FurnitureCommercialLine;
 import com.woodlogix.core.model.FurnitureCommercialStatus;
 import com.woodlogix.core.model.FurnitureConfiguration;
 import com.woodlogix.core.model.FurnitureSolidComponent;
-import com.woodlogix.core.model.FurnitureTemplate;
-import com.woodlogix.core.model.FurnitureTemplateId;
-import com.woodlogix.core.model.FurnitureTemplateVersion;
-import com.woodlogix.core.model.FurnitureTemplateVersionId;
 import com.woodlogix.core.model.FurnitureTechnicalStatus;
 import com.woodlogix.core.model.Material;
 import com.woodlogix.core.model.ResolvedFurnitureConfiguration;
@@ -29,18 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FurnitureCommercialCompositionServiceTest {
-    private static final FurnitureTemplate TEMPLATE = new FurnitureTemplate(
-            new FurnitureTemplateId("template-balcao-01"),
-            "BALCAO-01",
-            "Balcao 01");
-    private static final FurnitureTemplateVersion PRELIMINARY_VERSION =
-            new FurnitureTemplateVersion(
-                    new FurnitureTemplateVersionId("template-balcao-01-v1"),
-                    TEMPLATE.getTemplateId(),
-                    "1-preliminary",
-                    Balcao01FurnitureRuleSet.RULE_SET_ID,
-                    false);
-
     @Test
     void exposesCoreCompositionWithoutLosingItsCommercialData() {
         ResolvedFurnitureConfiguration resolved = resolvedBalcao01();
@@ -184,8 +169,8 @@ class FurnitureCommercialCompositionServiceTest {
                 new BigDecimal("6"));
 
         return new Balcao01FurnitureRuleSet(mdf18, mdf6).resolve(
-                TEMPLATE,
-                PRELIMINARY_VERSION,
+                Balcao01Template.TEMPLATE,
+                Balcao01Template.PRELIMINARY_VERSION,
                 configuration);
     }
 }

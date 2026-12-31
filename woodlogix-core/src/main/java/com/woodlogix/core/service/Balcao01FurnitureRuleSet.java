@@ -1,5 +1,6 @@
 package com.woodlogix.core.service;
 
+import com.woodlogix.core.model.Balcao01Template;
 import com.woodlogix.core.model.FurnitureConfiguration;
 import com.woodlogix.core.model.FurniturePendingData;
 import com.woodlogix.core.model.FurnitureTemplate;
@@ -27,7 +28,7 @@ import java.util.List;
 import java.util.Objects;
 
 public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
-    public static final String RULE_SET_ID = "BALCAO-01-PREVIEW-1";
+    public static final String RULE_SET_ID = Balcao01Template.RULE_SET_ID;
 
     private final Material mdf18Material;
     private final Material mdf6Material;
@@ -72,9 +73,10 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
         Objects.requireNonNull(template, "template must not be null");
         Objects.requireNonNull(templateVersion, "templateVersion must not be null");
         Objects.requireNonNull(configuration, "configuration must not be null");
-        if (!"BALCAO-01".equals(template.getCode())) {
+        if (!Balcao01Template.TEMPLATE.getCode().equals(template.getCode())) {
             throw new IllegalArgumentException(
-                    "This rule set applies only to BALCAO-01");
+                    "This rule set applies only to "
+                            + Balcao01Template.TEMPLATE.getCode());
         }
         if (!template.getTemplateId().equals(templateVersion.getTemplateId())) {
             throw new IllegalArgumentException(

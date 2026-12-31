@@ -18,17 +18,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FurnitureDomainTest {
-    private final FurnitureTemplate template = new FurnitureTemplate(
-            new FurnitureTemplateId("template-balcao-01"),
-            "BALCAO-01",
-            "Balcao 01");
+    private final FurnitureTemplate template = Balcao01Template.TEMPLATE;
     private final FurnitureTemplateVersion preliminaryVersion =
-            new FurnitureTemplateVersion(
-                    new FurnitureTemplateVersionId("template-balcao-01-v1"),
-                    template.getTemplateId(),
-                    "1-preliminary",
-                    Balcao01FurnitureRuleSet.RULE_SET_ID,
-                    false);
+            Balcao01Template.PRELIMINARY_VERSION;
     private final Material mdf18 = new Material(
             "mdf-18",
             "MDF 18 mm",
@@ -58,6 +50,29 @@ class FurnitureDomainTest {
         assertEquals(2, configuration.getDoorCount());
         assertEquals(1, configuration.getFixedShelfCount());
         assertEquals(new BigDecimal("6"), configuration.getBackThicknessMm());
+    }
+
+    @Test
+    void providesConsistentPreliminaryBalcao01TemplateIdentity() {
+        assertEquals("template-balcao-01",
+                Balcao01Template.TEMPLATE.getTemplateId().getValue());
+        assertEquals("BALCAO-01", Balcao01Template.TEMPLATE.getCode());
+        assertEquals("Balcão 01", Balcao01Template.TEMPLATE.getName());
+        assertEquals("template-balcao-01-v1",
+                Balcao01Template.PRELIMINARY_VERSION.getVersionId().getValue());
+        assertEquals(Balcao01Template.TEMPLATE.getTemplateId(),
+                Balcao01Template.PRELIMINARY_VERSION.getTemplateId());
+        assertEquals("1-preliminary",
+                Balcao01Template.PRELIMINARY_VERSION.getVersionCode());
+        assertEquals("BALCAO-01-PREVIEW-1",
+                Balcao01Template.PRELIMINARY_VERSION.getRuleSetId());
+        assertEquals(Balcao01Template.RULE_SET_ID,
+                Balcao01FurnitureRuleSet.RULE_SET_ID);
+        assertEquals(Balcao01Template.RULE_SET_ID,
+                Balcao01Template.PRELIMINARY_VERSION.getRuleSetId());
+        assertFalse(
+                Balcao01Template.PRELIMINARY_VERSION.isManufacturingApproved());
+        assertTrue(Balcao01Template.PRELIMINARY_VERSION.isPreliminary());
     }
 
     @Test
@@ -1512,7 +1527,7 @@ class FurnitureDomainTest {
                 new FurnitureTemplateVersionId(versionId),
                 template.getTemplateId(),
                 "approved",
-                Balcao01FurnitureRuleSet.RULE_SET_ID,
+                preliminaryVersion.getRuleSetId(),
                 true);
     }
 
