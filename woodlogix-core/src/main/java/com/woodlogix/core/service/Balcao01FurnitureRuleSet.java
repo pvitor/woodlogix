@@ -1,5 +1,6 @@
 package com.woodlogix.core.service;
 
+import com.woodlogix.core.model.Balcao01MaterialIncompatibleException;
 import com.woodlogix.core.model.Balcao01Template;
 import com.woodlogix.core.model.FurnitureConfiguration;
 import com.woodlogix.core.model.FurniturePendingData;
@@ -44,22 +45,22 @@ public final class Balcao01FurnitureRuleSet implements FurnitureRuleSet {
                 mdf18Material, "mdf18Material must not be null");
         this.mdf6Material = mdf6Material;
         if (Double.compare(mdf18Material.getThicknessMm(), 18.0) != 0) {
-            throw new IllegalArgumentException(
+            throw new Balcao01MaterialIncompatibleException(
                     "mdf18Material must have 18 mm thickness");
         }
         if (!"Branco".equalsIgnoreCase(mdf18Material.getColor())
                 && !"White".equalsIgnoreCase(mdf18Material.getColor())) {
-            throw new IllegalArgumentException(
+            throw new Balcao01MaterialIncompatibleException(
                     "mdf18Material must use the white finish");
         }
         if (mdf6Material != null) {
             if (Double.compare(mdf6Material.getThicknessMm(), 6.0) != 0) {
-                throw new IllegalArgumentException(
+                throw new Balcao01MaterialIncompatibleException(
                         "mdf6Material must have 6 mm thickness");
             }
             if (!"Branco".equalsIgnoreCase(mdf6Material.getColor())
                     && !"White".equalsIgnoreCase(mdf6Material.getColor())) {
-                throw new IllegalArgumentException(
+                throw new Balcao01MaterialIncompatibleException(
                         "mdf6Material must use the white finish");
             }
         }

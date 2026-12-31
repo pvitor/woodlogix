@@ -7,6 +7,7 @@ import com.woodlogix.application.furniture.Balcao01FurnitureCompositionUseCase;
 import com.woodlogix.application.material.MaterialCatalog;
 import com.woodlogix.application.material.MaterialInput;
 import com.woodlogix.application.material.MaterialRow;
+import com.woodlogix.core.model.Balcao01MaterialIncompatibleException;
 import com.woodlogix.core.model.EdgeBanding;
 import com.woodlogix.core.model.FurnitureCommercialComposition;
 import com.woodlogix.core.model.FurnitureCommercialLine;
@@ -18,6 +19,7 @@ import com.woodlogix.core.model.HardwareUsage;
 import com.woodlogix.core.model.Material;
 import com.woodlogix.core.model.Workpiece;
 import com.woodlogix.server.WoodLogixServerApplication;
+import com.woodlogix.server.api.dto.Balcao01CommercialCompositionRequest;
 import com.woodlogix.server.api.mapper.Balcao01CommercialCompositionMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -42,6 +44,8 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -270,6 +274,24 @@ class Balcao01CommercialCompositionControllerIntegrationTest {
             assertEquals("VALIDATION_ERROR", json(result).path("code").asText());
             assertEquals("validation.material-invalid", json(result).path("messageKey").asText());
         }
+    }
+
+    @Test
+    void mapsOnlyTypedMaterialIncompatibilityRegardlessOfMessage() {
+        var stub = mock(Balcao01FurnitureCompositionUseCase.class);
+        var controller = new Balcao01CommercialCompositionController(stub, mapper);
+        when(stub.calculate("incompatible", null))
+                .thenThrow(new Balcao01MaterialIncompatibleException("different detail"));
+        var unexpected = new IllegalArgumentException(
+                "mdf18Material must have 18 mm thickness");
+        when(stub.calculate("unexpected", null)).thenThrow(unexpected);
+
+        assertEquals(400, controller.calculate(
+                new Balcao01CommercialCompositionRequest("incompatible", null))
+                .getStatusCode().value());
+        assertSame(unexpected, assertThrows(IllegalArgumentException.class,
+                () -> controller.calculate(
+                        new Balcao01CommercialCompositionRequest("unexpected", null))));
     }
 
     @Test

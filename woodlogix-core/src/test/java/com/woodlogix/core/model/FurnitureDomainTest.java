@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertThrowsExactly;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FurnitureDomainTest {
@@ -729,8 +730,20 @@ class FurnitureDomainTest {
     }
 
     @Test
+    void validatesOnlyMdf18WithEighteenMmAndWhiteFinish() {
+        assertThrowsExactly(Balcao01MaterialIncompatibleException.class,
+                () -> new Balcao01FurnitureRuleSet(
+                        new Material("invalid-18", "MDF", "Branco", 15,
+                                2750, 1840, 200)));
+        assertThrowsExactly(Balcao01MaterialIncompatibleException.class,
+                () -> new Balcao01FurnitureRuleSet(
+                        new Material("invalid-18", "MDF", "Madeira", 18,
+                                2750, 1840, 200)));
+    }
+
+    @Test
     void validatesOnlyMdf6WithSixMmAndWhiteFinish() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrowsExactly(Balcao01MaterialIncompatibleException.class,
                 () -> new Balcao01FurnitureRuleSet(
                         mdf18,
                         new Material(
@@ -741,7 +754,7 @@ class FurnitureDomainTest {
                                 2750,
                                 1840,
                                 120)));
-        assertThrows(IllegalArgumentException.class,
+        assertThrowsExactly(Balcao01MaterialIncompatibleException.class,
                 () -> new Balcao01FurnitureRuleSet(
                         mdf18,
                         new Material(
