@@ -11,6 +11,8 @@ import com.woodlogix.application.environment.EnvironmentCatalog;
 import com.woodlogix.application.environment.EnvironmentCatalogPort;
 import com.woodlogix.application.environment.EnvironmentInUseException;
 import com.woodlogix.application.environment.EnvironmentRow;
+import com.woodlogix.application.furniture.Balcao01FurnitureCompositionResult;
+import com.woodlogix.application.furniture.Balcao01FurnitureCompositionUseCase;
 import com.woodlogix.application.hardware.DeleteHardware;
 import com.woodlogix.application.hardware.HardwareCatalog;
 import com.woodlogix.application.hardware.HardwareInput;
@@ -35,6 +37,8 @@ import com.woodlogix.core.model.CatalogType;
 import com.woodlogix.core.model.ContactSnapshot;
 import com.woodlogix.core.model.CustomerSnapshot;
 import com.woodlogix.core.model.FixedDiscountInput;
+import com.woodlogix.core.model.FurnitureCommercialStatus;
+import com.woodlogix.core.model.FurnitureConfiguration;
 import com.woodlogix.core.model.InstallationTerms;
 import com.woodlogix.core.model.InternalCostBreakdown;
 import com.woodlogix.core.model.LeadTime;
@@ -88,6 +92,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.nio.file.Path;
@@ -244,6 +249,33 @@ class ServerPersistenceIntegrationTest {
         edgeBandings.delete(disposableEdgeBanding.id());
         var disposableHardware = hardwares.create(hardwareInput("Unused"));
         bean(DeleteHardware.class).execute(disposableHardware.id());
+    }
+
+    @Test
+    void resolvesAndComposesBalcao01UsingPersistedMaterials() {
+        MaterialCatalog catalog = bean(MaterialCatalog.class);
+        var mdf18 = catalog.create(materialInput("MDF 18", "18"));
+        var mdf6 = catalog.create(materialInput("MDF 6", "6"));
+        FurnitureConfiguration configuration = new FurnitureConfiguration(
+                money("1200"), money("550"), money("900"), money("800"),
+                money("100"), 2, 1, money("6"));
+
+        Balcao01FurnitureCompositionResult result =
+                bean(Balcao01FurnitureCompositionUseCase.class).calculate(
+                        configuration, mdf18.id(), mdf6.id());
+
+        assertEquals(configuration, result.resolved().getConfiguration());
+        assertFalse(result.resolved().isManufacturingReady());
+        assertEquals(result.resolved().getWorkpieces().size(),
+                result.composition().getCalculatedLines().size());
+        assertEquals(2, result.composition().getEstimatedLines().size());
+        assertTrue(result.composition().getSolidComponents().stream()
+                .allMatch(component -> component.getCommercialStatus()
+                        == FurnitureCommercialStatus.PRICE_PENDING));
+        assertEquals(new BigInteger("1590400"),
+                result.composition().getSolidVolumeTotalMm3());
+        assertTrue(result.composition().isIncomplete());
+        assertTrue(result.composition().getAreaBasedSheetPurchaseEstimate() > 0);
     }
 
     @Test
@@ -658,7 +690,11 @@ class ServerPersistenceIntegrationTest {
     }
 
     private static MaterialInput materialInput(String name) {
-        return new MaterialInput(name, "White", money("18"), money("2750.25"),
+        return materialInput(name, "18");
+    }
+
+    private static MaterialInput materialInput(String name, String thicknessMm) {
+        return new MaterialInput(name, "White", money(thicknessMm), money("2750.25"),
                 money("1840.50"), money("200.00"));
     }
 

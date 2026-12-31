@@ -126,6 +126,11 @@ class MaterialCatalogTest {
             record("update");
             return id.equals("missing") ? Optional.empty() : Optional.of(row(id, input.name(), input.color(), input.thicknessMm()));
         }
+        @Override
+        public Optional<MaterialRow> findById(String id) {
+            record("find");
+            return rows.stream().filter(row -> row.id().equals(id)).findFirst();
+        }
         public List<MaterialRow> findAllOrdered() { record("list"); return rows; }
         public boolean exists(String id) { record("exists"); return exists; }
         public boolean isReferencedByProjectWorkpiece(String id) { record("project"); return project; }

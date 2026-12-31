@@ -402,6 +402,11 @@ class StandaloneEstimateManagementTest {
         }
 
         @Override
+        public Optional<MaterialRow> findById(String id) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public List<MaterialRow> findAllOrdered() {
             return List.of();
         }

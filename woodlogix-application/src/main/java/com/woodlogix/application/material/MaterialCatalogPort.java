@@ -8,6 +8,8 @@ public interface MaterialCatalogPort {
 
     Optional<MaterialRow> update(String id, MaterialInput input);
 
+    Optional<MaterialRow> findById(String id);
+
     List<MaterialRow> findAllOrdered();
 
     boolean exists(String id);

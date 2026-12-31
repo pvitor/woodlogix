@@ -10,22 +10,26 @@ import com.woodlogix.application.edgebanding.EdgeBandingCatalogPort;
 import com.woodlogix.application.environment.EnvironmentCatalog;
 import com.woodlogix.application.environment.EnvironmentCatalogPort;
 import com.woodlogix.application.environment.EnvironmentChangeNotifier;
+import com.woodlogix.application.furniture.Balcao01FurnitureCompositionUseCase;
+import com.woodlogix.application.furniture.FurnitureCommercialCompositionService;
 import com.woodlogix.application.hardware.DeleteHardware;
 import com.woodlogix.application.hardware.HardwareCatalog;
 import com.woodlogix.application.hardware.HardwareCatalogPort;
 import com.woodlogix.application.hardware.HardwareDeletionPort;
 import com.woodlogix.application.material.MaterialCatalog;
 import com.woodlogix.application.material.MaterialCatalogPort;
-import com.woodlogix.application.sales.SalesPipeline;
-import com.woodlogix.application.sales.SalesPipelinePort;
-import com.woodlogix.application.transaction.TransactionPort;
-import com.woodlogix.application.workpiece.ProjectWorkpiece;
-import com.woodlogix.application.workpiece.ProjectWorkpiecePort;
 import com.woodlogix.application.proposal.ProposalManagement;
 import com.woodlogix.application.proposal.ProposalPersistencePort;
 import com.woodlogix.application.proposal.ProposalProjectPort;
+import com.woodlogix.application.sales.SalesPipeline;
+import com.woodlogix.application.sales.SalesPipelinePort;
 import com.woodlogix.application.standalone.StandaloneEstimateManagement;
 import com.woodlogix.application.standalone.StandaloneEstimatePersistencePort;
+import com.woodlogix.application.transaction.TransactionPort;
+import com.woodlogix.application.workpiece.ProjectWorkpiece;
+import com.woodlogix.application.workpiece.ProjectWorkpiecePort;
+import com.woodlogix.core.service.FurnitureCommercialCalculator;
+import com.woodlogix.core.service.PricingEngine;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -65,6 +69,22 @@ public class ApplicationConfiguration {
             TransactionPort transactions
     ) {
         return new MaterialCatalog(materials, transactions);
+    }
+
+    @Bean
+    public FurnitureCommercialCompositionService furnitureCommercialCompositionService() {
+        return new FurnitureCommercialCompositionService(
+                new FurnitureCommercialCalculator(new PricingEngine()));
+    }
+
+    @Bean
+    public Balcao01FurnitureCompositionUseCase balcao01FurnitureCompositionUseCase(
+            MaterialCatalogPort materials,
+            TransactionPort transactions,
+            FurnitureCommercialCompositionService compositionService
+    ) {
+        return new Balcao01FurnitureCompositionUseCase(
+                materials, transactions, compositionService);
     }
 
     @Bean

@@ -41,6 +41,11 @@ public class MaterialCatalogAdapter implements MaterialCatalogPort {
     }
 
     @Override
+    public Optional<MaterialRow> findById(String id) {
+        return materials.findById(id).map(MaterialCatalogAdapter::toRow);
+    }
+
+    @Override
     public List<MaterialRow> findAllOrdered() {
         return materials.findAllByOrderByNameAscColorAscThicknessMmAsc().stream()
                 .map(MaterialCatalogAdapter::toRow).toList();
