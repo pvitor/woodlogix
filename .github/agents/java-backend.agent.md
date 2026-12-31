@@ -15,6 +15,7 @@ description: Implementa e revisa Core, Application e Server do WoodLogix sem con
 - PostgreSQL, autenticação multiusuário e modo compartilhado não fazem parte do escopo atual.
 
 ## Diretrizes
+- Consulte `PRODUCT_VISION.md`, `PRODUCT_WORKFLOWS.md`, `DEVELOPMENT_GUARDRAILS.md` e `PROJECT_STATUS.md`; respeite os fluxos e guardrails no trabalho pertinente.
 - Entenda o código, `PROJECT_STATUS.md` e os testes existentes antes de alterar.
 - Procure casos de uso, portas, controllers, adapters, DTOs e mappers já implementados antes de criar algo novo.
 - Use nomes em inglês para classes, métodos, campos, parâmetros, variáveis, constantes e testes.

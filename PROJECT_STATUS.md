@@ -22,6 +22,14 @@ WoodLogix é uma aplicação desktop local para apoiar a gestão de pequenas mar
 
 O problema que pretende resolver é a dispersão de informações operacionais e comerciais e a dificuldade de obter uma estimativa de materiais e custos a partir das peças, ferragens e parâmetros informados. O escopo implementado é menor que um ERP: não há, por exemplo, módulos de estoque, compras ou faturamento.
 
+### Direcionamento do produto — móveis reutilizáveis
+
+A visão e os fluxos desejados estão em `PRODUCT_VISION.md` e `PRODUCT_WORKFLOWS.md`; as regras de desenvolvimento estão em `DEVELOPMENT_GUARDRAILS.md`. A direção é cadastro de móveis → configuração personalizada no orçamento → recálculo técnico e comercial → esboço ilustrativo atualizado → proposta comercial, preservando o modelo cadastrado e a configuração utilizada. O esboço não libera fabricação nem substitui projeto executivo.
+
+O **Balcão 01 é o primeiro modelo** nessa direção. Atualmente há uma definição de referência, resolução e composição preliminares, API HTTP e painel Desktop de consulta. Essa fundação técnica e seu painel não constituem cadastro de móvel reutilizável, configuração personalizada, integração ao orçamento ou experiência comercial definitiva. Os valores da composição são parciais e não representam preço final; a fabricação continua sujeita às pendências e validações registradas neste documento.
+
+A próxima etapa é um **diagnóstico direcionado** para transformar a definição técnica do Balcão 01 em modelo cadastrável e reutilizável, integrado ao orçamento existente. O diagnóstico deve identificar o que pode ser reaproveitado, as decisões e validações faltantes e a menor sequência de entregas, sem presumir que dimensões arbitrárias ou novas regras construtivas já estejam aprovadas.
+
 ### Premissas de desenvolvimento e validação
 
 O WoodLogix está em desenvolvimento local e ainda não está em produção. Não existe um ambiente separado de desenvolvimento nem ambientes de homologação ou staging. Não existem usuários externos, operação comercial ativa ou dados de produção que devam ser preservados neste momento.

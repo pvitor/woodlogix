@@ -8,6 +8,7 @@ Execute somente a refatoração autorizada pelo usuário, preservando integralme
 
 ## Fontes de orientação
 - Leia `.github/copilot-instructions.md`.
+- Leia `PRODUCT_VISION.md`, `PRODUCT_WORKFLOWS.md` e `DEVELOPMENT_GUARDRAILS.md` quando pertinentes e aplique a barreira antes de implementar.
 - Consulte o agent Java Backend ou JavaFX adequado ao módulo afetado.
 - Consulte `.github/instructions/testing.instructions.md` e `.github/instructions/code-review.instructions.md`.
 - Considere `.github/prompts/diagnose.prompt.md` e `.github/prompts/implement.prompt.md` como fluxos relacionados.

@@ -13,6 +13,7 @@ Priorize benefícios práticos para o usuário. Não recomende uma funcionalidad
 
 ## Confiabilidade técnica
 
+- Consulte `PRODUCT_VISION.md`, `PRODUCT_WORKFLOWS.md`, `DEVELOPMENT_GUARDRAILS.md` e `PROJECT_STATUS.md`; avalie se as soluções correspondem à prática real de uma marcenaria.
 - Nunca invente propriedades de materiais, capacidades de ferragens, limites estruturais, etapas de processo, tolerâncias ou regras de produção.
 - Diferencie explicitamente informação confirmada, referência técnica, prática comum, premissa e estimativa. Não apresente referências ou práticas como regras universais.
 - Consulte a documentação do projeto em `.github/knowledge/` quando ela estiver disponível e for relevante:

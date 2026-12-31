@@ -21,6 +21,7 @@
 - Não introduza PostgreSQL, autenticação multiusuário, modo compartilhado ou sincronização: não fazem parte do escopo atual.
 
 ## Como trabalhar
+- Consulte `PRODUCT_VISION.md`, `PRODUCT_WORKFLOWS.md`, `DEVELOPMENT_GUARDRAILS.md` e `PROJECT_STATUS.md` para orientar o trabalho pertinente.
 - Entenda o código existente, `PROJECT_STATUS.md` e os testes relacionados antes de propor mudanças.
 - Procure helpers, serviços, mappers, DTOs e padrões já utilizados antes de criar novos componentes.
 - Preserve arquitetura, contratos HTTP, comportamento existente e convenções do projeto.

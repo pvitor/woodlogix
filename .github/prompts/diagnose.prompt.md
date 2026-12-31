@@ -18,6 +18,7 @@ Investigue o problema informado pelo usuário somente no escopo necessário para
 
 ## Fontes e arquitetura
 - Respeite `.github/copilot-instructions.md`, os agents e as instruções específicas do repositório.
+- Consulte `PRODUCT_VISION.md`, `PRODUCT_WORKFLOWS.md` e `DEVELOPMENT_GUARDRAILS.md` quando pertinentes, sem alterar arquivos no diagnóstico.
 - Considere `PROJECT_STATUS.md` a fonte oficial do estado atual do projeto.
 - Preserve Java 17, Maven, Spring Boot 3.5.16, JavaFX 17 e as versões já configuradas.
 - Respeite `Core -> Application -> Server -> Desktop`:

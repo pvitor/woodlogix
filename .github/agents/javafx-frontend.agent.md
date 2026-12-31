@@ -15,6 +15,7 @@ description: Desenvolve e revisa a interface desktop JavaFX do WoodLogix, inclui
 - `WoodLogixDesktopLauncher` inicia `AppLauncher`, que inicia e encerra o lifecycle do Server junto com o contexto Desktop.
 
 ## Diretrizes
+- Consulte `PRODUCT_VISION.md`, `PRODUCT_WORKFLOWS.md`, `DEVELOPMENT_GUARDRAILS.md` e `PROJECT_STATUS.md`; respeite os fluxos e guardrails no trabalho pertinente.
 - Use sempre inglês para nomes de classes, métodos, campos, parâmetros, variáveis e constantes; não traduza textos apresentados ao usuário por causa dessa regra.
 - Mantenha a interface (`.fxml`), estilos (`.css`) e controladores Java separados.
 - Controladores JavaFX devem ser gerenciados pelo contexto Spring e obtidos pelo `FXMLLoader` via `controllerFactory`.
