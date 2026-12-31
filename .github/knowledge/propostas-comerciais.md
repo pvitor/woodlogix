@@ -14,7 +14,7 @@ Esta é uma referência arquitetural e de produto; não especifica uma implement
 
 ## 2. Estado observado no registro original
 
-Esta seção preserva o contexto em que as decisões comerciais foram documentadas. Não é um inventário atualizado de todos os fluxos e componentes: consulte `PROJECT_STATUS.md` para o estado atual, incluindo orçamento avulso independente e implementação parcial de Proposal e de seu cálculo.
+Esta seção preserva o contexto em que as decisões comerciais foram documentadas. A descrição original do rascunho global `active` com vínculo opcional a projeto não representa o estado atual do orçamento avulso. Consulte `PROJECT_STATUS.md`, seção 7, para o orçamento avulso independente e a seção 4 para o estado de Proposal.
 
 O WoodLogix já possui um projeto comercial no funil de vendas, um rascunho ativo de orçamento e exportação de um PDF associado a um projeto. Esses conceitos ainda não formam um fluxo de propostas versionadas.
 
@@ -22,7 +22,7 @@ O WoodLogix já possui um projeto comercial no funil de vendas, um rascunho ativ
 - `EstimateDraftEntity` representa um único rascunho ativo, identificado pelo valor fixo `"active"`. Mantém parâmetros gerais e coleções de peças e ferragens; `EstimateDraftService` salva e recupera esse rascunho.
 - As linhas do rascunho preservam dimensões, quantidades e referências aos cadastros de materiais, fitas e ferragens. Em particular, `EstimateDraftHardwareEntity` mantém referência à ferragem e quantidade, não o preço aplicado. Assim, o rascunho não é um snapshot comercial independente dos catálogos atuais.
 - `PricingEngine`, em `woodlogix-core`, calcula custos estimados de chapas, fitas, ferragens e mão de obra/máquina e calcula um preço sugerido a partir da margem. Seus cálculos monetários atualmente usam `double`; a persistência de alguns preços usa `BigDecimal`.
-- `ProposalPdfService.export` recebe um ID de projeto e gera um PDF usando dados correntes do projeto, incluindo seu valor total e estágio. Não recebe uma versão de proposta nem reconstrói um snapshot do orçamento.
+- Na interface atual, `ProposalPdfService.export` recebe o projeto remoto já carregado e gera um PDF usando seus dados, incluindo valor total e estágio. O serviço também possui uma sobrecarga que recebe o ID e consulta o projeto. Nenhuma das duas recebe uma versão de proposta ou reconstrói um snapshot do orçamento.
 - `SalesStage` descreve o andamento do projeto no funil. Não representa o estado de aceite de uma proposta.
 
 Esses componentes podem ser reutilizados como contexto comercial, origem de edição, referência às regras de cálculo e infraestrutura de exportação. Entretanto, não constituem histórico imutável de propostas emitidas.
@@ -56,7 +56,7 @@ O orçamento de trabalho permanece editável e é distinto de qualquer proposta 
 5. Alterações feitas no orçamento de trabalho copiado nunca modificam a versão emitida de origem.
 6. Emitir a revisão cria outra versão da mesma proposta, mantendo a anterior preservada e identificável.
 
-O rascunho editável pertence a uma `Proposal`, e cada proposta possui um único rascunho corrente. O comportamento atual, com um único rascunho identificado como `"active"` e vínculo opcional a um projeto, não representa esse modelo e será substituído.
+O rascunho editável pertence a uma `Proposal`, e cada proposta possui um único rascunho corrente. No registro original, um único rascunho identificado como `"active"` podia ter vínculo opcional a um projeto; esse contexto histórico não representa o orçamento avulso atual nem o modelo desejado de Proposal. Consulte `PROJECT_STATUS.md`, seções 4 e 7, para o estado atualizado.
 
 ## 5. Emissão e snapshot imutável
 
@@ -161,7 +161,7 @@ O PDF de uma proposta emitida deverá ser gerado a partir do snapshot da `Propos
 
 O documento deverá refletir os dados congelados da versão, incluindo identificação e número da versão, destinatário e, quando presente, os dados congelados do contato comercial, moeda, itens, condições, tratamento tributário, descontos, data de emissão, vencimento e totais aplicáveis. A formatação poderá ser localizada, mas a localização não poderá alterar valores, alíquotas ou moeda registrada.
 
-O `ProposalPdfService` atual é uma base de infraestrutura de geração, mas sua exportação por ID de projeto e leitura do valor atual do projeto não satisfazem o requisito de reprodução histórica. A exportação de uma versão emitida deve receber e usar seu snapshot. O PDF da versão emitida, baseado no snapshot, deve ser preservado localmente, fora do SQLite. A estrutura de diretórios, a nomenclatura dos arquivos e a política específica de backup permanecem pendentes.
+O `ProposalPdfService` atual é uma base de infraestrutura de geração: a interface passa o projeto remoto já carregado, e há também uma sobrecarga que o consulta por ID. O uso dos dados do projeto, em vez de um snapshot emitido, não satisfaz o requisito de reprodução histórica. A exportação de uma versão emitida deve receber e usar seu snapshot. O PDF da versão emitida, baseado no snapshot, deve ser preservado localmente, fora do SQLite. A estrutura de diretórios, a nomenclatura dos arquivos e a política específica de backup permanecem pendentes.
 
 ## 9. Princípios arquiteturais
 

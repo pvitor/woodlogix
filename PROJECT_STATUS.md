@@ -1,6 +1,6 @@
 # WoodLogix — estado do projeto
 
-**Referência atual:** branch `feature/orcqamento-avulco`, baseada no commit `1ceb8efa`. Consolidação documental em 31 de dezembro de 2026; ela não constitui uma nova execução da suíte nem uma validação funcional do produto.
+**Referência atual:** branch `feature/orcqamento-avulco`; consolidação documental registrada no commit `3ca56ae0`, de 31 de dezembro de 2026, sobre a base `1ceb8efa`. Essa consolidação não constitui uma nova execução da suíte nem uma validação funcional do produto.
 
 **Referência histórica:** a verificação de 9 de dezembro de 2026 na branch `feature/arquitetura-nova` registrou a etapa de APIs HTTP dos recursos Application então existentes e o empacotamento Windows. Os registros históricos abaixo mantêm seus respectivos escopos e não descrevem automaticamente toda a branch atual.
 
@@ -41,7 +41,7 @@ Os estados abaixo são dimensões distintas, não etapas automaticamente cumprid
 - **Validado funcionalmente:** há registro de conferência do comportamento no fluxo real de uso, com escopo identificado.
 - **Concluído:** resultado esperado e critérios de aceitação da entrega foram atendidos; implementação ou testes isolados não bastam.
 
-**Aprovado — direção do Balcão 01:** cadastrar um móvel reutilizável; selecioná-lo no orçamento; personalizar dimensões e opções na própria tela de orçamento; recalcular peças, materiais, ferragens e custos; atualizar o esboço; preservar o modelo original; e gerar proposta com a configuração utilizada. O esboço é ilustrativo e não libera fabricação. A visão, os fluxos e os guardrails estão nos documentos correspondentes; decisões específicas e pendências comerciais estão em `.github/knowledge/`.
+**Aprovado — direção do Balcão 01:** cadastrar um móvel reutilizável; selecioná-lo no orçamento; personalizar dimensões e opções na própria tela de orçamento; recalcular peças, materiais, ferragens e custos; atualizar o esboço; preservar o modelo original; e gerar proposta com a configuração utilizada. O esboço é ilustrativo e não libera fabricação. A visão, os fluxos e os guardrails estão nos documentos correspondentes. Para decisões comerciais, consulte `.github/knowledge/propostas-comerciais.md`: seções 3–5 para estrutura e snapshot, 6–8 para regras, estados e PDF, e 10 para decisões pendentes.
 
 **Implementado — fundação técnica e consulta:** definição de referência, resolução e composição preliminares, API e painel de consulta do Balcão 01. O painel é uma ferramenta técnica independente, não o cadastro nem o fluxo comercial desejado.
 
@@ -49,7 +49,9 @@ Os estados abaixo são dimensões distintas, não etapas automaticamente cumprid
 
 **Validado funcionalmente — escopo registrado:** a seção 5 registra validação manual anterior da distribuição Windows, incluindo clientes, persistência após reinicialização e exportação de PDF. Isso não valida a jornada de móveis reutilizáveis nem a composição preliminar.
 
-**Pendente — Balcão 01:** diagnóstico e decisões sobre cadastro e armazenamento do modelo, dimensões e opções que poderão ser personalizadas, integração com o orçamento e preservação da configuração, recálculo e apresentação na proposta; validação funcional e visual do painel e do fluxo futuro; e as pendências técnicas e de fabricação detalhadas na seção 8. O comportamento do botão **Limpar** no painel também precisa de definição e correção: atualmente `clearMdf6()` limpa apenas a seleção opcional de MDF6, não toda a composição.
+**Pendente — Balcão 01:** diagnóstico e decisões sobre cadastro e armazenamento do modelo, dimensões e opções que poderão ser personalizadas, integração com o orçamento e preservação da configuração, recálculo e apresentação na proposta; validação funcional e visual do painel e do fluxo futuro; e as pendências técnicas e de fabricação detalhadas na seção 8.
+
+**Limpar — comportamento técnico observado:** `clearMdf6()` limpa apenas a seleção opcional de MDF6, não toda a composição. **Pendente de UX:** definir o comportamento esperado da ação antes de determinar a correção; nenhuma solução de interface está aprovada neste registro.
 
 **Concluído — fluxo comercial do Balcão 01:** ainda não; não há evidência de atendimento dos critérios de aceitação do fluxo desejado.
 
@@ -237,6 +239,7 @@ Grupos existentes:
 - `woodlogix-desktop/.../LocalServerLifecycleTest.java` — testa inicialização HTTP com SQLite temporário do Server, bind em loopback, operação real após o start, porta ocupada, encerramento, separação do banco legado e restauração da configuração HTTP.
 - `woodlogix-desktop/.../AppLauncherTest.java` — verifica que o fechamento do lifecycle do Server ocorre mesmo quando o contexto Desktop falha ao fechar.
 - `woodlogix-desktop/.../PricingControllerMaterialTest.java` — verifica cenários JavaFX de materiais e peças e restauração de valores atuais de materiais, fitas e ferragens, com serviços simulados; exige ambiente gráfico JavaFX.
+- `woodlogix-desktop/.../Balcao01CompositionControllerTest.java` — cobre cenários pontuais do painel preliminar; os resultados históricos e seus limites estão registrados na seção 8.
 - `woodlogix-desktop/.../ProposalPdfServiceTest.java` — 4 testes de conteúdo/exportação PDF e mensagens/currency em inglês e espanhol.
 - `woodlogix-desktop/.../ConfigLoaderTest.java` — testa carregamento de overrides externos e defaults HTTP.
 - `woodlogix-server/.../MaterialControllerIntegrationTest.java` — testa com MockMvc, Flyway e SQLite temporário a listagem, criação, atualização e exclusão: status/content-type, campos, ordenação, precisão decimal, persistência, preservação de ID, exclusão 204, relacionamentos de projeto e rascunho bloqueados com 409, preço zero, campos inválidos, corpo JSON `null` e ID inexistente com `ApiErrorResponse`; confirma o caminho do banco de teste e a integridade referencial após bloqueios.
@@ -244,7 +247,7 @@ Grupos existentes:
 - `woodlogix-server/.../TransportDtoJsonTest.java` e `woodlogix-desktop/.../TransportDtoJsonTest.java` — validam serialização/desserialização dos contratos DTO contra fixtures JSON equivalentes, incluindo valores decimais, enums, nulos e coleções; o Desktop verifica também campos extras.
 - `woodlogix-server/.../ApiMapperTest.java` e `woodlogix-desktop/.../ApiMapperTest.java` — exercitam as implementações geradas pelo MapStruct sem inicializar Spring nem usar `Mappers.getMapper`; verificam conversões de tipos, `BigDecimal`, nulos, coleções, pipeline completo/ordenado e rascunho ausente.
 
-**Lacunas de teste:** a cobertura JavaFX é limitada aos cenários de materiais e peças descritos acima; não cobre navegação completa, arrastar e soltar, atualização visual de resumo ou fechamento com alterações pendentes. Os testes do motor não validam aproveitamento real de chapas, ampla precisão monetária, regras de marcenaria de um móvel completo ou arredondamentos em vários cenários de produção. A exportação PDF não tem cobertura de paginação ou de integração com os valores calculados do orçamento.
+**Lacunas de teste:** a cobertura JavaFX inclui cenários pontuais de materiais, peças, fechamento e painel do Balcão 01, mas não cobre integralmente a navegação, arrastar e soltar, atualização visual do resumo ou todas as situações de fechamento com alterações pendentes. Esses testes não substituem a validação funcional e visual pelo usuário; a do painel do Balcão 01 permanece pendente. Os testes do motor não validam aproveitamento real de chapas, ampla precisão monetária, regras de marcenaria de um móvel completo ou arredondamentos em vários cenários de produção. A exportação PDF não tem cobertura de paginação ou de integração com os valores calculados do orçamento.
 
 ## 6. Limitações e riscos técnicos
 
@@ -262,7 +265,7 @@ O agregado `Proposal`, `ProposalVersion` e o rascunho inicial estão definidos n
 - **Materiais e fitas de borda em peças:** o schema armazena apenas o ID do material e da fita (`edge_banding_id`), não um snapshot histórico de seus valores. As peças exibidas mantêm os valores carregados em memória; após restaurar ou recarregar, são usados os valores atuais do catálogo.
 - **Validações:** há validações nos modelos, records, serviços, entidades e na interface, mas elas não são uniformes em todos os caminhos. Os testes cobrem casos concretos; não demonstram uma auditoria completa de todas as combinações/limites.
 - **Integridade e evolução do banco:** a V1 do Flyway cria FKs físicas no banco do Server. O Server verifica referências de peças, móveis e projetos; exclusões de clientes e ambientes são tratadas pelos casos de uso e por testes de integração. Bancos anteriores sem histórico Flyway não são migrados automaticamente e exigem um plano específico de backup, diagnóstico e migração. Hibernate `validate` não substitui a verificação de FKs físicas.
-- **Tratamento de erros:** `UiTaskRunner` registra falhas de operações assíncronas e apresenta mensagem localizada com detalhes técnicos expansíveis. A experiência de erro não tem testes de interface, e operações/exportação não foram verificadas em todas as falhas de sistema de arquivos ou banco.
+- **Tratamento de erros:** `UiTaskRunner` registra falhas de operações assíncronas e apresenta mensagem localizada com detalhes técnicos expansíveis. Há testes de erros em cenários específicos, incluindo o painel do Balcão 01 (seção 8), mas a experiência de erro não tem cobertura integral, e operações/exportação não foram verificadas em todas as falhas de sistema de arquivos ou banco.
 - **Experiência do usuário:** as telas atuais carregam e a navegação foi verificada, inclusive em janela reduzida, mas a automação não valida acessibilidade, escala de tela, todos os tamanhos, estados de falha nem fluxos completos. `KanbanControllerHttpTest` cobre carregamento remoto, criação, movimentação, exportação do PDF e falha de carregamento usando runner síncrono; não cobre a execução real em thread secundária nem o gesto completo de drag-and-drop.
 - **Dados legados de móveis:** o Server mantém a persistência JPA necessária às referências de ambientes e integridade; não há fluxo HTTP ou tela Desktop correspondente para CRUD de móveis/partes.
 
