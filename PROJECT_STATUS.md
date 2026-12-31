@@ -4,13 +4,14 @@
 
 - **Fase:** desenvolvimento local/offline; a fundação do Balcão 01 é preliminar, não um fluxo comercial concluído.
 - **Foco:** móvel reutilizável integrado ao orçamento, começando pelo Balcão 01.
-- **Últimas etapas:** ajuste documental de referências em `cda8dd1`; painel de composição e detalhes geométricos implementados, com testes técnicos registrados. A validação visual e funcional do painel permanece pendente.
+- **Base documental:** consolidação da direção e do estado (`3ca56ae0`), correções de consistência (`c6b0ee20`) e ajustes de rastreabilidade e retomada (`cda8dd10`, `000e4d7b`).
+- **Base técnica:** fundação preliminar do Balcão 01 com composição, API e painel de consulta; há testes técnicos registrados, mas a validação visual e funcional do painel permanece pendente.
 - **Próxima ação:** diagnóstico direcionado do cadastro reutilizável e da integração ao orçamento, identificando reaproveitamento e decisões necessárias (seções 1 e 8).
 - **Aprovado:** configurar o móvel no orçamento, recalcular e atualizar o esboço, preservar o modelo original e levar a configuração à proposta (`PRODUCT_WORKFLOWS.md`).
 - **Pendências:** definir cadastro, opções e integração antes das implementações correspondentes; resolver as pendências técnicas antes de liberar fabricação. Nenhuma impede o diagnóstico.
 - **Restrições:** não antecipar regras ou catálogo genérico, tratar subtotais como preço final ou descartar dados locais sem autorização; testes técnicos não comprovam validação funcional.
 
-**Referência atual:** branch `feature/orcqamento-avulco`; a consolidação documental da direção e do estado do projeto foi registrada no commit `3ca56ae0`, de 31 de dezembro de 2026, sobre a base `1ceb8efa`. O commit posterior `c6b0ee20` trouxe correções de consistência e rastreabilidade documental. Nenhum dos dois constitui uma nova execução da suíte ou validação funcional do produto.
+**Referência atual:** branch `feature/orcqamento-avulco`; a consolidação documental da direção e do estado do projeto foi registrada no commit `3ca56ae0`, de 31 de dezembro de 2026, sobre a base `1ceb8efa`. O commit posterior `c6b0ee20` trouxe correções de consistência e rastreabilidade documental; ajustes subsequentes constam no resumo acima. Esses registros não constituem uma nova execução da suíte ou validação funcional do produto.
 
 **Referência histórica:** a verificação de 9 de dezembro de 2026 na branch `feature/arquitetura-nova` registrou a etapa de APIs HTTP dos recursos Application então existentes e o empacotamento Windows. Os registros históricos abaixo mantêm seus respectivos escopos e não descrevem automaticamente toda a branch atual.
 
