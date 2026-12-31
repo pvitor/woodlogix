@@ -85,7 +85,7 @@ public final class FurnitureCommercialCalculator {
         pricedSheetWorkpieces.addAll(pricedCalculatedWorkpieces);
         pricedSheetWorkpieces.addAll(pricedEstimatedWorkpieces);
 
-        double sheetPurchaseSubtotal =
+        double areaBasedSheetPurchaseEstimate =
                 pricingEngine.calculateSheetConsumption(
                         pricedSheetWorkpieces,
                         nominalWasteFactorPercentage);
@@ -100,6 +100,9 @@ public final class FurnitureCommercialCalculator {
                 new ArrayList<>(resolved.getAssumptions());
         commercialAssumptions.add(
                 "Desperdício nominal de chapas usado nesta composição: 0%.");
+        commercialAssumptions.add(
+                "A estimativa de aquisição usa área total e chapas inteiras, "
+                        + "sem nesting, plano de corte, orientação ou perdas de serra.");
         commercialAssumptions.add(
                 "O custo comercial atual contempla somente chapas; "
                         + "não inclui fita, ferragens, mão de obra, "
@@ -122,7 +125,7 @@ public final class FurnitureCommercialCalculator {
                 resolved.getHardwareUsages(),
                 calculatedSubtotal,
                 estimatedSubtotal,
-                sheetPurchaseSubtotal,
+                areaBasedSheetPurchaseEstimate,
                 nominalWasteFactorPercentage,
                 commercialAssumptions,
                 incomplete);

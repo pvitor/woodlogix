@@ -12,9 +12,22 @@ public final class FurnitureCommercialComposition {
     private final List<FurnitureCommercialLine> estimatedLines;
     private final List<FurnitureCommercialLine> pendingLines;
     private final List<HardwareUsage> hardwareUsages;
+    /**
+     * Proportional material-area cost of calculated lines.
+     * It is not an allocated share of the purchased sheet cost.
+     */
     private final double calculatedSubtotal;
+    /**
+     * Proportional material-area cost of estimated lines.
+     * It is not an allocated share of the purchased sheet cost.
+     */
     private final double estimatedSubtotal;
-    private final double sheetPurchaseSubtotal;
+    /**
+     * Joint acquisition estimate for all priced sheets.
+     * It uses total area and whole-sheet rounding without nesting,
+     * cutting-plan optimization, orientation, kerf or losses.
+     */
+    private final double areaBasedSheetPurchaseEstimate;
     private final double nominalWasteFactorPercentage;
     private final List<String> assumptions;
     private final boolean incomplete;
@@ -26,7 +39,7 @@ public final class FurnitureCommercialComposition {
             List<HardwareUsage> hardwareUsages,
             double calculatedSubtotal,
             double estimatedSubtotal,
-            double sheetPurchaseSubtotal,
+            double areaBasedSheetPurchaseEstimate,
             double nominalWasteFactorPercentage,
             List<String> assumptions,
             boolean incomplete) {
@@ -52,10 +65,10 @@ public final class FurnitureCommercialComposition {
             throw new IllegalArgumentException(
                     "estimatedSubtotal must be non-negative and finite");
         }
-        if (!Double.isFinite(sheetPurchaseSubtotal)
-                || sheetPurchaseSubtotal < 0) {
+        if (!Double.isFinite(areaBasedSheetPurchaseEstimate)
+                || areaBasedSheetPurchaseEstimate < 0) {
             throw new IllegalArgumentException(
-                    "sheetPurchaseSubtotal must be non-negative and finite");
+                    "areaBasedSheetPurchaseEstimate must be non-negative and finite");
         }
         if (!Double.isFinite(nominalWasteFactorPercentage)
                 || nominalWasteFactorPercentage < 0) {
@@ -75,7 +88,8 @@ public final class FurnitureCommercialComposition {
         }
         this.calculatedSubtotal = calculatedSubtotal;
         this.estimatedSubtotal = estimatedSubtotal;
-        this.sheetPurchaseSubtotal = sheetPurchaseSubtotal;
+        this.areaBasedSheetPurchaseEstimate =
+                areaBasedSheetPurchaseEstimate;
         this.nominalWasteFactorPercentage = nominalWasteFactorPercentage;
         this.assumptions = List.copyOf(copiedAssumptions);
         this.incomplete = incomplete;

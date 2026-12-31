@@ -1019,7 +1019,9 @@ class FurnitureDomainTest {
         assertTrue(composition.isIncomplete());
         assertTrue(composition.getCalculatedSubtotal() > 0);
         assertTrue(composition.getEstimatedSubtotal() > 0);
-        assertEquals(320, composition.getSheetPurchaseSubtotal(), 0.000001);
+        assertEquals(320,
+                composition.getAreaBasedSheetPurchaseEstimate(),
+                0.000001);
         assertEquals(0, composition.getNominalWasteFactorPercentage());
         assertFalse(composition.getAssumptions().isEmpty());
         assertTrue(composition.getHardwareUsages().isEmpty());
@@ -1112,7 +1114,9 @@ class FurnitureDomainTest {
         assertTrue(composition.isIncomplete());
         assertTrue(composition.getCalculatedSubtotal() >= 0);
         assertEquals(0, composition.getEstimatedSubtotal());
-        assertEquals(120, composition.getSheetPurchaseSubtotal(), 0.000001);
+        assertEquals(120,
+                composition.getAreaBasedSheetPurchaseEstimate(),
+                0.000001);
         assertFalse(resolved.isManufacturingReady());
     }
 
@@ -1155,7 +1159,9 @@ class FurnitureDomainTest {
                 new FurnitureCommercialCalculator(new PricingEngine())
                         .calculate(resolved);
 
-        assertEquals(200, composition.getSheetPurchaseSubtotal(), 0.000001);
+        assertEquals(200,
+                composition.getAreaBasedSheetPurchaseEstimate(),
+                0.000001);
         assertTrue(composition.getCalculatedSubtotal() > 0);
         assertTrue(composition.getEstimatedSubtotal() > 0);
         assertTrue(composition.isIncomplete());
@@ -1181,7 +1187,9 @@ class FurnitureDomainTest {
                 new FurnitureCommercialCalculator(new PricingEngine())
                         .calculate(resolved);
 
-        assertEquals(400, composition.getSheetPurchaseSubtotal(), 0.000001);
+        assertEquals(400,
+                composition.getAreaBasedSheetPurchaseEstimate(),
+                0.000001);
         assertTrue(composition.getCalculatedSubtotal() > 0);
         assertTrue(composition.getEstimatedSubtotal() > 0);
     }
