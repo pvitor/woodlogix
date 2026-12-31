@@ -1,6 +1,6 @@
 # WoodLogix — estado do projeto
 
-**Referência atual:** branch `feature/orcqamento-avulco`; consolidação documental registrada no commit `3ca56ae0`, de 31 de dezembro de 2026, sobre a base `1ceb8efa`. Essa consolidação não constitui uma nova execução da suíte nem uma validação funcional do produto.
+**Referência atual:** branch `feature/orcqamento-avulco`; a consolidação documental da direção e do estado do projeto foi registrada no commit `3ca56ae0`, de 31 de dezembro de 2026, sobre a base `1ceb8efa`. O commit posterior `c6b0ee20` trouxe correções de consistência e rastreabilidade documental. Nenhum dos dois constitui uma nova execução da suíte ou validação funcional do produto.
 
 **Referência histórica:** a verificação de 9 de dezembro de 2026 na branch `feature/arquitetura-nova` registrou a etapa de APIs HTTP dos recursos Application então existentes e o empacotamento Windows. Os registros históricos abaixo mantêm seus respectivos escopos e não descrevem automaticamente toda a branch atual.
 
