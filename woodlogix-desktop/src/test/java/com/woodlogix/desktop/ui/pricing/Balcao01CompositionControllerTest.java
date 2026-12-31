@@ -19,6 +19,7 @@ import com.woodlogix.desktop.ui.JavaFxTestSupport;
 import com.woodlogix.desktop.ui.UiTaskRunner;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -127,9 +128,32 @@ class Balcao01CompositionControllerTest {
             String summary = ((Label) field("summaryLabel")).getText();
             assertTrue(summary.contains("Manufacturing ready: no"));
             assertTrue(summary.contains("Composition incomplete: yes"));
-            assertTrue(content("geometryContent").contains("1,200"));
+            assertTrue(content("geometryContent").contains("1200"));
             assertTrue(content("geometryContent").contains("Nominal foot"));
             assertTrue(content("geometryContent").contains("Nominal back"));
+            assertTrue(content("geometryContent").contains("lower face: 373.00 mm"));
+            assertTrue(content("geometryContent").contains("upper face: 391 mm"));
+            assertTrue(content("geometryContent").contains("center: 382 mm"));
+            assertTrue(content("geometryContent").contains("width 6.50 mm · depth 8 mm"));
+            assertTrue(content("geometryContent").contains("rear offset 15 mm"));
+            assertTrue(content("geometryContent").contains("grooves: 4"));
+            assertTrue(content("geometryContent").contains("SIDE_LEFT, BASE"));
+            assertTrue(content("geometryContent").contains("Block (W × D × H): 82 × 50 × 36 mm"));
+            assertTrue(content("geometryContent").contains("Assemblies returned: 1"));
+            assertTrue(content("geometryContent").contains("Assembly at corner: FRONT_LEFT"));
+            assertTrue(content("geometryContent").contains("Foot (FRONT_LEFT) · X: 50 to 100 mm"));
+            assertTrue(content("geometryContent").contains("Block (FRONT_LEFT) · X: 18 to 100 mm"));
+            assertTrue(content("geometryContent").contains("Nominal door (W × H × thickness): 597 × 796 × 18 mm"));
+            assertTrue(content("geometryContent").contains("between doors 2.00 mm"));
+            assertTrue(content("geometryContent").contains("Hinge: 71B3550 · plate: 173L6100"));
+            assertTrue(content("geometryContent").contains("Hypothetical quantity per door: 3"));
+            assertTrue(content("geometryContent").contains("hole release: pending technical data"));
+            assertTrue(content("geometryContent").contains("blocked by pending data"));
+            assertTrue(content("geometryContent").contains("manufacturing ready: no"));
+            assertTrue(content("geometryContent").contains("Minimum reference gap: 1.20 mm"));
+            assertEquals(4, ((VBox) field("geometryContent")).getChildren().stream()
+                    .filter(TitledPane.class::isInstance)
+                    .map(TitledPane.class::cast).filter(pane -> !pane.isExpanded()).count());
             assertTrue(content("linesContent").contains("estimated"));
             assertTrue(content("linesContent").contains("HINGE"));
             assertTrue(content("hardwareContent").contains("Hinge"));
@@ -150,6 +174,8 @@ class Balcao01CompositionControllerTest {
         ObjectMapper mapper = new ObjectMapper();
         ObjectNode json = mapper.valueToTree(response());
         ((ObjectNode) json.get("composition")).put("incomplete", false);
+        ((ObjectNode) json.path("resolved").path("templateVersion"))
+                .put("manufacturingApproved", true);
         Balcao01CommercialCompositionResponse complete =
                 mapper.treeToValue(json, Balcao01CommercialCompositionResponse.class);
         fx(() -> {
@@ -158,14 +184,73 @@ class Balcao01CompositionControllerTest {
             runner.operation(0).succeed(complete);
             String summary = ((Label) field("summaryLabel")).getText();
             assertTrue(summary.contains("Manufacturing ready: no"));
-            assertTrue(summary.contains("Commercial status: complete"));
+            assertTrue(summary.contains("Template version approved for manufacturing: yes"));
+            assertFalse(summary.contains("Commercial status"));
             assertTrue(summary.contains("Composition incomplete: no"));
             return null;
         });
     }
 
     @Test
+    void rendersMissingOptionalGeometryAndNullableFieldsWithoutInventingValues() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        ObjectNode json = mapper.valueToTree(response());
+        ObjectNode resolved = (ObjectNode) json.get("resolved");
+        resolved.putNull("geometry");
+        Balcao01CommercialCompositionResponse missing =
+                mapper.treeToValue(json, Balcao01CommercialCompositionResponse.class);
+        fx(() -> {
+            combo("mdf18Combo").getSelectionModel().select(mdf18);
+            button().fire();
+            runner.operation(0).succeed(missing);
+            assertTrue(((VBox) field("resultPane")).isVisible());
+            assertFalse(content("geometryContent").contains("Nominal door"));
+            button().fire();
+            return null;
+        });
+        ObjectNode geometry = (ObjectNode) ((ObjectNode) mapper.valueToTree(response())
+                .get("resolved")).get("geometry");
+        geometry.putNull("fixedShelfPosition");
+        ((ObjectNode) geometry.get("backPanelGeometry")).putNull("channelGeometry");
+        ((ObjectNode) geometry.get("footGeometry")).putNull("blockSpecification");
+        ((ObjectNode) geometry.get("footGeometry")).putNull("assemblies");
+        ObjectNode door = (ObjectNode) geometry.get("frontDoorGeometry");
+        door.putNull("leftOuterGapMm");
+        door.putNull("doors");
+        door.putNull("hingePreparation");
+        resolved.set("geometry", geometry);
+        Balcao01CommercialCompositionResponse partial =
+                mapper.treeToValue(json, Balcao01CommercialCompositionResponse.class);
+        fx(() -> {
+            runner.operation(1).succeed(partial);
+            assertTrue(((VBox) field("resultPane")).isVisible());
+            String text = content("geometryContent");
+            assertTrue(text.contains("left not provided mm"));
+            assertFalse(text.contains("lower face"));
+            assertFalse(text.contains("Groove:"));
+            assertFalse(text.contains("Block (W"));
+            assertFalse(text.contains("Hinge:"));
+            button().fire();
+            return null;
+        });
+        geometry.putNull("backPanelGeometry");
+        geometry.putNull("footGeometry");
+        geometry.putNull("frontDoorGeometry");
+        resolved.set("geometry", geometry);
+        Balcao01CommercialCompositionResponse noStructures =
+                mapper.treeToValue(json, Balcao01CommercialCompositionResponse.class);
+        fx(() -> {
+            runner.operation(2).succeed(noStructures);
+            assertTrue(((VBox) field("resultPane")).isVisible());
+            assertTrue(((VBox) field("geometryContent")).getChildren().stream()
+                    .noneMatch(TitledPane.class::isInstance));
+            return null;
+        });
+    }
+
+    @Test
     void loadsPanelWithAllConfiguredLanguages() throws Exception {
+        Balcao01CommercialCompositionResponse result = response();
         fx(() -> {
             for (Locale locale : List.of(new Locale("pt", "BR"), Locale.US,
                     new Locale("es", "ES"))) {
@@ -174,6 +259,11 @@ class Balcao01CompositionControllerTest {
                         ResourceBundle.getBundle("com.woodlogix.desktop.i18n.messages", locale));
                 loader.setControllerFactory(type -> panel);
                 loader.load();
+                panel.setMaterials(List.of(mdf18));
+                combo(panel, "mdf18Combo").getSelectionModel().select(mdf18);
+                ((Button) ReflectionTestUtils.getField(panel, "calculateButton")).fire();
+                runner.operation(runner.operations.size() - 1).succeed(result);
+                assertTrue(((VBox) ReflectionTestUtils.getField(panel, "resultPane")).isVisible());
             }
             return null;
         });
@@ -358,8 +448,21 @@ class Balcao01CompositionControllerTest {
     }
 
     private String content(String name) {
-        return ((VBox) field(name)).getChildren().stream()
-                .map(node -> ((Label) node).getText()).reduce("", (a, b) -> a + "\n" + b);
+        return nodeText((Node) field(name));
+    }
+
+    private String nodeText(Node node) {
+        if (node instanceof Label label) {
+            return label.getText();
+        }
+        if (node instanceof TitledPane pane) {
+            return pane.getText() + "\n" + nodeText(pane.getContent());
+        }
+        if (node instanceof VBox box) {
+            return box.getChildren().stream().map(this::nodeText)
+                    .reduce("", (a, b) -> a + "\n" + b);
+        }
+        return "";
     }
 
     private static MaterialRow material(String id, String thickness) {
@@ -373,8 +476,34 @@ class Balcao01CompositionControllerTest {
                   "templateVersion":{"versionCode":"1-preliminary"},
                   "configuration":{"externalWidthMm":1200,"externalDepthMm":550,
                     "externalHeightMm":900,"bodyHeightMm":800},
-                  "geometry":{"footGeometry":{"footSpecification":{"widthMm":50,"depthMm":50,"heightMm":100}},
-                    "backPanelGeometry":{"nominalWidthMm":1164,"nominalHeightMm":764,"nominalThicknessMm":6}},
+                  "geometry":{"fixedShelfPosition":{"reference":"BASE","lowerFaceMm":373.00,
+                    "upperFaceMm":391,"centerMm":382},
+                    "footGeometry":{"footSpecification":{"widthMm":50,"depthMm":50,"heightMm":100,
+                      "externalSetbackMm":50},"blockSpecification":{"widthMm":82,"depthMm":50,"heightMm":36},
+                      "rearGrooveClearanceMm":28.5,"assemblies":[{"corner":"FRONT_LEFT",
+                        "foot":{"corner":"FRONT_LEFT","minimumXmm":50,"maximumXmm":100,
+                          "minimumYmm":50,"maximumYmm":100,"minimumZmm":0,"maximumZmm":100},
+                        "block":{"corner":"FRONT_LEFT","minimumXmm":18,"maximumXmm":100,
+                          "minimumYmm":50,"maximumYmm":100,"minimumZmm":118,"maximumZmm":154}}]},
+                    "backPanelGeometry":{"nominalWidthMm":1164,"nominalHeightMm":764,"nominalThicknessMm":6,
+                      "fixedShelfDepthRelationshipPending":true,"channelGeometry":{"nominalWidthMm":6.50,
+                        "nominalDepthMm":8,"rearEdgeOffsetMm":15,"offsetReference":"REAR_EDGE",
+                        "grooveCount":4,"grooveComponents":["SIDE_LEFT","BASE"]}},
+                    "frontDoorGeometry":{"nominalWidthMm":597,"nominalHeightMm":796,"nominalThicknessMm":18,
+                      "leftOuterGapMm":2,"rightOuterGapMm":2,"interDoorGapMm":2.00,"topGapMm":2,"bottomGapMm":2,
+                      "mountingType":"OVERLAY","mountingValidationStatus":"PENDING_MANUFACTURER_VALIDATION",
+                      "doors":[{"name":"Left door","side":"LEFT","quantity":1,"nominalWidthMm":597,
+                        "nominalHeightMm":796,"nominalThicknessMm":18}],
+                      "hingePreparation":{"hingeCode":"71B3550","mountingPlateCode":"173L6100",
+                        "openingAngleDegrees":110,"cupDiameterMm":35,"cupDepthMm":13,"damped":true,
+                        "hypothesisCountPerDoor":3,"countStatus":"PENDING_REAL_DOOR_WEIGHT",
+                        "doorWeightStatus":"PENDING_REAL_DOOR_WEIGHT",
+                        "positionStatus":"PENDING_VERTICAL_DISTRIBUTION",
+                        "lowerHingeInterferenceStatus":"PENDING_BASE_AND_BLOCK_VALIDATION",
+                        "holeReleaseStatus":"PENDING_TECHNICAL_DATA",
+                        "manufacturingReleaseStatus":"BLOCKED_BY_PENDING_DATA",
+                        "minimumReferenceGapMm":1.20,"minimumReferenceGapScopeStatus":"PENDING_DOCUMENTED_SCOPE",
+                        "drillingPositionsModeled":false,"manufacturingReady":false}}},
                   "manufacturingReady":false,"pendingTechnicalData":["HINGE"],
                   "assumptions":["Technical assumption"]},
                  "composition":{"calculatedLines":[],

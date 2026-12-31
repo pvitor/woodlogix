@@ -218,10 +218,9 @@ public class Balcao01CompositionController implements Initializable {
         summaryLabel.setText(format("balcao.summary",
                 resolved.template().name(), resolved.template().code(),
                 resolved.templateVersion().versionCode(),
-                text("balcao.technical-preliminary"),
-                text(resolved.manufacturingReady() ? "balcao.yes" : "balcao.no"),
-                text(composition.incomplete() ? "balcao.incomplete" : "balcao.complete"),
-                text(composition.incomplete() ? "balcao.yes" : "balcao.no")));
+                yesNo(resolved.templateVersion().manufacturingApproved()),
+                yesNo(resolved.manufacturingReady()),
+                yesNo(composition.incomplete())));
         renderGeometry(resolved.configuration(), resolved.geometry());
         List<String> lines = new ArrayList<>();
         composition.calculatedLines().forEach(line -> lines.add(lineText(line)));
@@ -255,21 +254,157 @@ public class Balcao01CompositionController implements Initializable {
     private void renderGeometry(Balcao01CommercialCompositionResponse.Configuration config,
                                 Balcao01GeometryResponse geometry) {
         List<String> lines = new ArrayList<>();
-        lines.add(format("balcao.external-dimensions", config.externalWidthMm(),
-                config.externalDepthMm(), config.externalHeightMm()));
-        lines.add(format("balcao.body-dimensions", config.externalWidthMm(),
-                config.externalDepthMm(), config.bodyHeightMm()));
-        if (geometry != null && geometry.footGeometry() != null
-                && geometry.footGeometry().footSpecification() != null) {
-            var foot = geometry.footGeometry().footSpecification();
-            lines.add(format("balcao.foot-dimensions", foot.widthMm(), foot.depthMm(), foot.heightMm()));
-        }
-        if (geometry != null && geometry.backPanelGeometry() != null) {
-            var back = geometry.backPanelGeometry();
-            lines.add(format("balcao.back-dimensions", back.nominalWidthMm(),
-                    back.nominalHeightMm(), back.nominalThicknessMm()));
-        }
+        lines.add(format("balcao.external-dimensions", decimal(config.externalWidthMm()),
+                decimal(config.externalDepthMm()), decimal(config.externalHeightMm())));
+        lines.add(format("balcao.body-dimensions", decimal(config.externalWidthMm()),
+                decimal(config.externalDepthMm()), decimal(config.bodyHeightMm())));
         setLines(geometryContent, lines);
+        if (geometry == null) {
+            return;
+        }
+        if (geometry.fixedShelfPosition() != null) {
+            var shelf = geometry.fixedShelfPosition();
+            addGeometrySection("balcao.shelf", List.of(format("balcao.shelf-position",
+                    present(shelf.reference()), decimal(shelf.lowerFaceMm()),
+                    decimal(shelf.upperFaceMm()), decimal(shelf.centerMm()))));
+        }
+        if (geometry.backPanelGeometry() != null) {
+            var back = geometry.backPanelGeometry();
+            List<String> backLines = new ArrayList<>();
+            backLines.add(format("balcao.back-dimensions", decimal(back.nominalWidthMm()),
+                    decimal(back.nominalHeightMm()), decimal(back.nominalThicknessMm())));
+            backLines.add(format("balcao.back-status", yesNo(back.finalCutDimensionsApproved()),
+                    yesNo(back.fixedShelfDepthRelationshipPending())));
+            if (back.channelGeometry() != null) {
+                var channel = back.channelGeometry();
+                backLines.add(format("balcao.channel", decimal(channel.nominalWidthMm()),
+                        decimal(channel.nominalDepthMm()), decimal(channel.rearEdgeOffsetMm()),
+                        present(channel.offsetReference()), channel.grooveCount()));
+                if (channel.grooveComponents() != null) {
+                    backLines.add(format("balcao.channel-components",
+                            String.join(", ", channel.grooveComponents().stream()
+                                    .map(this::present).toList())));
+                }
+            }
+            addGeometrySection("balcao.back", backLines);
+        }
+        if (geometry.footGeometry() != null) {
+            renderFootGeometry(geometry.footGeometry());
+        }
+        if (geometry.frontDoorGeometry() != null) {
+            renderDoorGeometry(geometry.frontDoorGeometry());
+        }
+    }
+
+    private void renderFootGeometry(Balcao01GeometryResponse.FootGeometryResponse geometry) {
+        List<String> lines = new ArrayList<>();
+        if (geometry.footSpecification() != null) {
+            var foot = geometry.footSpecification();
+            lines.add(format("balcao.foot-dimensions", decimal(foot.widthMm()),
+                    decimal(foot.depthMm()), decimal(foot.heightMm())));
+            lines.add(format("balcao.foot-setback", decimal(foot.externalSetbackMm())));
+        }
+        if (geometry.blockSpecification() != null) {
+            var block = geometry.blockSpecification();
+            lines.add(format("balcao.block-dimensions", decimal(block.widthMm()),
+                    decimal(block.depthMm()), decimal(block.heightMm())));
+        }
+        lines.add(format("balcao.foot-context", decimal(geometry.externalWidthMm()),
+                decimal(geometry.externalDepthMm()), decimal(geometry.sideThicknessMm()),
+                decimal(geometry.baseThicknessMm()), decimal(geometry.baseUpperFaceMm()),
+                decimal(geometry.rearGrooveClearanceMm())));
+        if (geometry.assemblies() != null) {
+            lines.add(format("balcao.assembly-count", geometry.assemblies().size()));
+            for (var assembly : geometry.assemblies()) {
+                if (assembly == null) {
+                    continue;
+                }
+                lines.add(format("balcao.assembly", present(assembly.corner())));
+                if (assembly.foot() != null) {
+                    var foot = assembly.foot();
+                    if (foot.specification() != null) {
+                        var spec = foot.specification();
+                        lines.add(format("balcao.foot-dimensions", decimal(spec.widthMm()),
+                                decimal(spec.depthMm()), decimal(spec.heightMm())));
+                        lines.add(format("balcao.foot-setback", decimal(spec.externalSetbackMm())));
+                    }
+                    lines.add(format("balcao.foot-placement", present(foot.corner()),
+                            decimal(foot.minimumXmm()), decimal(foot.maximumXmm()),
+                            decimal(foot.minimumYmm()), decimal(foot.maximumYmm()),
+                            decimal(foot.minimumZmm()), decimal(foot.maximumZmm())));
+                }
+                if (assembly.block() != null) {
+                    var block = assembly.block();
+                    if (block.specification() != null) {
+                        var spec = block.specification();
+                        lines.add(format("balcao.block-dimensions", decimal(spec.widthMm()),
+                                decimal(spec.depthMm()), decimal(spec.heightMm())));
+                    }
+                    lines.add(format("balcao.block-placement", present(block.corner()),
+                            decimal(block.minimumXmm()), decimal(block.maximumXmm()),
+                            decimal(block.minimumYmm()), decimal(block.maximumYmm()),
+                            decimal(block.minimumZmm()), decimal(block.maximumZmm())));
+                }
+            }
+        }
+        addGeometrySection("balcao.feet", lines);
+    }
+
+    private void renderDoorGeometry(Balcao01GeometryResponse.FrontDoorGeometryResponse geometry) {
+        List<String> lines = new ArrayList<>();
+        lines.add(format("balcao.door-dimensions", decimal(geometry.nominalWidthMm()),
+                decimal(geometry.nominalHeightMm()), decimal(geometry.nominalThicknessMm())));
+        lines.add(format("balcao.door-gaps", decimal(geometry.leftOuterGapMm()),
+                decimal(geometry.rightOuterGapMm()), decimal(geometry.interDoorGapMm()),
+                decimal(geometry.topGapMm()), decimal(geometry.bottomGapMm())));
+        lines.add(format("balcao.door-status", yesNo(geometry.finalCutDimensionsApproved()),
+                present(geometry.mountingType()), status(geometry.mountingValidationStatus())));
+        if (geometry.doors() != null) {
+            for (var door : geometry.doors()) {
+                if (door != null) {
+                    lines.add(format("balcao.door-item", present(door.name()), present(door.side()),
+                            door.quantity(), decimal(door.nominalWidthMm()),
+                            decimal(door.nominalHeightMm()), decimal(door.nominalThicknessMm())));
+                }
+            }
+        }
+        if (geometry.hingePreparation() != null) {
+            var hinge = geometry.hingePreparation();
+            lines.add(format("balcao.hinge-spec", present(hinge.hingeCode()),
+                    present(hinge.mountingPlateCode()), hinge.openingAngleDegrees(),
+                    decimal(hinge.cupDiameterMm()), decimal(hinge.cupDepthMm()),
+                    yesNo(hinge.damped())));
+            lines.add(format("balcao.hinge-hypothesis", hinge.hypothesisCountPerDoor(),
+                    status(hinge.countStatus()), status(hinge.doorWeightStatus()),
+                    status(hinge.positionStatus())));
+            lines.add(format("balcao.hinge-pending", status(hinge.lowerHingeInterferenceStatus()),
+                    status(hinge.holeReleaseStatus()), status(hinge.manufacturingReleaseStatus()),
+                    yesNo(hinge.drillingPositionsModeled()), yesNo(hinge.manufacturingReady())));
+            lines.add(format("balcao.hinge-measures", decimal(hinge.fdMm()), decimal(hinge.bMm()),
+                    decimal(hinge.nominalHeightHMm()), decimal(hinge.physicalPlateHeightMm()),
+                    decimal(hinge.nominalOverlayMm()), decimal(hinge.doorThicknessMm())));
+            lines.add(format("balcao.hinge-adjustments", decimal(hinge.verticalAdjustmentMinimumMm()),
+                    decimal(hinge.verticalAdjustmentMaximumMm()),
+                    decimal(hinge.lateralAdjustmentMinimumMm()),
+                    decimal(hinge.lateralAdjustmentMaximumMm()),
+                    decimal(hinge.depthAdjustmentMinimumMm()),
+                    decimal(hinge.depthAdjustmentMaximumMm())));
+            lines.add(format("balcao.hinge-gap", decimal(hinge.minimumReferenceGapMm()),
+                    status(hinge.minimumReferenceGapScopeStatus())));
+        }
+        addGeometrySection("balcao.doors", lines);
+    }
+
+    private void addGeometrySection(String titleKey, List<String> lines) {
+        VBox content = new VBox(4);
+        setLines(content, lines);
+        TitledPane section = new TitledPane(text(titleKey), content);
+        section.setExpanded(false);
+        geometryContent.getChildren().add(section);
+    }
+
+    private String yesNo(boolean value) {
+        return text(value ? "balcao.yes" : "balcao.no");
     }
 
     private String lineText(Line line) {
