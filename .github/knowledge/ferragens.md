@@ -98,7 +98,7 @@ Os ajustes dependem da combinação entre o modelo do braço da dobradiça e o t
 - **Folga mínima de referência:** 0,8 mm.
 - **Ajuste lateral adicional:** quando o ajuste lateral é definido em +2 mm, a tabela acrescenta 0,4 mm.
 - **Folga ajustada:** 0,8 + 0,4 = 1,2 mm.
-- **Aplicação no móvel — pendente:** a tabela exige TB/raio aplicável e não autoriza por si só todas as folgas da porta. A 0,8 mm não deve ser aplicada como folga universal às folgas central, externas, superior ou inferior. A aplicação efetiva permanece pendente até confirmar TB, raio da frente e montagem física.
+- **Aplicação no móvel — pendente:** A tabela exige a confirmação do TB e do raio da frente aplicáveis à montagem e não autoriza por si só todas as folgas da porta. A 0,8 mm não deve ser aplicada como folga universal às folgas central, externas, superior ou inferior. A aplicação efetiva permanece pendente até confirmar TB, raio da frente e montagem física.
 
 ---
 
